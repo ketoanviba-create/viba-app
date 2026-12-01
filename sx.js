@@ -96,11 +96,11 @@ const CH0={rooms:6,rl:[2,4,5,6],caps:{2:5000,4:5000,5:5000,6:5000},users:['Nguy�
     {id:'tgop',t:'tieu',gr:'A',name:'GO Plus',u:'gói',kg:0.842},
     {id:'tgom',t:'tieu',gr:'A',name:'GO Mini',u:'gói',kg:0.64},
     {id:'tbep',t:'tieu',gr:'B',name:'Quả bếp trường (kg – mã cũ)',u:'kg',kg:1,active:false},
-    {id:'tbepq',t:'tieu',gr:'B',name:'Quả bếp trường',u:'quả',kg:0.11,khOnly:1},
+    {id:'tbepq',t:'tieu',gr:'B',name:'Tiêu quả bếp trường',u:'quả',kg:0.11,khOnly:1},
     {id:'ykg',t:'tay',name:'Chuối tây kg',u:'kg',kg:1},
     {id:'yplus',t:'tay',name:'Chuối tây Plus',u:'gói',kg:0.762},
     {id:'ymini',t:'tay',name:'Chuối tây Mini',u:'gói',kg:0.593},
-    {id:'ybep',t:'tay',name:'Quả loại bếp bánh',u:'kg',kg:1},
+    {id:'ybep',t:'tay',name:'Tây quả bếp trường',u:'kg',kg:1},
     {id:'tnai',t:'tieu',gr:'N',name:'Chuối tiêu nải',u:'kg',kg:1,nai:1},
     {id:'ynai',t:'tay',name:'Chuối tây nải',u:'kg',kg:1,nai:1}],khs:[]};
 const CDEST={nai:'Nải (kho 1)',all:'Winmart + khách khác',win:'Winmart',khac:'Khách khác',wg:'Win / GO',hn:'Hà Nội'};
@@ -204,7 +204,7 @@ async function saveLoc(f,d0){const C=calcCh(),msg=t=>$('#fMsg').innerHTML='<div 
     if(Object.keys(q).length&&await ask('Đã lưu lọc lựa. Mở luôn phiếu ④ Xuất hàng với số vừa lọc?'))return openFormCh('cxuat',{q,dest:'hn'});render();scrollTo(0,0)}
   catch(e){if(e&&e.code==='queued'){toast('⏳ Mạng yếu: đã giữ phiếu trên máy, app tự gửi lại');S.form=null;S.tab='home';render();return}btn.disabled=false;btn.textContent='Lưu';msg('Chưa lưu được: '+(e.message||'lỗi mạng')+'. Thử lại.')}}
 /* v162: thêm mã Chuối tiêu nải / Chuối tây nải (lọc thẳng từ kho 1, không ủ) nếu cấu hình cũ chưa có */
-function addNai(P,c){if(c.v162)return P;const o=P.map(p=>p.id==='tbep'?Object.assign({},p,{active:false,name:'Quả bếp trường (kg – mã cũ)'}):p.id==='tbepq'?Object.assign({},p,{name:'Quả bếp trường',khOnly:1}):p);for(const n of CH0.prods.filter(x=>x.nai))if(!o.some(x=>x.nai&&x.t===n.t))o.push(Object.assign({},n));return o}
+function addNai(P,c){if(c.v162)return P;const o=P.map(p=>p.id==='tbep'?Object.assign({},p,{active:false,name:'Quả bếp trường (kg – mã cũ)'}):p.id==='tbepq'?Object.assign({},p,{name:'Tiêu quả bếp trường',khOnly:1}):p);for(const n of CH0.prods.filter(x=>x.nai))if(!o.some(x=>x.nai&&x.t===n.t))o.push(Object.assign({},n));return o}
 const KHG=[['sieuthi','Siêu thị'],['bep','Bếp trường'],['nhahang','Nhà hàng'],['banh','Bếp bánh'],['khac','Khách khác']];
 /* v163: khách có nhiều mã, mỗi mã 1 đơn vị nhập (u:'kg' | 'u' = gói/quả) */
 const KH0=[['Aeon Long Biên','sieuthi',[['tplus','u'],['tmini','u'],['yplus','u'],['ymini','u']]],['Enishi','bep',[['tbepq','kg']]],['Marie Curie Mỹ Đình (MC1)','bep',[['tbepq','u']]],['Marie Curie Hà Đông (MC2)','bep',[['tbepq','u']]],['Tiên Viên – CM4','bep',[['tbepq','u']]],['Tiên Viên – Qbi (Quảng Bị)','bep',[['tbepq','u']]],['Nhà hàng Saint Honoré','nhahang',[['tbepq','kg']]],['Chapa','bep',[['tbepq','u']]],['Biggreen Hoàng Văn Thái','bep',[['tbepq','u']]],['Bếp trường khác (chưa tách theo trường)','bep',[['tbepq','u']]]].map(([name,g,ps],i)=>({id:'k0'+i,name,g,ps:ps.map(([p,u])=>({p,u}))}));
@@ -215,7 +215,7 @@ const KHO='Bếp trường khác (chưa tách theo trường)';
 const q4=v=>Math.round(num(v)*1e4)/1e4;
 const gL=g=>g==='N'?' – nải (kho 1)':g?' – loại '+g:'';
 const naiY=()=>{const v=num((chc().dm||{}).naiY);return v>0&&v<=100?v/100:1};
-function migP134(P){const o=P.map(p=>p.id==='tck'?Object.assign({},p,{u:'quả',kg:0.17,note:''}):p.id==='tbep'?Object.assign({},p,{name:/\(kg\)/.test(p.name)?p.name:p.name+' (kg)',note:''}):p);if(!o.some(p=>p.id==='tbepq')){const i=o.findIndex(p=>p.id==='tbep');o.splice(i<0?o.length:i+1,0,{id:'tbepq',t:'tieu',gr:'B',name:'Quả bếp trường (quả)',u:'quả',kg:0.11})}return o}
+function migP134(P){const o=P.map(p=>p.id==='tck'?Object.assign({},p,{u:'quả',kg:0.17,note:''}):p.id==='tbep'?Object.assign({},p,{name:/\(kg\)/.test(p.name)?p.name:p.name+' (kg)',note:''}):p);if(!o.some(p=>p.id==='tbepq')){const i=o.findIndex(p=>p.id==='tbep');o.splice(i<0?o.length:i+1,0,{id:'tbepq',t:'tieu',gr:'B',name:'Tiêu quả bếp trường',u:'quả',kg:0.11})}return o}
 function chUser(){const me=noAcc(S.names[S.uid]||'').trim();return !!me&&(chc().users||[]).some(u=>noAcc(u).trim()===me)}
 /* v122: nhân viên Sản xuất khoá theo xưởng (tên trong ch.users → Xưởng chuối, còn lại → Nhà máy); chỉ Quản lý chuyển qua lại */
 function xw(){if(!isAdmin())return chUser()?'ch':'nm';if(S.ui.xw)return S.ui.xw;let v=null;try{v=new URLSearchParams(location.search).get('x')||localStorage.getItem('sxXw')}catch(e){}
@@ -1361,7 +1361,7 @@ function viewPlan(v){const f=S.form,P=S.plans[f.date],q=f.q,act=actualOuts(f.dat
   const KH=f.kh,hasK=pid=>KH.some(x=>x.p===pid);for(const p of (c.prods||[]).filter(p=>p.khOnly))for(const o of [p.id,...(c.prods||[]).filter(x=>x.active===false&&x.t===p.t&&xgOf(x)===xgOf(p)).map(x=>x.id)])if(num(q[o])&&!hasK(p.id)){KH.push({n:KHO,k:'',p:p.id,kg:r3(num(q[o])*(prodOf(o).kg||1))});delete q[o]}if(!f.le){f.le={};for(const p of c.prods||[]){const r=num(q[p.id])-khSum(KH,p.id)/(p.kg||1);if(r>1e-4&&!p.khOnly)f.le[p.id]=String(q4(r)).replace('.',',')}}
   const recQ=()=>{for(const p of c.prods||[]){const t=q4(khSum(KH,p.id)/(p.kg||1)+num(f.le[p.id]));if(t)q[p.id]=String(t).replace('.',',');else delete q[p.id]}};recQ();
   const kgP=p=>num(q[p.id])*(p.kg||1);const US=usedP(),show=p=>f.allP||US.has(p.id)||num(q[p.id])||hasK(p.id)||p.khOnly;let hid=0;
-  const line=p=>{if(!show(p)){hid++;return ''}const ks=khSum(KH,p.id);return `<div class="row"><div class="grow"><div class="t">${esc(p.name)}${p.nai?' <span class="chip w">nải</span>':''}</div><div class="s">${ks?'theo khách <b>'+fm(ks,1)+' kg</b> · ':''}tổng <b data-ptot="${esc(p.id)}">${fm(r3(kgP(p)),1)} kg</b>${p.u!=='kg'?' · '+String(p.kg).replace('.',',')+' kg/'+esc(p.u):''}${p.khOnly?' · <b>nhập theo từng khách</b>':''}</div><div class="s" data-uh="${esc(p.id)}" style="color:#1f7a45;font-weight:700">${p.khOnly?'':uHint(f,p,f.le[p.id])}</div></div>${p.khOnly?'':uTog(f,p)}${p.khOnly?`<input class="xq" value="${esc(String(ks).replace('.',','))}" readonly style="background:var(--sunk)">`:`<input class="xq" data-pq="${esc(p.id)}" value="${esc(uShow(f,p,f.le[p.id]??''))}" inputmode="decimal" placeholder="${uMode(f,p)==='u'?esc(p.u):'kg'}">`}</div>`};
+  const line=p=>{if(!show(p)){hid++;return ''}const ks=khSum(KH,p.id);return `<div class="row"><div class="grow"><div class="t">${esc(p.name)}${p.nai?' <span class="chip w">nải</span>':''}</div><div class="s">${ks&&!p.khOnly?'tổng = khách <b>'+fm(ks,1)+'</b> + lẻ <b data-ple="'+esc(p.id)+'">'+fm(r3(num(f.le[p.id])*(p.kg||1)),1)+'</b> kg':(ks?'theo khách <b>'+fm(ks,1)+' kg</b> · ':'')+'tổng <b data-ptot="'+esc(p.id)+'">'+fm(r3(kgP(p)),1)+' kg</b>'}${p.u!=='kg'?' · '+String(p.kg).replace('.',',')+' kg/'+esc(p.u):''}${p.khOnly?' · <b>nhập theo từng khách</b>':''}</div><div class="s" data-uh="${esc(p.id)}" style="color:#1f7a45;font-weight:700">${p.khOnly?'':uHint(f,p,ks?q[p.id]:f.le[p.id])}</div></div>${p.khOnly?'':uTog(f,p)}${p.khOnly?`<input class="xq" value="${esc(String(ks).replace('.',','))}" readonly style="background:var(--sunk)">`:`<input class="xq" data-pq="${esc(p.id)}" data-pks="${ks?1:''}" value="${esc(uShow(f,p,ks?(q[p.id]??''):(f.le[p.id]??'')))}"${ks?' style="font-weight:800" title="Tổng (khách + lẻ). Sửa ô này = sửa phần khách lẻ"':''} inputmode="decimal" placeholder="${uMode(f,p)==='u'?esc(p.u):'kg'}">`}</div>`};
   const head=t=>`<div class="row" style="background:var(--sunk)"><div class="grow t" style="color:var(--accent)">${t}</div></div>`;
   let rows='';for(const t of TY){const PR=prods(t).filter(p=>!p.nai);if(AB(t)){for(const g of ['A','B']){const L=PR.filter(p=>grOf(p)===g);if(L.length)rows+=head(esc(tName(t))+' – loại '+g)+L.map(line).join('')}}else if(PR.length)rows+=head(esc(tName(t)))+PR.map(line).join('')}
   const NA=prods().filter(p=>p.nai);if(NA.length)rows+=head('Nải – lọc thẳng từ kho 1 (không ủ)')+NA.map(line).join('');
@@ -1391,7 +1391,8 @@ function viewPlan(v){const f=S.form,P=S.plans[f.date],q=f.q,act=actualOuts(f.dat
   const go=n=>{const d=addDays(f.date,n);S.form=Object.assign({},f,{date:d,q:Object.assign({},(S.plans[d]||{}).q||{}),kh:null,le:null,kopen:{}});render()};$('#dP').onclick=()=>go(-1);$('#dN').onclick=()=>go(1);
   bindU(f);{const pa=$('#pAll');if(pa)pa.onclick=()=>{f.allP=!f.allP;render()}}
   const upd=pid=>{recQ();const p=prodOf(pid),t=$(`[data-ptot="${pid}"]`);if(t)t.textContent=fm(r3(kgP(p)),1)+' kg';$('#pTot').innerHTML=totTxt()};
-  $$('[data-pq]').forEach(el=>el.oninput=()=>{const p=prodOf(el.dataset.pq);f.le[p.id]=uToQ(f,p,el.value);const h=$(`[data-uh="${p.id}"]`);if(h)h.textContent=uHint(f,p,f.le[p.id]);upd(p.id)});
+  $$('[data-pq]').forEach(el=>el.oninput=()=>{const p=prodOf(el.dataset.pq);if(el.dataset.pks){/* v167: ô = tổng (khách + lẻ); lẻ = tổng − khách */const kq=khSum(KH,p.id)/(p.kg||1),r=q4(num(uToQ(f,p,el.value))-kq);f.le[p.id]=r>0?String(r).replace('.',','):'';const L=$(`[data-ple="${p.id}"]`);if(L)L.textContent=fm(r3(Math.max(0,r)*(p.kg||1)),1);el.style.color=r<-1e-4?'var(--bad)':''}else f.le[p.id]=uToQ(f,p,el.value);upd(p.id);const h=$(`[data-uh="${p.id}"]`);if(h)h.textContent=uHint(f,p,el.dataset.pks?q[p.id]:f.le[p.id])});
+  $$('[data-pq][data-pks]').forEach(el=>el.onchange=()=>render());
   bindKh(f,KH,upd);
   $('#pCopy').onclick=()=>{let d=addDays(f.date,-1),i=0;while(!S.plans[d]&&i<14){d=addDays(d,-1);i++}const src=S.plans[d];if(!src)return toast('Chưa có kế hoạch ngày trước');for(const k of Object.keys(q))delete q[k];Object.assign(q,src.q||{});f.kh=JSON.parse(JSON.stringify(src.kh||[]));f.le=null;toast('Đã chép kế hoạch ngày '+dmy(d)+' – sửa rồi bấm Lưu');render()};
   $('#pSave').onclick=async()=>{const qq={};for(const [k,v] of Object.entries(q)){const n=num(v);if(n)qq[k]=n}const d={kind:'cplan',date:f.date,q:qq,kh:KH.filter(x=>num(x.kg)>0).map(x=>({n:x.n,k:x.k||'',p:x.p,kg:r3(num(x.kg))})),by:S.uid,at:Date.now()};const b=$('#pSave');b.disabled=true;
