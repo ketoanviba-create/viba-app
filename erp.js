@@ -1,4 +1,4 @@
-/* v11 02/12/2026 */ /* VIBA ERP – trang làm việc (G1 chứng từ + duyệt, G3 sổ kho theo lô). Mọi ghi đều qua vibaErp.call → máy chủ kiểm quyền. */
+/* v12 02/12/2026 */ /* VIBA ERP – trang làm việc (G1 chứng từ + duyệt, G3 sổ kho theo lô). Mọi ghi đều qua vibaErp.call → máy chủ kiểm quyền. */
 (function(){'use strict';
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fm=v=>(+v||0).toLocaleString('vi-VN',{maximumFractionDigits:3});
@@ -30,10 +30,10 @@ async function api(op,a,ok){try{const r=await vibaErp.call(op,a);if(ok)toast(ok)
 function newForm(t){S.form={type:t||S.form?.type||'PMUA',date:today(),wh:S.whs[0],wh2:S.whs[0]==='HN'?'NM':'HN',party:'',note:'',pay:'ck',bank:'Agribank',acc:'',accName:'',payMsg:'',lines:[{item:'',qty:'',price:''}]}}
 function tabs(){const n=[...S.D.values()].filter(d=>d.st==='submitted'&&!isSelf(d)).length,a=[...S.D.values()].filter(d=>d.st==='approved'&&!d.acctOk&&!isSelf(d)).length;
   const np=[...S.D.values()].filter(d=>isPay(d)&&d.st==='approved'&&!d.paidAt).length;
-  const T=[['new','＋ Lập phiếu'],['pay','💳 Lệnh chi'+(np?' ('+np+' chờ chi)':'')],['list','Chứng từ'],['wait','Chờ duyệt'+(n?' ('+n+')':'')],['acct','Kế toán kiểm'+(a?' ('+a+')':'')],['stock','Tồn kho theo lô'],['vt','📦 Vật tư'],['ncc','🏢 Công nợ NCC']].concat(S.me.owner?[['lock','Khóa kỳ']]:[]);
+  const T=[['new','＋ Lập phiếu'],['pay','💳 Lệnh chi'+(np?' ('+np+' chờ chi)':'')],['list','Chứng từ'],['wait','Chờ duyệt'+(n?' ('+n+')':'')],['acct','Kế toán kiểm'+(a?' ('+a+')':'')],['stock','Tồn kho theo lô'],['vt','📦 Vật tư'],['ncc','🏢 Công nợ NCC']].concat(msOk()?[['misa','🔄 Đồng bộ MISA']]:[]).concat(S.me.owner?[['lock','Khóa kỳ']]:[]);
   return `<div class="tb">${T.map(([k,t])=>`<button class="${S.tab===k?'on':''}" data-t="${k}">${t}</button>`).join('')}</div>`}
 function render(){if(!S.me)return;let h=banner()+tabs();
-  if(S.tab==='new')h+=formHTML();else if(S.tab==='stock')h+=stockHTML();else if(S.tab==='vt')h+=vtHTML();else if(S.tab==='ncc')h+=nccHTML();else if(S.tab==='lock')h+=lockHTML();else h+=listHTML();
+  if(S.tab==='new')h+=formHTML();else if(S.tab==='stock')h+=stockHTML();else if(S.tab==='vt')h+=vtHTML();else if(S.tab==='ncc')h+=nccHTML();else if(S.tab==='misa')h+=misaHTML();else if(S.tab==='lock')h+=lockHTML();else h+=listHTML();
   $('#view').innerHTML=h;bind()}
 function myWait(){return [...S.D.values()].filter(d=>isPay(d)&&d.st==='submitted'&&d.createdBy!==S.me.uid&&S.me.owner)}
 function banner(){const W=myWait();if(!W.length)return '';const t=W.reduce((a,d)=>a+(+d.total||0),0);return `<div class="card" style="background:#fff7e0;border-color:#f1d27a;cursor:pointer" data-t="wait"><b>🔔 ${W.length} lệnh chi chờ anh duyệt · ${fm(t)} đ</b><div class="mut">Chỉ anh Thuận hoặc anh Đức duyệt · bấm để xem</div></div>`}
@@ -88,13 +88,13 @@ function lchiForm(){const f=S.form;return `<div class="card"><label>Loại chứ
   <label>Diễn giải (chi cho việc gì)<input id="fN" value="${esc(f.note)}"></label>${payHTML(f,true)}
   <div class="g2"><button class="b2 g" id="fSave">Lưu nháp</button><button class="b2" id="fSend">Lưu & gửi duyệt</button></div></div>`}
 function canAct(d){const own=d.createdBy===S.me.uid;return{send:d.st==='draft'&&(own||S.me.owner),cancel:(d.st==='draft'||d.st==='submitted')&&(own||S.me.owner),
-  appr:d.st==='submitted',back:d.st==='submitted'&&!isSelf(d),post:isSelf(d)&&(d.st==='draft'||d.st==='submitted')&&(own||S.me.owner||(d.st==='submitted'&&d.ref&&d.ref.from==='TDK'&&S.whs.includes(d.wh))),misa:isSelf(d)&&d.st==='approved'&&(own||S.me.owner),rev:['approved','synced','locked'].includes(d.st)&&!d.revOf,acct:d.st==='approved'&&!isSelf(d)&&(S.me.owner||S.kt)}}
+  appr:d.st==='submitted',back:d.st==='submitted'&&!isSelf(d),post:isSelf(d)&&(d.st==='draft'||d.st==='submitted')&&(own||S.me.owner||(d.st==='submitted'&&d.ref&&d.ref.from==='TDK'&&S.whs.includes(d.wh))),misa:isSelf(d)&&d.st==='approved'&&d.type!=='PXVT'&&(own||S.me.owner),rev:['approved','synced','locked'].includes(d.st)&&!d.revOf,acct:d.st==='approved'&&!isSelf(d)&&(S.me.owner||S.kt)}}
 function listHTML(){let L=[...S.D.entries()].map(([id,d])=>({id,...d}));if(S.tab==='pay'){L=L.filter(isPay).sort((a,b)=>(!!a.paidAt-!!b.paidAt)||((b.createdAt||0)-(a.createdAt||0)));return `<div class="tb sm"><button data-newpay>＋ Lệnh chi khác (không kèm phiếu nhập)</button></div>`+(L.map(payCard).join('')||'<p class="mut">Chưa có lệnh chi.</p>')}
   if(S.tab==='wait')L=L.filter(d=>d.st==='submitted'&&!isSelf(d));else if(S.tab==='acct')L=L.filter(d=>d.st==='approved'&&!isSelf(d));else if(S.f!=='all')L=L.filter(d=>d.st===S.f);
   L.sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
   const fl=S.tab==='list'?`<div class="tb sm">${[['all','Tất cả']].concat(Object.entries(ST).map(([k,v])=>[k,v[0]])).map(([k,t])=>`<button class="${S.f===k?'on':''}" data-f="${k}">${t}</button>`).join('')}</div>`:'';
   const note=S.tab==='acct'?'<p class="mut">Bước 2 trước khi đẩy sang MISA: Kế toán kiểm tra chứng từ Quản lý đã duyệt. Người duyệt không tự kiểm. Phiếu nhập mua và xuất vật tư do kế toán kho tự đưa sang MISA, không qua bước này.</p>':S.tab==='wait'?'<p class="mut">Chỉ còn lệnh chi tiền và các phiếu cần Quản lý duyệt. Phiếu nhập mua NL, vật tư do kế toán kho tự nhập kho.</p>':'';
-  return fl+note+(L.map(d=>{if(isPay(d))return payCard(d);const a=canAct(d),s=isSelf(d)&&d.st==='submitted'?['Chờ nhập kho','#b26a00']:isSelf(d)&&d.st==='approved'?['Đã ghi sổ kho','#1f8a52']:ST[d.st]||[d.st,'#666'];return `<div class="card doc"><div class="dh" data-o="${d.id}"><b>${esc(d.no)}</b> <span class="chip" style="background:${s[1]}">${s[0]}</span>${d.acctOk?' <span class="chip" style="background:#1B69A3">KT đã kiểm</span>':''}${d.ref&&d.ref.from==='TDK'?' <span class="chip" style="background:#0e7c86">Tồn đầu kỳ</span>':''}
+  return fl+note+(L.map(d=>{if(isPay(d))return payCard(d);const a=canAct(d),s=isSelf(d)&&d.st==='submitted'?['Chờ nhập kho','#b26a00']:isSelf(d)&&d.st==='approved'?['Đã ghi sổ kho','#1f8a52']:ST[d.st]||[d.st,'#666'];return `<div class="card doc"><div class="dh" data-o="${d.id}"><b>${esc(d.no)}</b> <span class="chip" style="background:${s[1]}">${s[0]}</span>${d.acctOk?' <span class="chip" style="background:#1B69A3">KT đã kiểm</span>':''}${msChip(d)}${d.ref&&d.ref.from==='TDK'?' <span class="chip" style="background:#0e7c86">Tồn đầu kỳ</span>':''}
     <div class="mut">${esc(TY[d.type]||d.type)}${d.revOf?' · Ngược '+esc(d.revNo):''} · ${dmy(d.date)}${d.wh?' · '+esc(WH[d.wh]||d.wh)+(d.wh2?' → '+esc(WH[d.wh2]):''):''}${d.party?' · '+esc(d.party.name||d.party.code||d.party):''}</div>
     ${d.total?`<div>Tổng: <b>${fm(d.total)} đ</b>${d.overApproved?' · GĐ duyệt vượt hạn mức':''}</div>`:''}</div>
     ${S.open===d.id?`<table class="lt"><tr><th>Mã/ nội dung</th><th>SL</th><th>Đơn giá</th><th>Thành tiền</th></tr>${(d.lines||[]).map(l=>`<tr><td>${esc(l.item||l.code)}${vtC(l.item)?' <span class="mut">'+esc(vtC(l.item).n)+' · '+esc(vtC(l.item).u)+'</span>':''}</td><td>${fm(l.qty)}</td><td>${fm(l.price)}</td><td>${fm(l.amount??Math.round(num(l.qty)*num(l.price)))}</td></tr>`).join('')}</table>${d.note?`<div class="mut">${esc(d.note)}</div>`:''}`:''}
@@ -133,7 +133,7 @@ function vtHTML(){const wf=['NM','XC'].includes(S.f)?S.f:'NM';const R=Object.ent
   <p class="mut">Danh mục dùng chung ERP và 2 app sản xuất (theo file kế toán NXT vật tư, 01/12/2026). Tồn và giá trị lấy từ sổ kho theo lô; đơn giá BQ = giá trị tồn / số lượng tồn. Mọi loại túi tính theo kg.</p></div>`}
 function lockHTML(){return `<div class="card"><p>Khóa sổ đến hết ngày: mọi chứng từ có ngày ≤ ngày khóa không thêm, sửa, duyệt được nữa. Mở lại kỳ đã khóa: chỉ Giám đốc (tài khoản chủ).</p>
   <label>Khóa đến ngày<input type="date" id="lkD"></label><button class="b2" id="lkGo">Khóa kỳ</button></div>`}
-function bind(){document.querySelectorAll('[data-ncc]').forEach(b=>b.onclick=()=>{S.nccOpen=S.nccOpen===b.dataset.ncc?null:b.dataset.ncc;render()});{const x=document.getElementById('nccX');if(x)x.onclick=nccCsv}
+function bind(){msBind();document.querySelectorAll('[data-ncc]').forEach(b=>b.onclick=()=>{S.nccOpen=S.nccOpen===b.dataset.ncc?null:b.dataset.ncc;render()});{const x=document.getElementById('nccX');if(x)x.onclick=nccCsv}
   document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{S.tab=b.dataset.t;S.f='all';render()});
   document.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{S.f=b.dataset.f;render()});
   document.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>{S.open=S.open===b.dataset.o?null:b.dataset.o;render()});
@@ -177,9 +177,36 @@ async function init(){let c=window.claude;for(let i=0;i<60&&!(c&&c.use);i++){awa
   if(!(c&&c.use))return $('#view').innerHTML='<div class="alert r">Không kết nối được máy chủ dữ liệu.</div>';
   const db=await c.use('db');S.names={};S.me=window.vibaErp&&vibaErp.me();if(!S.me)return $('#view').innerHTML='<div class="alert r">Chưa đăng nhập.</div>';
   if(!S.me.owner){let st={};try{st=(await db.doc('staff/'+S.me.uid).get()).data()||{}}catch(e){}if(!['kho','sx','ketoan','ketoantt'].includes(st.role)||st.active===false)return $('#view').innerHTML='<div class="alert r">Tài khoản của bạn không có quyền vào ERP.</div><p><a class="btn" href="index.html">← Về app</a></p>';S.kt=st.role==='ketoantt';S.role=st.role;S.whs=st.erpWh||(st.role==='kho'?['HN']:/^ketoan/.test(st.role)?['NM','XC','TT','HN']:['NM','XC','TT'])}newForm('PMUA');
+  try{db.doc('mcfg/misasync').onSnapshot(s=>{S.MS=s.exists?s.data():null;if(S.tab==='misa'||S.tab==='list')render()},e=>{})}catch(e){}
   try{db.doc('mcfg/nccdk').onSnapshot(s=>{S.NCC=s.exists?s.data():null;if(S.tab==='ncc')render()},e=>{})}catch(e){}
   try{db.doc('mcfg/main').onSnapshot(s=>{const c=s.exists?s.data():null;S.VT=(c&&c.vt&&c.vt.cat)||{};S.VG=(c&&c.vtGia)||{};if(S.tab==='new'||S.tab==='vt')render()},e=>{})}catch(e){}
   db.collection('products').onSnapshot(s=>{S.P=new Map(s.docs.map(d=>[String(d.data().code||d.id).toLowerCase(),d.data()]));if(S.tab==='stock')render()});
   db.collection('erpdocs').onSnapshot(s=>{S.D=new Map(s.docs.map(d=>[d.id,d.data()]));loadNames(c);if(S.tab!=='new')render();else{const t=$('.tb');if(t)t.outerHTML=tabs();document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{S.tab=b.dataset.t;S.f='all';render()})}});
   db.collection('stockmoves').onSnapshot(s=>{S.M=s.docs.map(d=>d.data());if(S.tab==='stock'||S.tab==='vt')render()});const H=location.hash.slice(1);if(TY[H]){newForm(H);S.tab='new'}else if(['list','wait','acct','stock','lock','pay','vt'].includes(H))S.tab=H;render()}
+/* ===== v12: 🔄 Đồng bộ MISA (máy chủ tự gửi 15 phút/lần, kết quả MISA trả về qua callback) ===== */
+const MS_ST={queued:['Đang chờ MISA','#b26a00','⏳'],ok:['Đã sang MISA','#1f8a52','✓'],err:['MISA từ chối','#c0362c','✗'],senderr:['Chưa gửi được','#6b7280','!'],wait:['Chờ lượt gửi','#1B69A3','…']};
+const MS_FROM='2026-12-01',MS_TYPES={PXVT:'Xuất vật tư SX'};
+function msOk(){return !!(S.me&&(S.me.owner||S.kt||S.role==='ketoan'||S.role==='sx'))}
+function msItem(id,d){const it=(S.MS&&S.MS.items||{})[id];if(it)return it;if(d&&MS_TYPES[d.type]&&!d.revOf&&(d.date||'')>=MS_FROM&&['approved','synced','locked'].includes(d.st))return {st:'wait',no:d.no,type:d.type};return null}
+function msChip(d){const it=d.misa&&d.misa.st?d.misa:msItem(d.id,d);if(!it)return '';const m=MS_ST[it.st];if(!m)return '';return ` <span class="chip" style="background:${m[1]}" title="${esc(it.err||'')}">${m[2]} ${m[0]}</span>`}
+function msHM(t){if(!t)return '–';const x=new Date(t);return String(x.getHours()).padStart(2,'0')+':'+String(x.getMinutes()).padStart(2,'0')+' '+String(x.getDate()).padStart(2,'0')+'/'+String(x.getMonth()+1).padStart(2,'0')}
+async function msCall(a){const r=await fetch(VIBA_API,{method:'POST',credentials:'omit',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({api:1,tok:localStorage['viba.token'],op:'misa',a})}).then(r=>r.json());if(!r.ok)throw new Error(r.error||'lỗi máy chủ');return r.r}
+function misaHTML(){const I=(S.MS&&S.MS.items)||{};const R=[];
+  for(const [id,it] of Object.entries(I)){const d=S.D.get(id)||{};R.push({id,it,d})}
+  for(const [id,d] of S.D){if(I[id])continue;const it=msItem(id,{id,...d});if(it)R.push({id,it,d})}
+  R.sort((a,b)=>(b.d.date||'').localeCompare(a.d.date||'')||String(b.it.no).localeCompare(String(a.it.no)));
+  const cnt=k=>R.filter(x=>x.it.st===k).length,f=S.msf||'all',L=f==='all'?R:R.filter(x=>x.it.st===f);
+  const last=S.MS&&S.MS.lastRun,nx=last?msHM(new Date(last).getTime()+15*60000).slice(0,5):'–';
+  const kp=[['Lần gửi gần nhất',last?msHM(last):'–','máy chủ kiểm 15 phút/lần','#13202e'],['Đang chờ MISA',cnt('queued'),'','#b26a00'],['Đã sang MISA',cnt('ok'),'','#1f8a52'],['MISA từ chối',cnt('err'),'','#c0362c'],['Chưa gửi / chờ lượt',cnt('senderr')+cnt('wait'),'','#6b7280']];
+  return `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-bottom:10px">${kp.map(k=>`<div class="card" style="margin:0"><div class="mut">${k[0]}</div><b style="font-size:20px;color:${k[3]}">${k[1]}</b>${k[2]?`<div class="mut">${k[2]}</div>`:''}</div>`).join('')}</div>
+  <div class="card"><div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:8px"><b>Phiếu gửi sang MISA</b>
+  <div class="tb sm" style="margin:0">${[['all','Tất cả']].concat(Object.entries(MS_ST).map(([k,v])=>[k,v[0]])).map(([k,t])=>`<button class="${f===k?'on':''}" data-msf="${k}">${t}</button>`).join('')}</div>
+  ${S.me.owner?'<button class="b2" id="msRun" style="margin-left:auto">⟳ Gửi ngay</button>':''}</div>
+  <div style="overflow-x:auto"><table class="lt"><tr><th>Số phiếu</th><th>Loại</th><th>Chi nhánh</th><th>Ngày</th><th style="text-align:right">Giá trị (đ)</th><th>Trạng thái MISA</th><th>Gửi lúc</th><th></th></tr>
+  ${L.map(x=>{const m=MS_ST[x.it.st]||[x.it.st,'#666',''];const v=x.it.total!=null?x.it.total:null;return `<tr><td><b>${esc(x.it.no||x.d.no||x.id)}</b></td><td>${esc(MS_TYPES[x.it.type||x.d.type]||x.it.type||x.d.type||'')}</td><td>${esc(WH[x.d.wh]||x.d.wh||'')}</td><td>${x.d.date?dmy(x.d.date).slice(0,5):''}</td><td style="text-align:right">${v!=null?fm(v):'–'}</td><td><span class="chip" style="background:${m[1]}">${m[2]} ${m[0]}</span>${x.it.err?`<div class="mut" style="color:#c0362c">${esc(x.it.err)}</div>`:''}</td><td>${x.it.sentAt?msHM(x.it.sentAt):'–'}</td><td style="white-space:nowrap">${S.D.has(x.id)?`<button data-mso="${x.id}">Xem</button>`:''}${S.me.owner&&(x.it.st==='err'||x.it.st==='senderr')?` <button class="b2" data-msr="${x.id}">Gửi lại</button>`:''}</td></tr>`}).join('')||'<tr><td colspan="8" class="mut">Chưa có phiếu.</td></tr>'}</table></div></div>
+  <div class="card mut" style="line-height:1.6">• Máy chủ tự gửi 15 phút/lần, mỗi phiếu 1 lần (chống trùng). Hiện tự gửi: <b>phiếu xuất vật tư vào sản xuất (PXVT)</b> từ ${dmy(MS_FROM)}; các loại khác sẽ bổ sung.<br>• "Đã sang MISA" chỉ gắn khi MISA báo thành công – không bấm tay. Bị từ chối: sửa phiếu (phiếu ngược / bổ sung mã) rồi bấm <b>Gửi lại</b>.<br>• Kế toán vẫn vào MISA → Sinh chứng từ từ đề nghị lập CT kế toán → chọn VIBA FOOD ERP → bấm sinh chứng từ (MISA bắt buộc).</div>`}
+function msBind(){document.querySelectorAll('[data-msf]').forEach(b=>b.onclick=()=>{S.msf=b.dataset.msf;render()});
+  document.querySelectorAll('[data-mso]').forEach(b=>b.onclick=()=>{S.tab='list';S.f='all';S.open=b.dataset.mso;render()});
+  const run=document.getElementById('msRun');if(run)run.onclick=async()=>{run.disabled=true;try{const r=await msCall({op:'run'});toast(typeof r==='string'?r:('✓ Đã gửi '+(r.sent||0)+' phiếu'+(r.errs?' · '+r.errs+' lỗi':'')))}catch(e){toast('⚠ '+e.message)}run.disabled=false};
+  document.querySelectorAll('[data-msr]').forEach(b=>b.onclick=async()=>{const it=(S.MS&&S.MS.items||{})[b.dataset.msr]||{};if(!confirm('Gửi lại '+(it.no||'')+' sang MISA?'))return;b.disabled=true;try{const r=await msCall({op:'resend',id:b.dataset.msr});toast('✓ Đã gửi lại'+(r&&r.errs?' · còn lỗi':''))}catch(e){toast('⚠ '+e.message);b.disabled=false}})}
 init()})();
