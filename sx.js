@@ -1374,26 +1374,30 @@ function planRep(date,q,KH){const c=chc(),T=c.types||{},P=(c.prods||[]).filter(p
   const K=[];for(const x of KH){if(!num(x.kg))continue;let k=K.find(z=>z.n===x.n);if(!k)K.push(k={n:x.n,L:[],kg:0});const p=prodOf(x.p),u=khUnit(x.n,x.p),pp=khP(x.n,x.p);k.L.push({p,sl:u==='u'&&p.u!=='kg'?khV(pp,'u',x.kg)+' '+p.u:fm(num(x.kg),1)+' kg',kg:num(x.kg)});k.kg+=num(x.kg)}
   const vao=t=>T[t]?dmy(addDays(date,-(T[t].days||0))):'';
   return {G,K,tot:r3(G.reduce((s,x)=>s+x.rows.reduce((a,r)=>a+r.tot,0),0)),lich:`Chuối tiêu: vào phòng ${vao('tieu')} · Winmart lọc chiều ${dmy(addDays(date,-1))} · khách khác lọc + xuất ${dmy(date)}. Chuối tây: vào phòng ${vao('tay')} · lọc ${dmy(addDays(date,-lagT('tay','khac')))}.`}}
-function planPrint(date,q,KH,saved){const R=planRep(date,q,KH),th=['CN','Thứ 2','Thứ 3','Thứ 4','Thứ 5','Thứ 6','Thứ 7'][new Date(date+'T00:00:00Z').getUTCDay()],e=esc,nf=v=>v?fm(v,1):'';
-  const h=`<!doctype html><html lang="vi"><head><meta charset="utf-8"><title>Kế hoạch xưởng chuối ${dmy(date)}</title><style>
-  body{font-family:Arial,sans-serif;color:#111;margin:0;padding:18px 22px;font-size:12.5px}h1{font-size:18px;margin:0 0 2px}.sub{color:#444;margin-bottom:10px}
-  table{border-collapse:collapse;width:100%;margin:6px 0 14px}th,td{border:1px solid #888;padding:5px 6px;vertical-align:top}th{background:#eee;font-size:11.5px;text-align:left}td.n{text-align:right;white-space:nowrap}
-  tr.g td{background:#f3f0fa;font-weight:700}tr.t td{font-weight:700;background:#fafafa}h2{font-size:13.5px;margin:12px 0 2px;text-transform:uppercase}
-  .bar{display:flex;gap:8px;margin-bottom:12px}.bar button{font-size:14px;padding:8px 14px;border-radius:8px;border:1px solid #2f5d8a;background:#2f5d8a;color:#fff;cursor:pointer}.bar button.o{background:#fff;color:#2f5d8a}
-  .ky{display:grid;grid-template-columns:1fr 1fr 1fr;text-align:center;margin-top:26px}.ky div{min-height:70px}.ft{color:#666;font-size:10.5px;margin-top:10px}
-  @media print{.bar{display:none}body{padding:0}@page{size:A4;margin:12mm}}</style></head><body>
-  <div class="bar"><button onclick="print()">🖨 In / Lưu PDF</button><button class="o" id="xl">⬇ Tải Excel</button><button class="o" onclick="close()">Đóng</button></div>
+function planPrint(date,q,KH,saved){const R=planRep(date,q,KH),th=['CN','Thứ 2','Thứ 3','Thứ 4','Thứ 5','Thứ 6','Thứ 7'][new Date(date+'T00:00:00Z').getUTCDay()],e=esc,nf=v=>v?fm(v,1):'',me=(S.names||{})[S.uid];
+  const css=`#prOv{position:fixed;inset:0;z-index:99999;background:#fff;overflow:auto;-webkit-overflow-scrolling:touch}#prOv .pw{font-family:Arial,sans-serif;color:#111;padding:12px 18px 24px;font-size:12.5px;max-width:1000px;margin:0 auto}
+  #prOv h1{font-size:18px;margin:0 0 2px}#prOv .sub{color:#444;margin-bottom:10px}#prOv h2{font-size:13.5px;margin:12px 0 2px;text-transform:uppercase}
+  #prOv table{border-collapse:collapse;width:100%;margin:6px 0 14px}#prOv th,#prOv td{border:1px solid #888;padding:5px 6px;vertical-align:top}#prOv th{background:#eee;font-size:11.5px;text-align:left;text-transform:none;letter-spacing:0;color:#111;font-weight:700}#prOv td{color:#111;background:#fff}#prOv td,#prOv th{word-break:normal}@media (max-width:600px){#prOv .pw{padding:8px 8px 20px;font-size:11.5px}#prOv th,#prOv td{padding:4px 4px}#prOv h1{font-size:15px}}#prOv td.n{text-align:right;white-space:nowrap}
+  #prOv tr.g td{background:#f3f0fa;font-weight:700}#prOv tr.t td{font-weight:700;background:#fafafa}
+  #prOv .bar{display:flex;gap:8px;position:sticky;top:0;background:#fff;padding:8px 0 10px;z-index:2}#prOv .bar button{font-size:15px;padding:9px 14px;border-radius:8px;border:1px solid #2f5d8a;background:#2f5d8a;color:#fff;cursor:pointer}#prOv .bar button.o{background:#fff;color:#2f5d8a}
+  #prOv .ky{display:grid;grid-template-columns:1fr 1fr 1fr;text-align:center;margin-top:26px}#prOv .ky div{min-height:70px}#prOv .ft{color:#666;font-size:10.5px;margin-top:10px}
+  @media print{html.prMode body>*:not(#prOv){display:none!important}#prOv{position:static;overflow:visible}#prOv .bar{display:none}#prOv .pw{padding:0;max-width:none}@page{size:A4;margin:12mm}}`;
+  const h=`<div class="pw"><div class="bar"><button id="prP">🖨 In / Lưu PDF</button><button class="o" id="prX">⬇ Tải Excel</button><button class="o" id="prC">✕ Đóng</button></div>
   <h1>VIBA – XƯỞNG CHUỐI · KẾ HOẠCH XUẤT XƯỞNG</h1><div class="sub"><b>${th}, ${dmy(date)}/${date.slice(0,4)}</b>${saved?'':' · <b style="color:#b00">bản chưa lưu</b>'} · Tổng <b>${nf(R.tot)} kg</b><br>${e(R.lich)}</div>
-  <h2>1. Theo khách</h2><table><tr><th style="width:28px">STT</th><th>Khách hàng</th><th>Mã hàng</th><th class="n" style="text-align:right">Số lượng</th><th style="text-align:right">Kg</th><th style="width:80px">Thực lọc</th><th style="width:80px">Thực xuất</th></tr>
+  <h2>1. Theo khách</h2><table><tr><th style="width:28px">STT</th><th>Khách hàng</th><th>Mã hàng</th><th style="text-align:right">Số lượng</th><th style="text-align:right">Kg</th><th style="width:80px">Thực lọc</th><th style="width:80px">Thực xuất</th></tr>
   ${R.K.length?R.K.map((k,i)=>k.L.map((l,j)=>`<tr>${j?'':`<td rowspan="${k.L.length}" class="n">${i+1}</td><td rowspan="${k.L.length}"><b>${e(k.n)}</b>${k.L.length>1?'<br>'+nf(r3(k.kg))+' kg':''}</td>`}<td>${e(l.p.name)}</td><td class="n">${e(l.sl)}</td><td class="n">${nf(l.kg)}</td><td></td><td></td></tr>`).join('')).join(''):'<tr><td colspan="7" style="color:#888">Không có đơn theo khách</td></tr>'}
   ${R.K.length?`<tr class="t"><td colspan="4">Cộng theo khách</td><td class="n">${nf(r3(R.K.reduce((s,k)=>s+k.kg,0)))}</td><td></td><td></td></tr>`:''}</table>
-  <h2>2. Tổng theo mã</h2><table><tr><th>Mã hàng</th><th style="text-align:right">Tổng (kg)</th><th style="text-align:right">Quy đổi</th><th style="width:80px">Thực lọc</th><th style="width:80px">Ghi chú</th></tr>
+  <h2>2. Tổng theo mã</h2><table><tr><th style="width:38%">Mã hàng</th><th style="text-align:right">Tổng (kg)</th><th style="text-align:right">Quy đổi</th><th style="width:80px">Thực lọc</th><th style="width:80px">Ghi chú</th></tr>
   ${R.G.map(g=>`<tr class="g"><td>${e(g.g)}</td><td class="n">${nf(r3(g.rows.reduce((s,r)=>s+r.tot,0)))}</td><td colspan="3"></td></tr>`+g.rows.map(r=>`<tr><td>${e(r.p.name)}</td><td class="n"><b>${nf(r.tot)}</b></td><td class="n">${e(r.qd)}</td><td></td><td></td></tr>`).join('')).join('')}
   <tr class="t"><td>TỔNG CỘNG</td><td class="n">${nf(R.tot)}</td><td colspan="3"></td></tr></table>
   <div class="ky"><div><b>Người lập</b><br><i>(ký, ghi rõ họ tên)</i></div><div><b>Tổ trưởng</b><br><i>(ký, ghi rõ họ tên)</i></div><div><b>Quản lý xưởng</b><br><i>(ký, ghi rõ họ tên)</i></div></div>
-  <div class="ft">In lúc ${new Date().toLocaleString('vi-VN')}${S.user&&S.user.name?' · '+e(S.user.name):''} · app VIBA Xưởng chuối</div></body></html>`;
-  const w=window.open('','_blank');if(!w)return toast('Trình duyệt chặn cửa sổ mới – cho phép cửa sổ bật lên rồi bấm lại');w.document.open();w.document.write(h);w.document.close();
-  const b=w.document.getElementById('xl');if(b)b.onclick=()=>planXlsx(date,R)}
+  <div class="ft">In lúc ${new Date().toLocaleString('vi-VN')}${typeof me==='string'&&me?' · '+e(me):''} · app VIBA Xưởng chuối</div></div>`;
+  /* v173: hiện bản in ngay trong app (lớp phủ toàn màn hình), không mở cửa sổ mới – trên điện thoại / app cài màn hình chính cửa sổ mới không đóng được */
+  let st=document.getElementById('prCss');if(!st){st=document.createElement('style');st.id='prCss';document.head.appendChild(st)}st.textContent=css;
+  let o=document.getElementById('prOv');if(o)o.remove();o=document.createElement('div');o.id='prOv';o.innerHTML=h;document.body.appendChild(o);document.documentElement.classList.add('prMode');
+  const shut=()=>{o.remove();document.documentElement.classList.remove('prMode');window.removeEventListener('popstate',pop)},pop=()=>shut();
+  try{history.pushState({prOv:1},'')}catch(_){}window.addEventListener('popstate',pop);
+  o.querySelector('#prC').onclick=()=>{shut();try{if(history.state&&history.state.prOv)history.back()}catch(_){}};o.querySelector('#prX').onclick=()=>planXlsx(date,R);o.querySelector('#prP').onclick=()=>window.print()}
 function planXlsx(date,R){if(!window.XLSX)return toast('Chưa tải được thư viện Excel – thử lại');const A=[['VIBA – XƯỞNG CHUỐI · KẾ HOẠCH XUẤT XƯỞNG '+dmy(date)+'/'+date.slice(0,4)],[R.lich],[],['THEO KHÁCH'],['STT','Khách hàng','Mã hàng','Số lượng','Kg','Thực lọc','Thực xuất']];
   R.K.forEach((k,i)=>k.L.forEach((l,j)=>A.push([j?'':i+1,j?'':k.n,l.p.name,l.sl,r3(l.kg),'',''])));A.push(['','Cộng theo khách','','',r3(R.K.reduce((s,k)=>s+k.kg,0))]);
   A.push([],['TỔNG THEO MÃ'],['Nhóm','Mã hàng','Tổng (kg)','Quy đổi','Thực lọc','Ghi chú']);for(const g of R.G)for(const r of g.rows)A.push([g.g,r.p.name,r.tot,r.qd,'','']);A.push(['TỔNG CỘNG','',R.tot]);
