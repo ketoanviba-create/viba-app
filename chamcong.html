@@ -91,24 +91,49 @@ function wDraw(){var w=W.w,h='';
 function parseQR(t){try{var u=new URL(String(t||'').trim());var p=u.searchParams.get('p'),k=u.searchParams.get('k');if(/chamcong/.test(u.pathname)&&p&&k)return {p:p,k:k}}catch(e){}return null}
 /* ---- máy quét trong app ---- */
 var SC=null;
-function loadJsQR(){return new Promise(function(ok,no){if(window.jsQR)return ok();var s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js';s.onload=function(){ok()};s.onerror=function(){var t=document.createElement('script');t.src='https://unpkg.com/jsqr@1.4.0/dist/jsQR.js';t.onload=function(){ok()};t.onerror=function(){no(new Error('Không tải được bộ đọc mã, kiểm tra mạng'))};document.head.appendChild(t)};document.head.appendChild(s)})}
+function loadJsQR(){return new Promise(function(ok,no){if(window.jsQR)return ok();var L=['jsqr.js?v=1','https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js','https://unpkg.com/jsqr@1.4.0/dist/jsQR.js'],i=0;/* v65: bộ đọc dự phòng đặt sẵn trên trang (jsqr.js), CDN chỉ để dự phòng */
+  (function nx(){if(window.jsQR)return ok();if(i>=L.length)return no(new Error('Không tải được bộ đọc mã, kiểm tra mạng'));var s=document.createElement('script');s.src=L[i++];s.onload=function(){if(window.jsQR)ok();else nx()};s.onerror=nx;document.head.appendChild(s)})()})}
+var isZalo=/Zalo/i.test(navigator.userAgent||''),ZMSG='Bạn đang mở trong Zalo – Zalo chặn camera. Bấm ⋮ (hoặc ⋯) góc trên → Mở bằng trình duyệt.';
+function qrFromImg(im){var cv=document.createElement('canvas'),cx=cv.getContext('2d',{willReadFrequently:true}),W0=im.naturalWidth||im.width,H0=im.naturalHeight||im.height,S=[1000,1600,700,2200];
+  for(var i=0;i<S.length;i++){var s=Math.min(1,S[i]/Math.max(W0,H0));if(i>0&&s===1&&Math.max(W0,H0)<=S[i-1])continue;cv.width=Math.round(W0*s);cv.height=Math.round(H0*s);cx.drawImage(im,0,0,cv.width,cv.height);
+   var r=window.jsQR(cx.getImageData(0,0,cv.width,cv.height).data,cv.width,cv.height,{inversionAttempts:'attemptBoth'});if(r&&r.data)return r.data}return null}
 function scanStop(){if(!SC)return;SC.stop=true;try{SC.stream.getTracks().forEach(function(t){t.stop()})}catch(e){}var o=$('#scan');if(o)o.remove();SC=null}
-function scan(done){scanStop();var o=document.createElement('div');o.id='scan';o.innerHTML='<div class="scb"><b>Quét mã QR ở cửa xưởng</b><button class="btn" id="scx">✕ Đóng</button></div><div class="scv"><video id="scvid" playsinline muted autoplay></video><div class="scf"></div></div><div class="scm" id="scm">Đang mở camera…</div>';document.body.appendChild(o);
-  $('#scx').onclick=scanStop;var m=$('#scm');
-  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){m.innerHTML='Máy này không mở được camera trong app. Mở bằng Chrome (Android) hoặc Safari (iPhone).';return}
+function scan(done){scanStop();var o=document.createElement('div');o.id='scan';o.innerHTML='<div class="scb"><b>Quét mã QR ở cửa xưởng</b><button class="btn" id="scx">✕ Đóng</button></div><div class="scv"><video id="scvid" playsinline muted autoplay></video><div class="scf"></div></div><div class="scm" id="scm">Đang mở camera…</div>'+
+  '<div class="scm" style="padding-top:0"><button class="btn" id="scp" style="font-size:16px;padding:12px 18px">📸 Chụp ảnh mã</button><input type="file" id="scfile" accept="image/*" capture="environment" style="display:none"><div style="font-size:12.5px;opacity:.85;margin-top:6px">Camera không quét được thì bấm nút này, chụp rõ mã QR rồi bấm OK / Dùng ảnh</div></div>';document.body.appendChild(o);
+  $('#scx').onclick=scanStop;var m=$('#scm'),last=0;SC={stop:false};var me=SC;
+  var hit=function(t){var q=parseQR(t);if(!q){if(Date.now()-last>2500){last=Date.now();m.innerHTML='<span class="bad">Đây không phải mã chấm công VIBA</span>'}return false}scanStop();if(navigator.vibrate)try{navigator.vibrate(80)}catch(e){}done(q);return true};
+  var tip=' Hoặc bấm <b>📸 Chụp ảnh mã</b> bên dưới.';
+  /* v65 (c): chụp ảnh mã bằng camera thường – chạy được cả khi mở trong Zalo */
+  $('#scp').onclick=function(){$('#scfile').click()};
+  $('#scfile').onchange=function(){var f=this.files&&this.files[0],inp=this;if(!f)return;m.textContent='Đang đọc ảnh…';
+    loadJsQR().then(function(){return new Promise(function(ok,no){var u=URL.createObjectURL(f),im=new Image();im.onload=function(){ok(im);setTimeout(function(){URL.revokeObjectURL(u)},1000)};im.onerror=function(){no(new Error('Không mở được ảnh vừa chụp'))};im.src=u})})
+    .then(function(im){var t=qrFromImg(im);if(!t){m.innerHTML='<span class="bad">Chưa đọc được mã trong ảnh. Chụp lại: đưa máy gần hơn, mã nằm giữa ảnh, đủ sáng, không bị lóa.</span>';return}if(!hit(t))m.innerHTML='<span class="bad">Ảnh này không phải mã chấm công VIBA.</span>'})
+    .catch(function(e){m.innerHTML='<span class="bad">'+esc(e.message)+'</span>'}).then(function(){try{inp.value=''}catch(e){}})};
+  loadJsQR().catch(function(){});/* v65 (b): tải sẵn bộ đọc dự phòng */
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){m.innerHTML='<span class="bad">'+(isZalo?ZMSG:'Trình duyệt này không mở được camera trong app. Mở bằng Chrome (Android) hoặc Safari (iPhone).')+'</span>'+tip;return}
   var det=null;try{if('BarcodeDetector' in window)det=new BarcodeDetector({formats:['qr_code']})}catch(e){det=null}
-  var prep=det?Promise.resolve():loadJsQR();
-  SC={stop:false};var me=SC;
-  prep.then(function(){return navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}},audio:false})}).then(function(st){
+  if(det&&BarcodeDetector.getSupportedFormats)BarcodeDetector.getSupportedFormats().then(function(f){if(!f||f.indexOf('qr_code')<0)det=null}).catch(function(){det=null});
+  var C1={video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}},audio:false};
+  navigator.mediaDevices.getUserMedia(C1).catch(function(e){if(e&&/Overconstrained|NotFound|Constraint/.test(e.name||''))return navigator.mediaDevices.getUserMedia({video:true,audio:false});throw e}).then(function(st){
     if(me.stop){st.getTracks().forEach(function(t){t.stop()});return}
-    me.stream=st;var v=$('#scvid');v.srcObject=st;v.play().catch(function(){});m.textContent='Đưa mã QR vào khung xanh';
-    var cv=document.createElement('canvas'),cx=cv.getContext('2d',{willReadFrequently:true}),busy=false,last=0;
-    var hit=function(t){var q=parseQR(t);if(!q){if(Date.now()-last>2500){last=Date.now();m.innerHTML='<span class="bad">Đây không phải mã chấm công VIBA</span>'}return false}scanStop();if(navigator.vibrate)try{navigator.vibrate(80)}catch(e){}done(q);return true};
-    var tick=function(){if(me.stop)return;if(busy||v.readyState<2){return setTimeout(tick,150)}busy=true;
-      var p;if(det)p=det.detect(v).then(function(c){return c&&c[0]&&c[0].rawValue});
+    me.stream=st;var v=$('#scvid');v.srcObject=st;v.play().catch(function(){});m.textContent='Đưa mã QR vào khung xanh, cách khoảng 20–30 cm';var t0=Date.now();
+    setTimeout(function(){if(!me.stop&&v.readyState<2)m.innerHTML='<span class="bad">Camera chưa lên hình. '+(isZalo?ZMSG:'Đóng rồi mở lại.')+'</span>'+tip},6000);
+    setTimeout(function(){if(!me.stop)m.innerHTML='Chưa quét được? Lau camera, để mã đủ sáng, lùi ra xa một chút.'+tip},15000);
+    var cv=document.createElement('canvas'),cx=cv.getContext('2d',{willReadFrequently:true}),busy=false;
+    var tick=function(){if(me.stop)return;if(busy||v.readyState<2){return setTimeout(tick,150)}
+      if(det&&Date.now()-t0>2000&&window.jsQR)det=null;/* v65 (a): bộ đọc của máy 2 giây chưa ra → dùng bộ đọc dự phòng */
+      var p;busy=true;
+      if(det)p=det.detect(v).then(function(c){return c&&c[0]&&c[0].rawValue},function(){det=null;return null});
+      else if(!window.jsQR){busy=false;return setTimeout(tick,300)}
       else{var W0=v.videoWidth,H0=v.videoHeight,s=Math.min(1,720/Math.max(W0,H0));cv.width=Math.round(W0*s);cv.height=Math.round(H0*s);cx.drawImage(v,0,0,cv.width,cv.height);var d=cx.getImageData(0,0,cv.width,cv.height);var r=window.jsQR(d.data,cv.width,cv.height,{inversionAttempts:'dontInvert'});p=Promise.resolve(r&&r.data)}
       p.then(function(t){busy=false;if(t&&hit(t))return;setTimeout(tick,180)}).catch(function(){busy=false;setTimeout(tick,300)})};
-    tick()}).catch(function(e){m.innerHTML='<span class="bad">'+(e&&e.name==='NotAllowedError'?'Chưa cho phép dùng camera. Vào cài đặt trình duyệt → cho phép Camera cho trang này, rồi thử lại.':esc(e&&e.message||'Không mở được camera'))+'</span>'})}
+    tick()}).catch(function(e){var n=e&&e.name||'',x;/* v65 (d): báo rõ nguyên nhân */
+      if(isZalo)x=ZMSG;
+      else if(/NotAllowed|Security|Permission/.test(n))x='Chưa cho phép dùng camera. Bấm biểu tượng ổ khoá / ⓘ cạnh địa chỉ trang → Quyền → Camera: Cho phép, rồi thử lại.';
+      else if(/NotFound|Overconstrained/.test(n))x='Không tìm thấy camera trên máy này.';
+      else if(/NotReadable|Abort|TrackStart/.test(n))x='Camera đang bị ứng dụng khác dùng (Zalo gọi video, máy ảnh…). Tắt ứng dụng đó rồi thử lại.';
+      else x='Máy không mở được camera: '+esc(e&&e.message||n||'lỗi không rõ')+'.';
+      m.innerHTML='<span class="bad">'+x+'</span>'+tip})}
 var lastPos=null,geoW=null;
 function geoStart(){if(!navigator.geolocation||geoW!=null)return;try{geoW=navigator.geolocation.watchPosition(function(p){lastPos=p},function(){},{enableHighAccuracy:true,maximumAge:15000,timeout:30000})}catch(e){}}
 function getPos(){return new Promise(function(ok,no){if(lastPos&&Date.now()-lastPos.timestamp<60000)return ok(lastPos);if(!navigator.geolocation)return no(new Error('Máy không hỗ trợ định vị'));navigator.geolocation.getCurrentPosition(ok,function(e){no(new Error(e.code===1?'Chưa cho phép quyền Vị trí. Vào cài đặt trình duyệt → cho phép Vị trí cho trang này.':'Chưa lấy được vị trí. Bật GPS, ra chỗ thoáng rồi thử lại.'))},{enableHighAccuracy:true,timeout:25000,maximumAge:20000})})}
