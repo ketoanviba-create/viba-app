@@ -1,0 +1,191 @@
+<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="VIBA Chấm công"><meta name="theme-color" content="#1b6aa5">
+<title>VIBA Chấm công</title><link rel="icon" href="favicon.png"><link rel="apple-touch-icon" href="icon.png"><link rel="manifest" href="manifest-chamcong.json">
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:'Be Vietnam Pro','Segoe UI',Arial,sans-serif;background:#eef3f8;color:#13202e;font-size:15px}
+.wrap{max-width:560px;margin:0 auto;padding:12px 12px 40px}.wide{max-width:1180px}
+.bb{display:flex;align-items:center;gap:10px;margin-bottom:10px}.bb img{height:34px}.bb b{color:#1b6aa5;font-size:17px}.bb .r{margin-left:auto;font-size:12.5px;color:#5d6b7a}
+.card{background:#fff;border:1px solid #dbe4ee;border-radius:14px;padding:14px;margin-bottom:12px}
+h2{font-size:17px;margin:0 0 6px}.mut{color:#5d6b7a;font-size:13px}.ok{color:#1f8a52;font-weight:700}.bad{color:#c0362c;font-weight:700}.wn{color:#9a6a00;font-weight:700}
+.big{display:block;width:100%;border:0;border-radius:18px;padding:20px 10px;font-size:22px;font-weight:900;color:#fff;font-family:inherit;margin:12px 0 6px;cursor:pointer}
+.g{background:#1f8a52}.rd{background:#c0362c}.bl{background:#1b6aa5}.big:disabled{opacity:.55}
+input,select{font:inherit;font-size:16px;padding:10px;border:1.5px solid #cfdae6;border-radius:10px;width:100%;background:#fff}
+label{display:block;margin:8px 0}label span{display:block;font-size:13px;font-weight:600;margin-bottom:4px}
+.btn{display:inline-block;border:1.5px solid #cfdae6;background:#fff;color:#1b6aa5;border-radius:10px;padding:7px 12px;font-weight:700;font-size:13.5px;cursor:pointer;font-family:inherit}
+.btn.p{background:#1b6aa5;color:#fff;border-color:#1b6aa5}.btn.d{color:#c0362c}.btn:disabled{opacity:.5}
+.chip{display:inline-block;font-size:12px;font-weight:700;padding:3px 9px;border-radius:10px;white-space:nowrap}
+.c-ok{background:#e1f2e9;color:#1f8a52}.c-wn{background:#fbf1d2;color:#9a6a00}.c-bd{background:#fbe3e1;color:#c0362c}.c-in{background:#e2edf7;color:#1b6aa5}.c-gy{background:#eef1f4;color:#5d6b7a}
+table{width:100%;border-collapse:collapse;font-size:13.5px}th{background:#eef3f8;text-align:left;font-size:11.5px;color:#4c5b6b;padding:6px;text-transform:uppercase}td{padding:7px 6px;border-top:1px solid #edf1f6;vertical-align:top}.n{text-align:right}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}.tabs button{border:1px solid #d5dfea;background:#fff;border-radius:20px;padding:7px 13px;font-weight:700;font-family:inherit;cursor:pointer}.tabs .on{border-color:#1b6aa5;color:#1b6aa5;background:#eaf3fb}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.row>*{flex:none}.grow{flex:1!important}
+.kp{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:10px}.kp div{background:#f6f9fc;border:1px solid #dbe4ee;border-radius:10px;padding:8px 10px}.kp b{display:block;font-size:20px}.kp small{color:#5d6b7a;font-weight:600;font-size:11.5px}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#13202e;color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;max-width:90%;z-index:9}
+#modal{position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;z-index:8}#modal[hidden],#toast[hidden]{display:none}#modal>div{background:#fff;border-radius:14px;padding:14px;max-width:94vw;max-height:92vh;overflow:auto}
+.qr svg{width:220px;height:220px}.sc{overflow-x:auto}.mini td,.mini th{padding:4px 3px;font-size:12px;text-align:center}.mini td:first-child,.mini th:first-child{text-align:left;white-space:nowrap}
+.note{background:#f6f9fc;border:1px dashed #b9cbe0;border-radius:12px;padding:10px 12px;font-size:13px;line-height:1.6}
+</style></head><body>
+<div class="wrap" id="wrap"><div class="bb"><img src="logo2.png" alt="VIBA FOOD"><b>Chấm công</b><span class="r" id="clock"></span></div><div id="view"><div class="card mut">Đang tải…</div></div></div>
+<div id="toast" hidden></div><div id="modal" hidden></div>
+<input type="file" id="cam" accept="image/*" capture="user" hidden>
+<script src="config.js?v=151"></script><script src="qr.js?v=1"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" defer></script>
+<script>
+(function(){
+'use strict';
+var $=function(q){return document.querySelector(q)},V=$('#view');
+var esc=function(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})};
+var hm=function(t){if(!t)return '—';var d=new Date(t);return d.toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit',hour12:false,timeZone:'Asia/Ho_Chi_Minh'})};
+var f1=function(x){return (Math.round(x*10)/10).toLocaleString('vi-VN',{minimumFractionDigits:1,maximumFractionDigits:1})};
+var hmd=function(h){var m=Math.round((h||0)*60);return m?Math.floor(m/60)+'g'+('0'+m%60).slice(-2):'0'};var dmy=function(d){return d?d.slice(8,10)+'/'+d.slice(5,7):''};
+function toast(m,ms){var t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(toast.h);toast.h=setTimeout(function(){t.hidden=true},ms||3500)}
+function modal(h){var m=$('#modal');if(!h){m.hidden=true;m.innerHTML='';return}m.innerHTML='<div>'+h+'<div style="text-align:right;margin-top:10px"><button class="btn" id="mx">Đóng</button></div></div>';m.hidden=false;$('#mx').onclick=function(){modal()};m.onclick=function(e){if(e.target===m)modal()}}
+function call(a){var tok=null;try{tok=localStorage['viba.token']||null}catch(e){}
+  return fetch(window.VIBA_API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({api:1,tok:tok,op:'cc',a:a})}).then(function(r){return r.json()}).then(function(j){if(!j.ok)throw new Error(String(j.error||'Lỗi máy chủ').replace(/^invalid_argument:\s*/,''));return j.r})}
+setInterval(function(){$('#clock').textContent=new Date().toLocaleString('vi-VN',{weekday:'short',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false,timeZone:'Asia/Ho_Chi_Minh'})},1000);
+/* ---------- giờ công ---------- */
+function mins(s){return +s.slice(0,2)*60+ +s.slice(3,5)}
+function minOfDay(t){var d=new Date(t+7*36e5);return d.getUTCHours()*60+d.getUTCMinutes()}
+function shLen(sh){return (mins(sh.b)-mins(sh.a))+(mins(sh.d)-mins(sh.c))}
+function hrs(r,sh){var o={h:0,ot:0,late:0,early:0,miss:!r||!r['in']||!r.out};if(!r||!sh)return o;
+  if(r['in'])o.late=Math.max(0,minOfDay(r['in'].t)-mins(sh.a));
+  if(o.miss)return o;var i=minOfDay(r['in'].t),x=minOfDay(r.out.t);if(x<=i)return o;
+  var ov=function(a,b){return Math.max(0,Math.min(x,b)-Math.max(i,a))};
+  o.h=(ov(mins(sh.a),mins(sh.b))+ov(mins(sh.c),mins(sh.d)))/60;
+  var otm=Math.max(0,x-Math.max(mins(sh.d),i));o.ot=otm/60;o.otm=otm;o.early=Math.max(0,mins(sh.d)-x);return o}
+/* ---------- chế độ ---------- */
+var qs=new URLSearchParams(location.search),dev,pt=null;
+try{dev=localStorage['viba.ccdev'];if(!dev||dev.length<16){var b=new Uint8Array(18);crypto.getRandomValues(b);dev=Array.prototype.map.call(b,function(x){return ('0'+x.toString(16)).slice(-2)}).join('');localStorage['viba.ccdev']=dev}}catch(e){dev=''}
+if(qs.get('p')&&qs.get('k')){pt={p:qs.get('p'),k:qs.get('k')};try{localStorage['viba.ccpt']=JSON.stringify(pt)}catch(e){}history.replaceState(null,'',location.pathname)}
+else{try{pt=JSON.parse(localStorage['viba.ccpt']||'null')}catch(e){}}
+var hasTok=false;try{hasTok=!!localStorage['viba.token']}catch(e){}
+
+/* ================= CÔNG NHÂN ================= */
+var W={};
+function worker(){if(!dev){V.innerHTML='<div class="card bad">Trình duyệt này không lưu được dữ liệu. Mở bằng Chrome (Android) hoặc Safari (iPhone).</div>';return}
+  V.innerHTML='<div class="card mut">Đang kiểm tra…</div>';
+  call({fn:'info',p:pt.p,k:pt.k,dev:dev}).then(function(r){W=r;wDraw()}).catch(function(e){V.innerHTML='<div class="card"><div class="bad">'+esc(e.message)+'</div><p><button class="btn" id="rt">Thử lại</button></p></div>';$('#rt').onclick=worker})}
+function inApp(){return /Zalo|FBAN|FBAV|Instagram/i.test(navigator.userAgent)}
+function wDraw(){var w=W.w,P=W.pt||{},h='';
+  if(inApp())h+='<div class="card wn">Bạn đang mở trong Zalo/Facebook: camera hoặc vị trí có thể không chạy. Bấm ⋮ → "Mở bằng trình duyệt".</div>';
+  if(!w){h+='<div class="card"><h2>Đăng nhập chấm công</h2><div class="mut">Điểm: <b>'+esc(P.name)+'</b>. Nhập số điện thoại và họ tên đúng như quản lý đã tạo. Chỉ đăng nhập 1 lần, lần sau mở là chấm được. Mỗi người dùng 1 điện thoại.</div>'+
+    '<label><span>Số điện thoại</span><input id="rp" type="tel" inputmode="numeric" autocomplete="tel" placeholder="09xxxxxxxx"></label><label><span>Họ và tên</span><input id="rn" autocomplete="name" placeholder="Nguyễn Văn A"></label>'+
+    '<button class="big bl" id="rg">ĐĂNG NHẬP</button></div>';V.innerHTML=h;
+    $('#rg').onclick=function(){var b=this;b.disabled=true;call({fn:'login',p:pt.p,k:pt.k,dev:dev,name:$('#rn').value,phone:$('#rp').value}).then(function(r){toast(r.devNew?'Đã gửi xin dùng điện thoại mới, chờ quản lý duyệt':'Đăng nhập thành công',5000);worker()}).catch(function(e){b.disabled=false;toast(e.message,7000)})};return}
+  h+='<div class="card"><h2>'+esc(w.name)+'</h2><div class="mut">📍 '+esc(P.name||'')+(P.sh?' · Ca '+P.sh.a+'–'+P.sh.b+', '+P.sh.c+'–'+P.sh.d:'')+'</div>';
+  if(w.st==='pend'||w.devNew){h+='<p class="wn">⏳ '+(w.devNew?'Bạn đang đăng nhập trên điện thoại mới. Chờ quản lý duyệt':'Chờ quản lý duyệt')+' rồi bấm kiểm tra lại.</p><button class="btn" id="rf">↻ Kiểm tra lại</button></div>';V.innerHTML=h;$('#rf').onclick=worker;return}
+  if(w.st==='off'){h+='<p class="bad">Tài khoản chấm công đã ngừng. Liên hệ quản lý.</p></div>';V.innerHTML=h;return}
+  
+  var r=W.rec||{},isIn=!r['in'];
+  h+='<div class="row" style="margin-top:8px"><span class="chip '+(r['in']?'c-ok':'c-gy')+'">Vào: '+hm(r['in']&&r['in'].t)+'</span><span class="chip '+(r.out?'c-ok':'c-gy')+'">Ra: '+hm(r.out&&r.out.t)+'</span></div>';
+  if(P.set===false)h+='<p class="bad">Quản lý chưa đặt vị trí cho điểm này – chưa chấm được.</p>';
+  h+='<button class="big '+(isIn?'g':'rd')+'" id="pu">📷 '+(isIn?'CHẤM VÀO':(r.out?'CHẤM RA LẠI':'CHẤM RA'))+'</button><div class="mut" id="gs" style="text-align:center">Bấm nút → chụp ảnh mặt → app lấy vị trí và gửi. Giờ ghi theo máy chủ.</div></div>';
+  h+='<div class="card"><h2>Công tháng này</h2><div id="my" class="mut">Đang tải…</div></div>';
+  V.innerHTML=h;$('#pu').onclick=function(){if(geoWarm)geoWarm();$('#cam').value='';$('#cam').click()};
+  geoStart();myLoad()}
+var lastPos=null,geoW=null,geoWarm=null;
+function geoStart(){if(!navigator.geolocation)return;try{if(geoW!=null)navigator.geolocation.clearWatch(geoW);geoW=navigator.geolocation.watchPosition(function(p){lastPos=p;var g=$('#gs');if(g&&!g.dataset.busy&&!(Date.now()-(+g.dataset.hold||0)<60000))g.innerHTML='📍 Đã có vị trí (sai số ±'+Math.round(p.coords.accuracy)+' m). Bấm nút để chụp ảnh và chấm.'},function(e){var g=$('#gs');if(g&&!g.dataset.busy&&!(Date.now()-(+g.dataset.hold||0)<60000))g.innerHTML='<span class="bad">Chưa lấy được vị trí'+(e.code===1?': hãy cho phép quyền Vị trí cho trình duyệt.':'. Bật GPS và ra chỗ thoáng.')+'</span>'},{enableHighAccuracy:true,maximumAge:15000,timeout:30000})}catch(e){}}
+function getPos(){return new Promise(function(ok,no){if(lastPos&&Date.now()-lastPos.timestamp<60000)return ok(lastPos);if(!navigator.geolocation)return no(new Error('Máy không hỗ trợ định vị'));navigator.geolocation.getCurrentPosition(ok,function(e){no(new Error(e.code===1?'Chưa cho phép quyền Vị trí. Vào cài đặt trình duyệt → cho phép Vị trí cho trang này.':'Chưa lấy được vị trí. Bật GPS, ra chỗ thoáng rồi thử lại.'))},{enableHighAccuracy:true,timeout:25000,maximumAge:20000})})}
+function shrink(file){return new Promise(function(ok,no){var u=URL.createObjectURL(file),im=new Image();im.onload=function(){var m=480,s=Math.min(1,m/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);ok(c.toDataURL('image/jpeg',0.7))};im.onerror=function(){no(new Error('Không đọc được ảnh'))};im.src=u})}
+$('#cam').onchange=function(){var f=this.files&&this.files[0];if(!f)return;var g=$('#gs'),b=$('#pu');if(!g)return;g.dataset.busy=1;b.disabled=true;g.innerHTML='Đang lấy vị trí và gửi…';
+  Promise.all([shrink(f),getPos()]).then(function(x){var c=x[1].coords;return call({fn:'punch',p:pt.p,k:pt.k,dev:dev,lat:c.latitude,lng:c.longitude,acc:c.accuracy,photo:x[0]})})
+  .then(function(r){W.rec=r.rec;delete g.dataset.busy;toast('✓ Đã chấm '+(r.kind==='in'?'VÀO':'RA')+' lúc '+hm(r.t),6000);wDraw();$('#gs').dataset.hold=Date.now();$('#gs').innerHTML='<span class="ok">✓ Đã chấm '+(r.kind==='in'?'vào':'ra')+' lúc '+hm(r.t)+' · cách điểm '+r.dist+' m</span>'})
+  .catch(function(e){delete g.dataset.busy;g.dataset.hold=Date.now();b.disabled=false;g.innerHTML='<span class="bad">'+esc(e.message)+'</span>';toast(e.message,7000)})};
+function myLoad(){call({fn:'my',dev:dev}).then(function(r){var L=(r.list||[]).sort(function(a,b){return a.date<b.date?-1:1}),sh=r.sh,T={h:0,ot:0};
+  if(!L.length){$('#my').innerHTML='Chưa có ngày công nào trong tháng.';return}
+  var h='<table><tr><th>Ngày</th><th>Vào</th><th>Ra</th><th class=n>Giờ</th><th class=n>TC</th></tr>'+L.map(function(x){var o=hrs(x,sh);T.h+=o.h;T.ot+=o.ot;return '<tr><td>'+dmy(x.date)+'</td><td>'+hm(x['in']&&x['in'].t)+'</td><td>'+hm(x.out&&x.out.t)+'</td><td class=n>'+(o.miss?'–':f1(o.h))+'</td><td class=n>'+(o.miss?'–':hmd(o.ot))+'</td></tr>'}).join('')+
+  '<tr><td colspan=3><b>Cộng</b></td><td class=n><b>'+f1(T.h)+'</b></td><td class=n><b>'+hmd(T.ot)+'</b></td></tr></table>'+(sh?'<div class="mut" style="margin-top:6px">= '+f1(T.h*60/shLen(sh))+' công · tăng ca '+hmd(T.ot)+'. Quên chấm → báo tổ trưởng/quản lý.</div>':'');$('#my').innerHTML=h}).catch(function(e){$('#my').textContent=e.message})}
+
+/* ================= QUẢN LÝ ================= */
+var A={tab:'today',day:'',ym:'',wh:'all',data:null};
+function admin(){document.getElementById('wrap').classList.add('wide');var t=new Date(Date.now()+7*36e5).toISOString().slice(0,10);A.day=A.day||t;A.ym=A.ym||t.slice(0,7);aLoad()}
+function aRange(){if(A.tab==='month'){var y=+A.ym.slice(0,4),m=+A.ym.slice(5,7),n=new Date(Date.UTC(y,m,0)).getUTCDate();return [A.ym+'-01',A.ym+'-'+('0'+n).slice(-2)]}return [A.day,A.day]}
+function aLoad(){var r=aRange();V.innerHTML='<div class="card mut">Đang tải…</div>';call({fn:'adm',from:r[0],to:r[1]}).then(function(d){A.data=d;aDraw()}).catch(function(e){V.innerHTML='<div class="card"><div class="bad">'+esc(e.message)+'</div><p class="mut">Cần đăng nhập app VIBA bằng tài khoản Quản lý (hoặc Quản lý sản xuất) trên trình duyệt này.</p><a class="btn" href="quanly.html">Mở app Quản lý</a> <button class="btn" id="rt">Thử lại</button></div>';$('#rt').onclick=aLoad})}
+function whName(p){var c=A.data.cfg.pts[p];return c?c.name:p}
+function aDraw(){var d=A.data,pend=d.workers.filter(function(w){return w.st==='pend'||w.devNew}).length;
+  var h='<div class="tabs">'+[['today','Hôm nay'],['month','Bảng công tháng'],['work','Tài khoản'+(pend?' ('+pend+')':'')],['pts','Điểm chấm & mã QR']].map(function(t){return '<button data-t="'+t[0]+'" class="'+(A.tab===t[0]?'on':'')+'">'+t[1]+'</button>'}).join('')+'</div>';
+  var whSel='<select id="wh" style="width:auto">'+[['all','Tất cả điểm']].concat(Object.keys(d.cfg.pts).map(function(k){return [k,d.cfg.pts[k].name]})).map(function(o){return '<option value="'+o[0]+'"'+(A.wh===o[0]?' selected':'')+'>'+esc(o[1])+'</option>'}).join('')+'</select>';
+  if(A.tab==='today')h+=aToday(whSel);else if(A.tab==='month')h+=aMonth(whSel);else if(A.tab==='work')h+=aWork();else h+=aPts();
+  V.innerHTML=h;
+  document.querySelectorAll('[data-t]').forEach(function(b){b.onclick=function(){var o=A.tab;A.tab=b.dataset.t;if((o==='month')!==(A.tab==='month'))aLoad();else aDraw()}});
+  var w=$('#wh');if(w)w.onchange=function(){A.wh=w.value;aDraw()};
+  aBind()}
+function inWh(x){return A.wh==='all'||x.wh===A.wh}
+function aToday(whSel){var d=A.data,logs={};d.logs.forEach(function(l){logs[l.wid]=l});
+  var ws=d.workers.filter(function(w){return w.st==='ok'&&inWh(w)}).sort(function(a,b){return a.wh===b.wh?(a.name<b.name?-1:1):(a.wh<b.wh?-1:1)});
+  var k={pre:0,no:0,late:0,man:0},rows=ws.map(function(w){var l=logs[w.id],sh=d.cfg.sh[w.wh],o=hrs(l,sh),st;
+    if(!l||!l['in']){k.no++;st='<span class="chip c-bd">Chưa chấm vào</span>'}else{k.pre++;st=o.late>5?'<span class="chip c-wn">Muộn '+o.late+'\'</span>':'<span class="chip c-ok">'+(l.out?'Đã ra':'Đang làm')+'</span>';if(o.late>5)k.late++}
+    var ev=function(e){if(!e)return '—';var s=hm(e.t);if(e.man){k.man++;return s+' <span class="chip c-in" title="'+esc(e.note)+'">bổ sung</span>'}return s+' <span class="mut">'+e.dist+' m</span> <button class="btn" data-ph="'+e.ph+'" style="padding:2px 7px">📷</button>'};
+    return '<tr><td><b>'+esc(w.name)+'</b><div class="mut">'+esc(whName(w.wh))+'</div></td><td>'+ev(l&&l['in'])+'</td><td>'+ev(l&&l.out)+'</td><td class=n>'+(o.miss?'–':f1(o.h))+'</td><td class=n>'+(o.miss?'–':hmd(o.ot))+'</td><td>'+st+'</td><td><button class="btn" data-man="'+w.id+'">Chấm bổ sung</button></td></tr>'});
+  return '<div class="card"><div class="row" style="margin-bottom:10px"><h2 class="grow" style="margin:0">Chấm công ngày</h2><input type="date" id="day" value="'+A.day+'" style="width:auto">'+whSel+'<button class="btn" id="rl">↻</button></div>'+
+   '<div class="kp"><div><small>Có mặt</small><b class="ok">'+k.pre+'/'+ws.length+'</b></div><div><small>Chưa chấm vào</small><b class="bad">'+k.no+'</b></div><div><small>Đi muộn > 5\'</small><b class="wn">'+k.late+'</b></div><div><small>Lần chấm bổ sung</small><b style="color:#1b6aa5">'+k.man+'</b></div></div>'+
+   (ws.length?'<div class="sc"><table><tr><th>Công nhân</th><th>Vào</th><th>Ra</th><th class=n>Giờ</th><th class=n>TC</th><th>Trạng thái</th><th></th></tr>'+rows.join('')+'</table></div>':'<div class="mut">Chưa có tài khoản nào. Tạo tài khoản ở tab Tài khoản.</div>')+'</div>'}
+function aMonth(whSel){var d=A.data,y=+A.ym.slice(0,4),m=+A.ym.slice(5,7),n=new Date(Date.UTC(y,m,0)).getUTCDate(),by={};
+  d.logs.forEach(function(l){(by[l.wid]=by[l.wid]||{})[+l.date.slice(8,10)]=l});
+  var ws=d.workers.filter(function(w){return (w.st==='ok'||by[w.id])&&inWh(w)}).sort(function(a,b){return a.wh===b.wh?(a.name<b.name?-1:1):(a.wh<b.wh?-1:1)});
+  A.sheet=[];var hd='<tr><th>Công nhân</th>';for(var i=1;i<=n;i++)hd+='<th>'+i+'</th>';hd+='<th>Giờ</th><th>Công</th><th>TC</th><th>Muộn</th><th>Thiếu ra</th></tr>';
+  var body=ws.map(function(w){var sh=d.cfg.sh[w.wh],T={h:0,ot:0,late:0,miss:0},cells='',line=[w.name,whName(w.wh)];
+    for(var i=1;i<=n;i++){var l=by[w.id]&&by[w.id][i],o=hrs(l,sh),run=l&&o.miss&&l['in']&&!l.out&&l.date===d.today;if(l){T.h+=o.h;T.ot+=o.ot;if(o.late>5)T.late++;if(o.miss&&!run)T.miss++}
+      cells+='<td'+(l&&o.miss&&!run?' style="background:#fbe3e1"':l&&o.late>5?' style="background:#fbf1d2"':'')+'>'+(l?(run?'<span class="mut">…</span>':o.miss?'?':f1(o.h)+(o.ot?'<br><small>+'+hmd(o.ot)+'</small>':'')):'')+'</td>';line.push(l?(run?'đang làm':o.miss?'thiếu':Math.round(o.h*100)/100):'')}
+    var cong=sh?T.h*60/shLen(sh):0;line.push(Math.round(T.h*100)/100,Math.round(cong*100)/100,Math.round(T.ot*60),T.late,T.miss);A.sheet.push(line);
+    return '<tr><td><b>'+esc(w.name)+'</b></td>'+cells+'<td><b>'+f1(T.h)+'</b></td><td><b>'+f1(cong)+'</b></td><td>'+hmd(T.ot)+'</td><td>'+T.late+'</td><td>'+T.miss+'</td></tr>'}).join('');
+  return '<div class="card"><div class="row" style="margin-bottom:10px"><h2 class="grow" style="margin:0">Bảng công tháng</h2><input type="month" id="ym" value="'+A.ym+'" style="width:auto">'+whSel+'<button class="btn p" id="xl">⬇ Excel</button></div>'+
+  '<div class="mut" style="margin-bottom:8px">Mỗi ô = giờ làm trong ca (dòng nhỏ = giờ tăng ca). Đỏ "?" = thiếu giờ vào/ra, "…" = hôm nay đang làm, vàng = đi muộn > 5 phút. Công = giờ ÷ số giờ của ca. Tăng ca tính theo phút sau giờ hết ca (ghi dạng giờ g phút).</div>'+
+  (ws.length?'<div class="sc"><table class="mini">'+hd+body+'</table></div>':'<div class="mut">Chưa có dữ liệu.</div>')+'</div>'}
+function aWork(){var d=A.data,D=d.workers.filter(function(w){return w.devNew}),O=d.workers.filter(function(w){return inWh(w)}).sort(function(a,b){return a.wh===b.wh?(a.name<b.name?-1:1):(a.wh<b.wh?-1:1)});
+  var whOpt=function(w){return '<select data-wh="'+w.id+'" style="width:auto;padding:5px">'+Object.keys(d.cfg.pts).map(function(k){return '<option value="'+k+'"'+(w.wh===k?' selected':'')+'>'+esc(d.cfg.pts[k].name)+'</option>'}).join('')+'</select>'};
+  var h='<div class="card"><h2>Tạo tài khoản chấm công</h2><div class="mut">Mỗi dòng 1 người: <b>số điện thoại</b> rồi <b>họ và tên</b> (dán được nhiều dòng từ Excel/Zalo). Công nhân đăng nhập bằng đúng SĐT + họ tên này, lần đầu trên điện thoại nào thì gắn với điện thoại đó.</div>'+
+   '<div class="row" style="margin:8px 0"><span>Điểm chấm:</span><select id="aw" style="width:auto">'+Object.keys(d.cfg.pts).map(function(k){return '<option value="'+k+'"'+(A.wh===k?' selected':'')+'>'+esc(d.cfg.pts[k].name)+'</option>'}).join('')+'</select></div>'+
+   '<textarea id="al" rows="5" style="width:100%;font:inherit;font-size:15px;padding:10px;border:1.5px solid #cfdae6;border-radius:10px" placeholder="0912345678 Nguyễn Văn An&#10;0987654321 Trần Thị Bình"></textarea><div class="mut" id="ap"></div><p><button class="btn p" id="ab">Tạo tài khoản</button></p></div>';
+  if(D.length)h+='<div class="card"><h2>Xin dùng điện thoại khác ('+D.length+')</h2><table>'+D.map(function(w){return '<tr><td><b>'+esc(w.name)+'</b><div class="mut">'+esc(w.phone)+' · '+new Date(w.devAt).toLocaleString('vi-VN')+'</div></td><td><button class="btn p" data-act="dev" data-id="'+w.id+'">Cho dùng máy mới</button> <button class="btn d" data-act="devNo" data-id="'+w.id+'">Từ chối</button></td></tr>'}).join('')+'</table><div class="mut">Duyệt máy mới thì máy cũ không chấm được nữa.</div></div>';
+  h+='<div class="card"><div class="row" style="margin-bottom:8px"><h2 class="grow" style="margin:0">Tài khoản chấm công ('+O.length+')</h2><select id="wh" style="width:auto">'+[['all','Tất cả điểm']].concat(Object.keys(d.cfg.pts).map(function(k){return [k,d.cfg.pts[k].name]})).map(function(o){return '<option value="'+o[0]+'"'+(A.wh===o[0]?' selected':'')+'>'+esc(o[1])+'</option>'}).join('')+'</select></div>'+
+   (O.length?'<div class="sc"><table><tr><th>Họ tên</th><th>SĐT</th><th>Điểm</th><th>Điện thoại</th><th>Trạng thái</th><th></th></tr>'+O.map(function(w){return '<tr><td><b>'+esc(w.name)+'</b></td><td>'+esc(w.phone)+'</td><td>'+whOpt(w)+'</td><td>'+(w.hasDev?'<span class="chip c-ok">Đã đăng nhập</span>':'<span class="chip c-gy">Chưa đăng nhập</span>')+'</td><td>'+(w.st==='off'?'<span class="chip c-gy">Ngừng</span>':w.st==='pend'?'<span class="chip c-wn">Chờ duyệt</span>':'<span class="chip c-ok">Đang dùng</span>')+'</td><td style="white-space:nowrap">'+
+    (w.st==='pend'?'<button class="btn p" data-act="ok" data-id="'+w.id+'">Duyệt</button> ':'')+(w.hasDev?'<button class="btn" data-act="reset" data-id="'+w.id+'" title="Xoá điện thoại đã gắn – người này đăng nhập lại trên máy khác">Cho đăng nhập lại</button> ':'')+
+    (w.st==='off'?'<button class="btn" data-act="ok" data-id="'+w.id+'">Dùng lại</button>':'<button class="btn d" data-act="off" data-id="'+w.id+'">Ngừng</button>')+'</td></tr>'}).join('')+'</table></div>':'<div class="mut">Chưa có tài khoản nào.</div>')+'</div>';
+  return h}
+function parseList(t){var ok=[],bad=[];String(t||'').split(/\n/).forEach(function(l){l=l.trim();if(!l)return;var m=l.replace(/[.\s]/g,function(c){return c}).match(/(\+?84|0)[\d .]{8,13}/);if(!m){bad.push(l);return}var ph=m[0].replace(/\D/g,'');if(ph.indexOf('84')===0)ph='0'+ph.slice(2);var nm=l.replace(m[0],'').replace(/[,;\t|–-]+/g,' ').replace(/\s+/g,' ').trim();if(!/^0\d{9,10}$/.test(ph)||nm.length<4){bad.push(l);return}ok.push({phone:ph,name:nm})});return {ok:ok,bad:bad}}
+function qrUrl(p){var c=A.data.cfg.pts[p];return location.origin+location.pathname+'?p='+encodeURIComponent(p)+'&k='+encodeURIComponent(c.key)}
+function aPts(){var d=A.data;return Object.keys(d.cfg.pts).map(function(p){var c=d.cfg.pts[p],sh=d.cfg.sh[p]||{};
+  return '<div class="card"><div class="row" style="align-items:flex-start;gap:16px"><div class="grow" style="min-width:260px"><h2>'+esc(c.name)+' <span class="mut">('+p+')</span></h2>'+
+  '<label><span>Tên điểm (in trên mã QR)</span><input data-f="name" data-p="'+p+'" value="'+esc(c.name)+'"></label>'+
+  '<div class="note">'+(c.lat!=null?'📍 Đã đặt vị trí: '+c.lat+', '+c.lng+' (±'+(c.acc||'?')+' m) · <a target="_blank" href="https://maps.google.com/?q='+c.lat+','+c.lng+'">xem bản đồ</a>':'<span class="bad">Chưa đặt vị trí – công nhân chưa chấm được.</span>')+'<br><button class="btn p" data-loc="'+p+'" style="margin-top:6px">📍 Đặt vị trí = chỗ tôi đang đứng</button> <span class="mut">(đứng giữa xưởng, bật GPS)</span></div>'+
+  '<div class="row" style="margin-top:8px"><label style="margin:0"><span>Bán kính cho phép (m)</span><input data-f="r" data-p="'+p+'" type="number" value="'+(c.r||150)+'" style="width:110px"></label>'+
+  ['a','b','c','d'].map(function(k,i){return '<label style="margin:0"><span>'+['Vào ca','Nghỉ trưa từ','Vào chiều','Hết ca'][i]+'</span><input data-sh="'+k+'" data-p="'+p+'" type="time" value="'+(sh[k]||'')+'" style="width:120px"></label>'}).join('')+'</div>'+
+  '<p><button class="btn p" data-save="'+p+'">Lưu điểm này</button></p></div>'+
+  '<div style="text-align:center"><div class="qr">'+(window.vibaQR?vibaQR(qrUrl(p),220):'')+'</div><div class="mut" style="font-size:11px;max-width:240px;word-break:break-all">'+esc(qrUrl(p))+'</div><p><button class="btn p" data-print="'+p+'">🖨 In mã A4</button> <button class="btn d" data-key="'+p+'">Đổi mã</button></p></div></div></div>'}).join('')+
+  '<div class="card note">• Mỗi điểm một mã QR. Quản lý tạo tài khoản (SĐT + họ tên) ở tab Tài khoản → công nhân quét mã, đăng nhập 1 lần bằng SĐT + họ tên → từ đó quét là chấm.<br>• Chỉ chấm được khi đứng trong bán kính của điểm; mỗi lần chấm có ảnh mặt; mỗi người 1 điện thoại; giờ theo máy chủ.<br>• Lần quét đầu trong ngày = Vào, lần sau (cách ≥ '+(d.cfg.gap||30)+' phút) = Ra; quét ra lần nữa thì lấy giờ ra mới nhất.<br>• "Đổi mã": mã cũ hết hiệu lực ngay, phải in và dán mã mới.</div>'}
+function poster(p){var c=A.data.cfg.pts[p],w=window.open('','_blank');if(!w){toast('Trình duyệt chặn cửa sổ mới');return}
+  w.document.write('<!doctype html><html><head><meta charset="utf-8"><title>Mã chấm công '+esc(c.name)+'</title><style>@page{size:A4;margin:14mm}body{font-family:Arial,sans-serif;text-align:center;color:#13202e}h1{color:#1b5ea8;font-size:40px;margin:14px 0 4px}.pl{font-size:26px;font-weight:800;margin-bottom:18px}.q{display:inline-block;padding:16px;border:6px solid #1b5ea8;border-radius:20px}.q svg{width:115mm;height:115mm}.st{text-align:left;font-size:19px;line-height:1.9;margin:22px auto 0;max-width:150mm;background:#f6f9fc;border-radius:12px;padding:12px 20px}</style></head><body>'+
+   '<img src="'+location.origin+location.pathname.replace(/[^\/]*$/,'')+'logo2.png" style="height:60px"><h1>QUÉT MÃ CHẤM CÔNG</h1><div class="pl">📍 '+esc(c.name)+'</div><div class="q">'+vibaQR(qrUrl(p),430)+'</div>'+
+   '<div class="st">1. Mở <b>Camera</b> hoặc <b>Zalo › Quét mã</b>, quét mã này<br>2. Lần đầu: đăng nhập bằng <b>số điện thoại + họ tên</b> (quản lý đã tạo)<br>3. Bấm <b>CHẤM VÀO / CHẤM RA</b> → chụp ảnh mặt<br>Lần đầu trong ngày = <b>VÀO</b> · lần sau = <b>RA</b> · chỉ chấm được khi đứng tại đây</div>'+
+   '<p style="color:#5d6b7a;font-size:13px;margin-top:14px">Mã điểm '+p+' · in ngày '+new Date().toLocaleDateString('vi-VN')+'</p><script>setTimeout(function(){print()},600)<\/script></body></html>');w.document.close()}
+function aBind(){var d=A.data;
+  var x=$('#day');if(x)x.onchange=function(){A.day=x.value;aLoad()};var rl=$('#rl');if(rl)rl.onclick=aLoad;
+  var ym=$('#ym');if(ym)ym.onchange=function(){A.ym=ym.value;aLoad()};
+  var xl=$('#xl');if(xl)xl.onclick=function(){if(!window.XLSX){toast('Chưa tải xong thư viện Excel, thử lại');return}var y=+A.ym.slice(0,4),m=+A.ym.slice(5,7),n=new Date(Date.UTC(y,m,0)).getUTCDate(),hd=['Công nhân','Điểm'];for(var i=1;i<=n;i++)hd.push(i);hd.push('Tổng giờ','Công','Tăng ca (phút)','Số lần muộn','Ngày thiếu giờ ra');
+    var ws=XLSX.utils.aoa_to_sheet([['BẢNG CÔNG THÁNG '+m+'/'+y+' – VIBA (từ app chấm công)'],hd].concat(A.sheet));var wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Bang cong');
+    var dt=[['Ngày','Công nhân','Điểm','Vào','Ra','Giờ','Tăng ca (phút)','Muộn (phút)','Ghi chú']];var nm={};d.workers.forEach(function(w){nm[w.id]=w});
+    d.logs.slice().sort(function(a,b){return a.date<b.date?-1:a.date>b.date?1:(a.name<b.name?-1:1)}).forEach(function(l){var w=nm[l.wid]||{},o=hrs(l,d.cfg.sh[w.wh||l.wh]);dt.push([l.date,l.name,whName(w.wh||l.wh),hm(l['in']&&l['in'].t),hm(l.out&&l.out.t),o.miss?'':Math.round(o.h*100)/100,o.miss?'':Math.round(o.ot*60),o.late,[l['in']&&l['in'].man?'Vào bổ sung: '+l['in'].note:'',l.out&&l.out.man?'Ra bổ sung: '+l.out.note:''].filter(Boolean).join('; ')])});
+    XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(dt),'Chi tiet');XLSX.writeFile(wb,'Bang_cong_'+A.ym+'.xlsx')};
+  document.querySelectorAll('[data-ph]').forEach(function(b){b.onclick=function(){modal('<div class="mut">Đang tải ảnh…</div>');call({fn:'photo',ph:b.dataset.ph}).then(function(r){modal('<img src="'+r.data+'" style="max-width:80vw;max-height:75vh;border-radius:10px">')}).catch(function(e){modal('<div class="bad">'+esc(e.message)+'</div>')})}});
+  document.querySelectorAll('[data-man]').forEach(function(b){b.onclick=function(){var w=d.workers.filter(function(x){return x.id===b.dataset.man})[0];
+    modal('<h2>Chấm bổ sung – '+esc(w.name)+'</h2><div class="mut">Ngày '+dmy(A.day)+'/'+A.day.slice(0,4)+'. Ghi lại người sửa và lý do.</div><label><span>Loại</span><select id="mk"><option value="in">Giờ vào</option><option value="out">Giờ ra</option></select></label><label><span>Giờ</span><input id="mt" type="time" value="07:00"></label><label><span>Lý do</span><input id="mn" placeholder="VD: quên điện thoại, tổ trưởng xác nhận"></label><button class="btn p" id="ms">Lưu</button>');
+    $('#ms').onclick=function(){var s=this;s.disabled=true;call({fn:'man',id:w.id,date:A.day,k:$('#mk').value,time:$('#mt').value,note:$('#mn').value}).then(function(){modal();toast('Đã lưu');aLoad()}).catch(function(e){s.disabled=false;toast(e.message,6000)})}}});
+  var al=$('#al');if(al){var pv=function(){var r=parseList(al.value);$('#ap').innerHTML=r.ok.length||r.bad.length?'Đọc được <b>'+r.ok.length+'</b> người'+(r.bad.length?' · <span class="bad">'+r.bad.length+' dòng chưa đúng: '+esc(r.bad.slice(0,3).join(' | '))+'</span>':''):''};al.oninput=pv;
+    $('#ab').onclick=function(){var r=parseList(al.value),b=this;if(!r.ok.length){toast('Chưa có dòng nào đúng (SĐT + họ tên)');return}if(r.bad.length&&!confirm(r.bad.length+' dòng chưa đúng sẽ bỏ qua. Tiếp tục?'))return;b.disabled=true;
+      call({fn:'wAdd',wh:$('#aw').value,list:r.ok}).then(function(o){toast('Đã tạo '+o.add+' · cập nhật '+o.upd+(o.err.length?' · lỗi '+o.err.length:''),6000);aLoad()}).catch(function(e){b.disabled=false;toast(e.message,6000)})}}
+  document.querySelectorAll('[data-act]').forEach(function(b){b.onclick=function(){var a={fn:'wSet',id:b.dataset.id,act:b.dataset.act},sel=document.querySelector('[data-wh="'+b.dataset.id+'"]');if(sel)a.wh=sel.value;
+    if((a.act==='off'||a.act==='reset')&&!confirm(a.act==='off'?'Ngừng chấm công người này?':'Xoá điện thoại đã gắn? Người này phải đăng nhập lại (máy nào đăng nhập trước thì gắn máy đó).'))return;b.disabled=true;call(a).then(function(){toast('Đã lưu');aLoad()}).catch(function(e){b.disabled=false;toast(e.message,6000)})}});
+  document.querySelectorAll('[data-wh]').forEach(function(s){s.onchange=function(){call({fn:'wSet',id:s.dataset.wh,wh:s.value}).then(function(){toast('Đã đổi điểm');aLoad()}).catch(function(e){toast(e.message)})}});
+  document.querySelectorAll('[data-save]').forEach(function(b){b.onclick=function(){var p=b.dataset.save,q=function(s){return document.querySelector(s)};var a={fn:'cfgSet',p:p,name:q('[data-f="name"][data-p="'+p+'"]').value,r:q('[data-f="r"][data-p="'+p+'"]').value,sh:{}};['a','b','c','d'].forEach(function(k){a.sh[k]=q('[data-sh="'+k+'"][data-p="'+p+'"]').value});
+    b.disabled=true;call(a).then(function(r){A.data.cfg=r.cfg;toast('Đã lưu');aDraw()}).catch(function(e){b.disabled=false;toast(e.message,6000)})}});
+  document.querySelectorAll('[data-loc]').forEach(function(b){b.onclick=function(){var p=b.dataset.loc;b.disabled=true;b.textContent='Đang lấy vị trí…';
+    navigator.geolocation.getCurrentPosition(function(pos){var c=pos.coords;b.disabled=false;b.textContent='📍 Đặt vị trí = chỗ tôi đang đứng';
+      if(!confirm('Đặt vị trí '+whName(p)+' = '+c.latitude.toFixed(6)+', '+c.longitude.toFixed(6)+' (sai số ±'+Math.round(c.accuracy)+' m)?'+(c.accuracy>50?'\nSai số lớn – nên ra chỗ thoáng chờ 1 phút rồi bấm lại.':'')))return;
+      call({fn:'cfgSet',p:p,lat:c.latitude,lng:c.longitude,acc:c.accuracy}).then(function(r){A.data.cfg=r.cfg;toast('Đã đặt vị trí');aDraw()}).catch(function(e){toast(e.message,6000)})},
+      function(e){b.disabled=false;b.textContent='📍 Đặt vị trí = chỗ tôi đang đứng';toast(e.code===1?'Chưa cho phép quyền Vị trí':'Chưa lấy được vị trí',5000)},{enableHighAccuracy:true,timeout:30000,maximumAge:0})}});
+  document.querySelectorAll('[data-print]').forEach(function(b){b.onclick=function(){poster(b.dataset.print)}});
+  document.querySelectorAll('[data-key]').forEach(function(b){b.onclick=function(){if(!confirm('Đổi mã QR của '+whName(b.dataset.key)+'? Mã cũ đang dán sẽ hết hiệu lực ngay, phải in và dán mã mới.'))return;call({fn:'cfgSet',p:b.dataset.key,newKey:1}).then(function(r){A.data.cfg=r.cfg;toast('Đã đổi mã – hãy in mã mới');aDraw()}).catch(function(e){toast(e.message)})}})}
+if(qs.get('admin')||(!pt&&hasTok))admin();else if(pt)worker();
+else V.innerHTML='<div class="card"><h2>Quét mã QR để chấm công</h2><div class="mut">Mở Camera hoặc Zalo › Quét mã, quét mã QR dán ở cửa xưởng.</div>'+(hasTok?'':'<p class="mut">Quản lý: đăng nhập app VIBA trên máy này rồi mở lại trang để quản lý chấm công.</p>')+'</div>';
+})();
+</script></body></html>
