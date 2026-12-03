@@ -450,10 +450,13 @@ function viewHome(v){const C=calc();
     const parts=[];if(a>0.001)parts.push('NVL '+fm(a)+' kg');if(b&&b.kg>0.001)parts.push('BTP '+fm(b.kg)+' kg'+(it.bich&&b.bags?' ('+fm(b.bags)+' bịch)':''));if(d&&d.kg>0.001)parts.push('❄️ '+fm(d.kg)+' kg'+(d.bags?' ('+fm(d.bags)+' bịch)':''));if(tps.length)parts.push('TP '+tps.join(', '));
     if(parts.length)rows.push(`<div class="row"><div class="grow"><div class="t">${esc(it.name)}</div><div class="s">${parts.join(' · ')}</div></div></div>`)}
   const td=liveLogs().filter(l=>!isCh(l)&&l.date===today());
-  v.innerHTML=`${xwSeg()}<h1 class="big" style="margin-bottom:10px">Hôm nay ${dmy(today())}</h1>${KORDER.map(btn).join('')}
+  v.innerHTML=`${xwSeg()}${ccBtn()}<h1 class="big" style="margin-bottom:10px">Hôm nay ${dmy(today())}</h1>${KORDER.map(btn).join('')}
    <div class="sec">Hàng đang có</div><div class="group">${rows.join('')||'<div class="empty">Chưa có hàng tồn.</div>'}</div>
    <div class="sec">Đã nhập hôm nay (${td.length})</div><div class="group">${td.slice().sort((a,b)=>b.at-a.at).map(logRow).join('')||'<div class="empty">Chưa có phiếu nào hôm nay.</div>'}</div>`;
   $$('.sxbig').forEach(b=>b.onclick=()=>openForm(b.dataset.k));bindLogRows();bindXw()}
+/* v177 (người dùng duyệt 03/12 16:21): mục Chấm công trong app Sản xuất – mở chamcong.html cùng tài khoản */
+function ccBtn(){return `<button class="sxbig" data-cc="1" style="background:#1b5fa8"><span class="n">📷</span><span><b>Chấm công</b><small>Tự chấm vào/ra · bảng công · tạo tài khoản nhân công</small></span></button>`}
+document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('[data-cc]');if(!a)return;e.preventDefault();e.stopImmediatePropagation();location.href='chamcong.html?from=sx'},true);
 function xwSeg(){if(!isAdmin())return `<div class="auto" style="margin-bottom:8px">${xw()==='ch'?'🍌 App Xưởng chuối':'🏭 App Nhà máy'}</div>`;return `<div class="opt" style="margin-bottom:12px">${[['nm','🏭 Nhà máy'],['ch','🍌 Xưởng chuối']].map(([k,l])=>`<button data-xw="${k}" class="${xw()===k?'on':''}">${l}</button>`).join('')}</div>`}
 function bindXw(){$$('[data-xw]').forEach(b=>b.onclick=()=>{setXw(b.dataset.xw);S.form=null;render();scrollTo(0,0)})}
 function logSum(l){if(isCh(l))return logSumCh(l);if(l.kind==='tdk'){const kg=(l.lines||[]).reduce((a,x)=>a+num(x.n)*(x.t==='tp'?num(x.g)/1000:num(x.w)),0);return `${esc(khoX(l.kho).n)} · ${(l.lines||[]).length} lô · ${fm(kg)} kg · mốc ${dmy(l.date)}`}const it=itemOf(l.item).name;
@@ -1069,7 +1072,7 @@ function viewHomeCh(v){const C=calcCh();
   const ob=openBats(C),rem=ob.map(b=>({b,s:batStat(b)})).filter(x=>x.s.lv>0).sort((a,b)=>b.s.lv-a.s.lv);
   const green=Object.keys(chc().types).map(t=>{const a=r3((C.lots.get(t)||[]).reduce((s,x)=>s+Math.max(0,x.left),0));return a>0.05?tName(t)+' '+fm(a)+' kg':''}).filter(Boolean);
   const td=liveLogs().filter(l=>isCh(l)&&l.date===today());
-  v.innerHTML=`${xwSeg()}<h1 class="big" style="margin-bottom:10px">Xưởng chuối · ${dmy(today())}</h1><button class="sxbig" id="kh" style="background:#6b4fa3"><span class="n">0</span><span><b>Kế hoạch</b><small>Số xuất xưởng từng ngày → vào kho ủ, mua chuối xanh</small></span></button>${CORDER.map(btn).join('')}
+  v.innerHTML=`${xwSeg()}${ccBtn()}<h1 class="big" style="margin-bottom:10px">Xưởng chuối · ${dmy(today())}</h1><button class="sxbig" id="kh" style="background:#6b4fa3"><span class="n">0</span><span><b>Kế hoạch</b><small>Số xuất xưởng từng ngày → vào kho ủ, mua chuối xanh</small></span></button>${CORDER.map(btn).join('')}
    ${reqsHTML()}<div class="sec">Kế hoạch hôm nay</div><div class="group">${todayPlanHTML()}</div>
    <div class="sec">Việc hôm nay</div><div class="group">${rem.map(x=>`<div class="row tap" data-bid="${esc(x.b.id)}"><div class="grow"><div class="t">P${x.b.room} · ${esc(x.b.code)} ${x.s.tag}</div><div class="s">${esc(tName(x.b.loai))} · còn ${fm(x.b.left)} kg</div></div><span class="chev">›</span></div>`).join('')||'<div class="empty">Không có mẻ đến ngày lọc.</div>'}
     <div class="row"><div class="grow"><div class="t">Chuối xanh chưa ủ</div><div class="s">${green.join(' · ')||'0 kg'}</div></div></div></div>
