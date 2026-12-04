@@ -59,7 +59,8 @@ function ssTxt(r){if(!r||!r.ss||!r.ss.length||(r.ss.length<2&&r.ss[0].pt===r.wh)
 /* ---------- chế độ ---------- */
 var qs=new URLSearchParams(location.search),dev,pt=null;
 try{dev=localStorage['viba.ccdev'];if(!dev||dev.length<16){var b=new Uint8Array(18);crypto.getRandomValues(b);dev=Array.prototype.map.call(b,function(x){return ('0'+x.toString(16)).slice(-2)}).join('');localStorage['viba.ccdev']=dev}}catch(e){dev=''}
-if(qs.get('p')&&qs.get('k')){pt={p:qs.get('p'),k:qs.get('k')};try{localStorage['viba.ccpt']=JSON.stringify(pt)}catch(e){}history.replaceState(null,'',location.pathname)}
+var fresh=0;/* v66 (người dùng duyệt 04/12 08:51): mở từ link quét bằng camera điện thoại → chấm luôn */
+if(qs.get('p')&&qs.get('k')){fresh=Date.now();pt={p:qs.get('p'),k:qs.get('k')};try{localStorage['viba.ccpt']=JSON.stringify(pt)}catch(e){}history.replaceState(null,'',location.pathname)}
 else{try{pt=JSON.parse(localStorage['viba.ccpt']||'null')}catch(e){}}
 var hasTok=false;try{hasTok=!!localStorage['viba.token']}catch(e){}
 
@@ -87,7 +88,8 @@ function wDraw(){var w=W.w,h='';
   h+='<button class="big '+(isIn?'g':'rd')+'" id="pu">📷 QUÉT MÃ '+(isIn?'CHẤM VÀO':'CHẤM RA')+'</button><div class="mut" id="gs" style="text-align:center">Bấm nút → camera mở trong app → đưa mã QR dán ở xưởng vào khung. Giờ ghi theo máy chủ.</div></div>';
   h+='<div class="card"><h2>Công tháng này</h2><div id="my" class="mut">Đang tải…</div></div>';
   V.innerHTML=h;$('#pu').onclick=function(){geoStart();scan(punch)};
-  geoStart();myLoad()}
+  geoStart();myLoad();
+  if(fresh&&pt&&Date.now()-fresh<600000){var q0=pt;fresh=0;try{window.scrollTo(0,0)}catch(e){}punch(q0)}}
 function parseQR(t){try{var u=new URL(String(t||'').trim());var p=u.searchParams.get('p'),k=u.searchParams.get('k');if(/chamcong/.test(u.pathname)&&p&&k)return {p:p,k:k}}catch(e){}return null}
 /* ---- máy quét trong app ---- */
 var SC=null;
@@ -207,7 +209,7 @@ function aPts(){var d=A.data;return Object.keys(d.cfg.pts).map(function(p){var c
 function poster(p){var c=A.data.cfg.pts[p],w=window.open('','_blank');if(!w){toast('Trình duyệt chặn cửa sổ mới');return}
   w.document.write('<!doctype html><html><head><meta charset="utf-8"><title>Mã chấm công '+esc(c.name)+'</title><style>@page{size:A4;margin:14mm}body{font-family:Arial,sans-serif;text-align:center;color:#13202e}h1{color:#1b5ea8;font-size:40px;margin:14px 0 4px}.pl{font-size:26px;font-weight:800;margin-bottom:18px}.q{display:inline-block;padding:16px;border:6px solid #1b5ea8;border-radius:20px}.q svg{width:115mm;height:115mm}.st{text-align:left;font-size:19px;line-height:1.9;margin:22px auto 0;max-width:150mm;background:#f6f9fc;border-radius:12px;padding:12px 20px}</style></head><body>'+
    '<img src="'+location.origin+location.pathname.replace(/[^\/]*$/,'')+'logo2.png" style="height:60px"><h1>QUÉT MÃ CHẤM CÔNG</h1><div class="pl">📍 '+esc(c.name)+'</div><div class="q">'+vibaQR(qrUrl(p),430)+'</div>'+
-   '<div class="st">1. Mở app <b>VIBA Chấm công</b> trên điện thoại<br>2. Bấm <b>📷 QUÉT MÃ</b>, đưa mã này vào khung<br>Lần đầu trong ngày = <b>VÀO</b> · lần sau = <b>RA</b> · chỉ chấm được khi đứng tại đây<br><small>Chưa có app: hỏi quản lý gửi link, đăng nhập bằng số điện thoại + họ tên</small></div>'+
+   '<div class="st">1. Mở <b>camera điện thoại</b>, quét mã này<br>2. Bấm vào <b>đường link</b> hiện ra → app tự chấm công<br><small>(hoặc mở app VIBA Chấm công → bấm 📷 QUÉT MÃ · không dùng nút quét của Zalo)</small><br>Lần đầu trong ngày = <b>VÀO</b> · lần sau = <b>RA</b> · chỉ chấm được khi đứng tại đây<br><small>Chưa có app: hỏi quản lý gửi link, đăng nhập bằng số điện thoại + họ tên</small></div>'+
    '<p style="color:#5d6b7a;font-size:13px;margin-top:14px">Mã điểm '+p+' · in ngày '+new Date().toLocaleDateString('vi-VN')+'</p><script>setTimeout(function(){print()},600)<\/script></body></html>');w.document.close()}
 function aBind(){var d=A.data;
   var x=$('#day');if(x)x.onchange=function(){A.day=x.value;aLoad()};var rl=$('#rl');if(rl)rl.onclick=aLoad;
@@ -236,6 +238,6 @@ function aBind(){var d=A.data;
       function(e){b.disabled=false;b.textContent='📍 Đặt vị trí = chỗ tôi đang đứng';toast(e.code===1?'Chưa cho phép quyền Vị trí':'Chưa lấy được vị trí',5000)},{enableHighAccuracy:true,timeout:30000,maximumAge:0})}});
   document.querySelectorAll('[data-print]').forEach(function(b){b.onclick=function(){poster(b.dataset.print)}});
   document.querySelectorAll('[data-key]').forEach(function(b){b.onclick=function(){if(!confirm('Đổi mã QR của '+whName(b.dataset.key)+'? Mã cũ đang dán sẽ hết hiệu lực ngay, phải in và dán mã mới.'))return;call({fn:'cfgSet',p:b.dataset.key,newKey:1}).then(function(r){A.data.cfg=r.cfg;toast('Đã đổi mã – hãy in mã mới');aDraw()}).catch(function(e){toast(e.message)})}})}
-if(qs.get('admin')||(!pt&&hasTok&&!qs.get('cn')))admin();else worker();
+if(!fresh&&(qs.get('admin')||qs.get('from')==='sx'||(!pt&&hasTok&&!qs.get('cn'))))admin();else worker();
 })();
 </script></body></html>
