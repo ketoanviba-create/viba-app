@@ -1076,10 +1076,10 @@ const FX_R=['Khách huỷ / không nhận','Cửa hàng đóng cửa','Sai đị
 const fxOn=o=>!!(o&&o.fail&&o.status==='shipping');
 /* v138: sale phụ trách khách xét duyệt; khách chưa có sale (Sale công ty) → Quản lý duyệt */const csAct=o=>((csOf(o.cust,o.address))||[]).filter(x=>{const y=R.staff.get(x);return y&&y.role==='sale'&&y.active!==false});/* sale phụ trách = sale được gán cho khách (điểm giao); khách chưa gán → theo saleOf nếu là sale */const fxSale=o=>{const L=csAct(o),so=saleOf(o);if(L.length)return L.includes(so)?so:L[0];const st=so&&R.staff.get(so);return st&&st.role==='sale'&&st.active!==false?so:''};const fxWho=o=>{const s=fxSale(o);return s?'sale '+staffName(s):'Quản lý'};const fxCan=o=>{const s=fxSale(o);return R.mode==='sale'?s===R.uid:R.mode==='admin'&&!s};
 const retQ=l=>r3(toNum(l.qty)+giftQ(l)+toNum(l.swap)+toNum(l.bad));
-const retNeed=o=>!!(o&&o.status==='cancel'&&o.ret&&o.ret.need&&!o.ret.done);
+const retNeed=o=>false;/* v148: bỏ bước thủ kho nhận lại hàng đơn huỷ (người dùng duyệt 04/12) */
 const fxTime=t=>t?new Date(toNum(t)).toLocaleString('vi-VN',{hour:'2-digit',minute:'2-digit',day:'2-digit',month:'2-digit'}):'';
 const fxHtml=o=>{if(fxOn(o)){const f=o.fail,old=Date.now()-toNum(f.at)>864e5;return `<div style="margin-top:6px;background:#fff8e6;border-left:3px solid #e0a100;padding:6px 10px;border-radius:8px;font-size:14px"><b>⚠️ Không giao được:</b> ${esc(f.reason)}${f.note?' – '+esc(f.note):''}${f.sug?'<div class="tiny">Đề xuất: <b>'+esc(f.sug)+'</b></div>':''}<div class="tiny muted">${esc(staffName(f.by))} · ${fxTime(f.at)}${(f.photos||[]).length?' · 📷 '+f.photos.length+' ảnh':''} · <b style="color:${old?'#d64545':'#b06f00'}">${old?'⏰ quá 24 giờ – chờ '+esc(fxWho(o))+' duyệt':'⏳ chờ '+esc(fxWho(o))+' duyệt'}</b></div></div>`}
-  if(o.status==='cancel'&&o.ret&&o.ret.need)return o.ret.done?`<div class="tiny" style="margin-top:4px;color:#1e8a4c;font-weight:600">📦 Kho đã nhận lại hàng · ${esc(staffName(o.ret.by))} ${fxTime(o.ret.at)}${o.ret.pn?' · '+esc(o.ret.pn):''}${(o.ret.short||[]).length?' · <span style="color:#d64545">thiếu '+o.ret.short.map(s=>esc(s.name)+' '+fmt(s.q)).join(', ')+' – ghi nợ ship</span>':''}</div>`:'<div class="tiny" style="margin-top:4px;color:#b35400;font-weight:600">📦 Hàng chờ thủ kho nhận lại</div>';return ''};
+  if(o.status==='cancel'&&o.ret&&o.ret.need&&o.ret.done)return o.ret.done?`<div class="tiny" style="margin-top:4px;color:#1e8a4c;font-weight:600">📦 Kho đã nhận lại hàng · ${esc(staffName(o.ret.by))} ${fxTime(o.ret.at)}${o.ret.pn?' · '+esc(o.ret.pn):''}${(o.ret.short||[]).length?' · <span style="color:#d64545">thiếu '+o.ret.short.map(s=>esc(s.name)+' '+fmt(s.q)).join(', ')+' – ghi nợ ship</span>':''}</div>`:'<div class="tiny" style="margin-top:4px;color:#b35400;font-weight:600">📦 Hàng chờ thủ kho nhận lại</div>';return ''};
 const cxHtml=o=>cxHtml0(o)+fxHtml(o);
 function shipFail(o){if(!o)return;const f=o.fail||{};const d={r:f.reason||'',t:f.note||'',s:f.sug||'',photos:(f.photos||[]).map(id=>({id}))};
   const ok=()=>!!d.r&&(d.r!==FX_DUP||String(d.t).trim().length>=4);
@@ -2531,7 +2531,7 @@ async function init(){render();let c=window.claude;for(let i=0;i<40&&!(c&&c.use)
   render()}
 const _sheetObs=new MutationObserver(()=>{if($('#sheet').hidden)soon()});_sheetObs.observe($('#sheet'),{attributes:true,attributeFilter:['hidden']});
 /* v49: TỰ BÁO CÓ BẢN MỚI – so APP_BUILD với version.json trên máy chủ (lúc mở lại app và mỗi 5 phút); khác thì hiện thanh bấm để tải lại */
-const APP_BUILD='147';
+const APP_BUILD='148';
 async function chkUpdate(){try{const r=await fetch('version.json?'+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();
   if(j&&j.v&&String(j.v)!==APP_BUILD&&!document.getElementById('updBar')){const b=document.createElement('div');b.id='updBar';b.textContent='🔄 Có bản app mới – bấm để cập nhật';
     b.style.cssText='position:fixed;left:12px;right:12px;top:calc(env(safe-area-inset-top,0px) + 8px);z-index:9999;background:#1b6aa5;color:#fff;font-weight:700;text-align:center;padding:12px;border-radius:12px;box-shadow:0 4px 14px rgba(0,0,0,.2);cursor:pointer';
