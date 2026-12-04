@@ -960,7 +960,7 @@ const QRE=(()=>{const EXP=new Array(512),LOG=new Array(256);for(let i=0,x=1;i<25
   return {make}})();
 
 /* v107: mã QR thanh toán VietQR (Agribank) – chỉ khách thu tiền luôn TTL/NLT, đơn chưa thanh toán; chỉ trên app, không in phiếu */
-const QR_BANK={bin:'970405',acc:'3001999926666',bank:'Agribank',name:'Công ty TNHH Nông nghiệp VIBA'};
+const QR_BANK={bin:'970422',acc:'3375599999',bank:'MB Bank',name:'Công ty TNHH Nông nghiệp VIBA'};/* v149: đổi tài khoản nhận QR Agribank 3001999926666 → MB 3375599999 (người dùng duyệt 04/12) */
 const qrCust=o=>/^(TTL|NLT)/i.test(String(o&&o.cust||'').trim());
 const qrOk=o=>!!(o&&qrCust(o)&&!o.paid&&o.status!=='cancel'&&o.no);
 const qrSync=o=>{const P=window.vibaPending;return !(P&&o&&P.has('orders/'+o.id))};
@@ -2531,7 +2531,7 @@ async function init(){render();let c=window.claude;for(let i=0;i<40&&!(c&&c.use)
   render()}
 const _sheetObs=new MutationObserver(()=>{if($('#sheet').hidden)soon()});_sheetObs.observe($('#sheet'),{attributes:true,attributeFilter:['hidden']});
 /* v49: TỰ BÁO CÓ BẢN MỚI – so APP_BUILD với version.json trên máy chủ (lúc mở lại app và mỗi 5 phút); khác thì hiện thanh bấm để tải lại */
-const APP_BUILD='148';
+const APP_BUILD='149';
 async function chkUpdate(){try{const r=await fetch('version.json?'+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();
   if(j&&j.v&&String(j.v)!==APP_BUILD&&!document.getElementById('updBar')){const b=document.createElement('div');b.id='updBar';b.textContent='🔄 Có bản app mới – bấm để cập nhật';
     b.style.cssText='position:fixed;left:12px;right:12px;top:calc(env(safe-area-inset-top,0px) + 8px);z-index:9999;background:#1b6aa5;color:#fff;font-weight:700;text-align:center;padding:12px;border-radius:12px;box-shadow:0 4px 14px rgba(0,0,0,.2);cursor:pointer';
