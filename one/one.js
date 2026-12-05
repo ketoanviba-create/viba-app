@@ -74,14 +74,14 @@ var st = function (s) { var x = STL[s] || ['s-draft', s]; return '<span class="s
 /* ---------- 3. Khung app ---------- */
 var MENU = [['Tổng quan', [['home', '🏠 Bảng điều hành'], ['docs', '📄 Chứng từ'], ['new', '＋ Lập phiếu']]],
   ['Kho', [['stock', '🗃️ Tồn kho theo lô'], ['recon', '⚖️ Đối chiếu song song'], ['', '🔎 Truy xuất lô · QC']]],
-  ['Bán hàng', [['', '🛒 Lên đơn'], ['', '🚚 Giao hàng']]],
+  ['Bán hàng', [['sales', '🧾 Đơn bán · công nợ'], ['', '🛒 Lên đơn'], ['', '🚚 Giao hàng']]],
   ['Kế toán', [['ledger', '📒 Sổ cái'], ['period', '🔒 Khoá kỳ'], ['audit', '🕘 Nhật ký kiểm toán'], ['', '📊 BCTC · tổng hợp chi nhánh']]],
   ['Hệ thống', [['', '📚 Danh mục'], ['', '🛡️ Kiểm soát CNTT']]]];
 function shell(body, crumb) {
   var s = '<div class=app><div class=side><div class=logo><i>VIBA</i>VIBA ONE</div>';
   MENU.forEach(function (g) { s += '<div class=grp>' + g[0] + '</div>'; g[1].forEach(function (m) { s += '<div class="mi ' + (m[0] ? (ST.page === m[0] ? 'on' : '') : 'off') + '" data-go="' + m[0] + '"' + (m[0] ? '' : ' title="Sắp có – đang chuyển dần từ app hiện tại"') + '>' + m[1] + '</div>'; }); });
   s += '</div><div class=scrim id=scrim></div><div class=main><div class=top><span class="btn mob" id=mnu>☰</span><span class=crumb>' + crumb + '</span><span class=pill>🧪 Bản chạy thử riêng – không ảnh hưởng app đang dùng</span><span class=pill>👤 ' + esc(ST.name) + '</span><span class="btn" id=out>' + (C.dev ? 'Đăng xuất' : '↩ App VIBA') + '</span></div><div class=body>' + body + '</div></div>' +
-    '<div class=bnav>' + [['home', '🏠', 'Tổng quan'], ['docs', '📄', 'Chứng từ'], ['new', '＋', 'Lập phiếu'], ['stock', '🗃️', 'Tồn kho'], ['_m', '☰', 'Thêm']].map(function (b) { return '<span class="' + (ST.page === b[0] ? 'on' : '') + '" data-bn="' + b[0] + '"><i>' + b[1] + '</i>' + b[2] + '</span>'; }).join('') + '</div></div>';
+    '<div class=bnav>' + (ST.cache.roles.some(function (x) { return x.role === 'sale' || x.role === 'ship'; }) ? [['home', '🏠', 'Tổng quan'], ['sales', '🧾', 'Đơn bán'], ['docs', '📄', 'Chứng từ'], ['_m', '☰', 'Thêm']] : [['home', '🏠', 'Tổng quan'], ['docs', '📄', 'Chứng từ'], ['new', '＋', 'Lập phiếu'], ['stock', '🗃️', 'Tồn kho'], ['_m', '☰', 'Thêm']]).map(function (b) { return '<span class="' + (ST.page === b[0] ? 'on' : '') + '" data-bn="' + b[0] + '"><i>' + b[1] + '</i>' + b[2] + '</span>'; }).join('') + '</div></div>';
   $('#root').innerHTML = s;
   var side = $('.side'), tg = function () { side.classList.toggle('open'); $('#scrim').classList.toggle('on'); };
   $('#mnu').onclick = tg; $('#scrim').onclick = tg;
@@ -101,7 +101,7 @@ function cardTables(root) {
     [].forEach.call(t.querySelectorAll('tr'), function (tr, i) { if (!i) return; if (tr.querySelector('[colspan]')) { tr.classList.add('tot'); return; } [].forEach.call(tr.children, function (td, j) { td.setAttribute('data-l', lb[j] || ''); }); });
   });
 }
-function go(p, arg) { ST.page = p; ({ home: home, docs: docs, new: newDoc, stock: stock, recon: recon, ledger: ledger, period: period, audit: audit })[p](arg); }
+function go(p, arg) { ST.page = p; ({ home: home, docs: docs, new: newDoc, stock: stock, recon: recon, sales: sales, ledger: ledger, period: period, audit: audit })[p](arg); }
 
 /* ---------- 4. Đăng nhập ---------- */
 function login() { return C.dev ? devLogin() : prodLogin(); }
@@ -299,6 +299,34 @@ function recon() {
         (tn.length ? '<table><tr><th>Mặt hàng</th><th>Kết quả</th><th class=n>SL app cũ</th><th class=n>SL VIBA ONE</th><th class=n>Giá trị app cũ</th><th class=n>Giá trị VIBA ONE</th></tr>' +
         tn.map(function (x) { return '<tr><td><b>' + esc(x.item) + '</b> ' + esc(x.ten || '') + '</td><td>' + tag(x.ket_qua) + '</td><td class=n>' + qty(x.sl_cu) + '</td><td class=n>' + qty(x.sl_moi) + '</td><td class=n>' + money(x.gt_cu) + '</td><td class=n>' + money(x.gt_moi) + '</td></tr>'; }).join('') + '</table>' : '<div class=empty>Chưa có tồn kho.</div>') + '</div>'), 'Kho › <b>Đối chiếu song song</b>');
     $('#rgo').onclick = function () { R.from = $('#rf').value; R.to = $('#rt').value; R.unit = $('#ru').value; recon(); };
+  }
+}
+
+/* ---------- Bán hàng: đơn đã giao (chép từ app cũ trong giai đoạn song song) + thu tiền / công nợ ---------- */
+function sales() {
+  var td = new Date(), iso = function (d) { return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); };
+  ST.sl = ST.sl || { from: iso(new Date(td.getFullYear(), td.getMonth(), 1)), to: iso(td), f: 'all', q: '' };
+  var F = ST.sl;
+  Promise.all([api.rpc('ban_hang', { p_from: F.from, p_to: F.to }), api.rpc('doi_chieu_ban', { p_from: F.from, p_to: F.to }).catch(function () { return null; })]).then(function (x) { draw(x[0], x[1]); }).catch(function (e) { shell('<div class=card><div class=empty>' + esc(e.message) + '</div></div>', 'Bán hàng › <b>Đơn bán</b>'); });
+  function draw(r, dc) {
+    var sum = function (a, k) { return a.reduce(function (t, x) { return t + Number(x[k] || 0); }, 0); };
+    var q = F.q.toLowerCase();
+    var f = r.filter(function (x) { return (F.f === 'all' || (F.f === 'no' ? x.con_no > 0 : x.con_no <= 0)) && (!q || (x.khach + ' ' + x.so_cu + ' ' + x.sale + ' ' + x.ship).toLowerCase().indexOf(q) >= 0); });
+    var tag = function (t) { return '<span class="st ' + (t === 'Đã thu' ? 's-ok' : t === 'Chưa thu' ? 's-cancel' : 's-wait') + '">' + t + '</span>'; };
+    var dcOk = dc ? dc.filter(function (x) { return x.ket_qua === 'Khớp'; }).length : 0;
+    shell('<div class=card><h3>🧾 Đơn bán · thu tiền · công nợ <span class=r>Doanh thu ghi theo ngày giao</span></h3>' +
+      '<div class=frm><div><div class=lbl>Giao từ ngày</div><input type=date class=inp2 id=sf value="' + F.from + '"></div><div><div class=lbl>Đến ngày</div><input type=date class=inp2 id=st2 value="' + F.to + '"></div>' +
+      '<div><div class=lbl>Tìm khách / số đơn / sale / ship</div><input class=inp2 id=sq value="' + esc(F.q) + '"></div><div><div class=lbl>&nbsp;</div><span class="btn p" id=sgo>Xem</span></div></div>' +
+      '<div class=tabs style="margin-top:10px">' + [['all', 'Tất cả ' + r.length], ['no', 'Còn nợ ' + r.filter(function (x) { return x.con_no > 0; }).length], ['ok', 'Đã thu đủ ' + r.filter(function (x) { return x.con_no <= 0; }).length]].map(function (t) { return '<span data-sf="' + t[0] + '" class="' + (F.f === t[0] ? 'on' : '') + '" style="cursor:pointer">' + t[1] + '</span>'; }).join('') + '</div></div>' +
+      '<div class=kpis>' + [['Số đơn đã giao', f.length.toLocaleString('vi-VN')], ['Doanh thu', money(sum(f, 'tien'))], ['Đã thu', money(sum(f, 'da_thu'))], ['Còn phải thu', money(sum(f, 'con_no'))]].map(function (k) { return '<div class=kpi><small>' + k[0] + '</small><b>' + k[1] + '</b></div>'; }).join('') + '</div>' +
+      (dc ? '<div class=card><h3>⚖️ Đối chiếu với app cũ theo ngày giao <span class=r>' + dcOk + '/' + dc.length + ' ngày khớp</span></h3><table><tr><th>Ngày giao</th><th>Kết quả</th><th class=n>Đơn app cũ / VIBA ONE</th><th class=n>Tiền app cũ</th><th class=n>Tiền VIBA ONE</th></tr>' +
+        dc.map(function (x) { return '<tr><td><b>' + dmy(x.ngay) + '</b></td><td><span class="st ' + (x.ket_qua === 'Khớp' ? 's-ok' : 's-wait') + '">' + x.ket_qua + '</span></td><td class=n>' + x.don_cu + ' / ' + x.don_moi + '</td><td class=n>' + money(x.tien_cu) + '</td><td class=n>' + money(x.tien_moi) + '</td></tr>'; }).join('') + '</table></div>' : '') +
+      '<div class=card>' + (f.length ? '<table><tr><th>Khách · số đơn</th><th>Ngày giao</th><th>Sale</th><th>Ship</th><th class=n>Tiền</th><th class=n>Đã thu</th><th class=n>Còn nợ</th><th>Thu tiền</th></tr>' +
+        f.slice(0, 300).map(function (x) { return '<tr><td><b>' + esc((x.khach || '').slice(0, 60)) + '</b><br><span class=mut>' + esc(x.so_cu || '') + ' · ' + esc(x.so || '') + '</span></td><td>' + dmy(x.ngay_giao) + '</td><td>' + esc(x.sale || '') + '</td><td>' + esc(x.ship || '') + '</td><td class=n>' + money(x.tien) + '</td><td class=n>' + money(x.da_thu) + '</td><td class=n>' + money(x.con_no) + '</td><td>' + tag(x.tt_thu) + (x.hinh_thuc ? ' <span class=mut>' + esc(x.hinh_thuc) + '</span>' : '') + '</td></tr>'; }).join('') + '</table>' + (f.length > 300 ? '<div class=mut style="margin-top:8px">Hiện 300 / ' + f.length + ' đơn – lọc thêm để xem hết.</div>' : '')
+        : '<div class=empty>Không có đơn nào trong khoảng này.</div>') + '</div>', 'Bán hàng › <b>Đơn bán · công nợ</b>');
+    $('#sgo').onclick = function () { F.from = $('#sf').value; F.to = $('#st2').value; F.q = $('#sq').value; sales(); };
+    $('#sq').onkeydown = function (e) { if (e.key === 'Enter') $('#sgo').click(); };
+    [].forEach.call(document.querySelectorAll('[data-sf]'), function (e) { e.onclick = function () { F.f = e.dataset.sf; draw(r, dc); }; });
   }
 }
 
