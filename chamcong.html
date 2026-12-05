@@ -83,11 +83,16 @@ function wDraw(){var w=W.w,h='';
   h+='<div class="card"><h2>'+esc(w.name)+'</h2><div class="mut">📍 '+esc(W.wname||'')+(W.wsh?' · Ca '+W.wsh.a+'–'+W.wsh.b+', '+W.wsh.c+'–'+W.wsh.d:'')+'</div>';
   if(w.st==='pend'||w.devNew){h+='<p class="wn">⏳ '+(w.devNew?'Bạn đang đăng nhập trên điện thoại mới. Chờ quản lý duyệt':'Chờ quản lý duyệt')+' rồi bấm kiểm tra lại.</p><button class="btn" id="rf">↻ Kiểm tra lại</button></div>';V.innerHTML=h;$('#rf').onclick=worker;return}
   if(w.st==='off'){h+='<p class="bad">Tài khoản chấm công đã ngừng. Liên hệ quản lý.</p></div>';V.innerHTML=h;return}
+  /* v66 (người dùng duyệt 05/12): quên chấm RA → công nhân khai giờ ra, tổ trưởng duyệt */
+  var mo=W.missOut,dmo=mo?mo.date.slice(8,10)+'/'+mo.date.slice(5,7):'';
+  if(mo&&!(mo.claim&&mo.claim.st==='pend')){h+='<div style="background:#fff4e0;color:#9a5b00;border-radius:10px;padding:10px;margin:8px 0"><b>⚠ Ngày '+dmo+' bạn chưa chấm RA ở '+esc(mo.ptName)+' (vào lúc '+hm(mo.inT)+')</b>'+(mo.claim&&mo.claim.st==='no'?'<div>Tổ trưởng đã từ chối giờ khai trước – hãy khai lại.</div>':'')+'<label style="display:block;margin-top:8px"><span>Giờ ra thực tế</span><input id="cot" type="time"></label><label style="display:block"><span>Lý do</span><input id="con" placeholder="Quên quét mã khi về"></label><button class="btn p" id="cob" style="margin-top:6px">Gửi tổ trưởng duyệt</button><div class="mut" style="margin-top:6px">Chưa khai / chưa duyệt thì ngày này chưa tính công.</div></div>'}
+  else if(mo){h+='<div class="mut" style="margin:8px 0">⏳ Đã gửi giờ ra '+hm(mo.claim.t)+' ngày '+dmo+' – chờ tổ trưởng duyệt.</div>'}
   var r=W.rec||{},isIn=!r['in']||!!r.out;/* v63: đã chấm ra hết → lượt mới là VÀO */
   h+='<div class="row" style="margin-top:8px"><span class="chip '+(r['in']?'c-ok':'c-gy')+'">Vào: '+hm(r['in']&&r['in'].t)+'</span><span class="chip '+(r.out?'c-ok':'c-gy')+'">Ra: '+hm(r.out&&r.out.t)+'</span>'+(!isIn&&r.open?'<span class="chip c-wn">Đang làm ở '+esc(PTN[r.open]||r.open)+'</span>':'')+'</div>'+ssTxt(r)+(!isIn&&r.open?'<div class="mut">Mỗi lúc chỉ làm ở 1 nơi: chấm RA ở '+esc(PTN[r.open]||r.open)+' rồi mới chấm VÀO được nơi khác.</div>':'');
   h+='<button class="big '+(isIn?'g':'rd')+'" id="pu">📷 QUÉT MÃ '+(isIn?'CHẤM VÀO':'CHẤM RA')+'</button><div class="mut" id="gs" style="text-align:center">Bấm nút → camera mở trong app → đưa mã QR dán ở xưởng vào khung. Giờ ghi theo máy chủ.</div></div>';
   h+='<div class="card"><h2>Công tháng này</h2><div id="my" class="mut">Đang tải…</div></div>';
   V.innerHTML=h;$('#pu').onclick=function(){geoStart();scan(punch)};
+  var cob=$('#cob');if(cob)cob.onclick=function(){var b=this,m0=W.missOut;b.disabled=true;call({fn:'claim',dev:dev,date:m0.date,time:$('#cot').value,note:$('#con').value}).then(function(){toast('Đã gửi tổ trưởng duyệt',6000);worker()}).catch(function(e){b.disabled=false;toast(e.message,7000)})};
   geoStart();myLoad();
   if(fresh&&pt&&Date.now()-fresh<600000){var q0=pt;fresh=0;try{window.scrollTo(0,0)}catch(e){}punch(q0)}}
 function parseQR(t){try{var u=new URL(String(t||'').trim());var p=u.searchParams.get('p'),k=u.searchParams.get('k');if(/chamcong/.test(u.pathname)&&p&&k)return {p:p,k:k}}catch(e){}return null}
@@ -141,7 +146,7 @@ function geoStart(){if(!navigator.geolocation||geoW!=null)return;try{geoW=naviga
 function getPos(){return new Promise(function(ok,no){if(lastPos&&Date.now()-lastPos.timestamp<60000)return ok(lastPos);if(!navigator.geolocation)return no(new Error('Máy không hỗ trợ định vị'));navigator.geolocation.getCurrentPosition(ok,function(e){no(new Error(e.code===1?'Chưa cho phép quyền Vị trí. Vào cài đặt trình duyệt → cho phép Vị trí cho trang này.':'Chưa lấy được vị trí. Bật GPS, ra chỗ thoáng rồi thử lại.'))},{enableHighAccuracy:true,timeout:25000,maximumAge:20000})})}
 function punch(q){var g=$('#gs'),b=$('#pu');if(b)b.disabled=true;if(g)g.innerHTML='Đã đọc mã. Đang lấy vị trí và gửi…';
   getPos().then(function(x){var c=x.coords;return call({fn:'punch',p:q.p,k:q.k,dev:dev,lat:c.latitude,lng:c.longitude,acc:c.accuracy})})
-  .then(function(r){W.rec=r.rec;toast('✓ Đã chấm '+(r.kind==='in'?'VÀO':'RA')+' lúc '+hm(r.t),6000);wDraw();$('#gs').innerHTML='<span class="ok">✓ Đã chấm '+(r.kind==='in'?'vào':'ra')+' lúc '+hm(r.t)+' · cách điểm '+r.dist+' m</span>'})
+  .then(function(r){W.rec=r.rec;toast((r.autoOut?'✓ Đã tự chấm RA ở '+r.autoOut.name+' lúc '+hm(r.autoOut.t)+' · ':'')+'✓ Đã chấm '+(r.kind==='in'?'VÀO':'RA')+' lúc '+hm(r.t),8000);wDraw();$('#gs').innerHTML='<span class="ok">✓ Đã chấm '+(r.kind==='in'?'vào':'ra')+' lúc '+hm(r.t)+' · cách điểm '+r.dist+' m</span>'})
   .catch(function(e){if(b)b.disabled=false;if(g)g.innerHTML='<span class="bad">'+esc(e.message)+'</span>';toast(e.message,7000)})}
 function myLoad(){call({fn:'my',dev:dev}).then(function(r){var L=(r.list||[]).sort(function(a,b){return a.date<b.date?-1:1}),sh=r.sh,T={h:0,ot:0};
   if(!L.length){$('#my').innerHTML='Chưa có ngày công nào trong tháng.';return}
@@ -163,13 +168,18 @@ function aDraw(){var d=A.data,pend=d.workers.filter(function(w){return w.st==='p
   var w=$('#wh');if(w)w.onchange=function(){A.wh=w.value;aDraw()};
   aBind()}
 function inWh(x){return A.wh==='all'||x.wh===A.wh}
+function missCard(){var d=A.data,M=d.miss||[];if(!M.length)return '';var dm=function(x){return x.slice(8,10)+'/'+x.slice(5,7)};
+  var P=M.filter(function(x){return x.claim&&x.claim.st==='pend'}).length;
+  return '<div class="card" style="border-left:4px solid #e0a800"><h2>Quên chấm RA ('+M.length+(P?' · '+P+' chờ duyệt':'')+')</h2><div class="sc"><table><tr><th>Công nhân</th><th>Ngày</th><th>Nơi làm</th><th>Vào</th><th>Giờ ra khai</th><th></th></tr>'+M.map(function(x){var c=x.claim,cl=c?('<b>'+hm(c.t)+'</b> <span class="mut">'+esc(c.note)+'</span>'+(c.st==='no'?' <span class="chip c-bd">Đã từ chối</span>':'')):'<span class="mut">Chưa khai</span>';
+    var act=(c&&c.st==='pend')?'<button class="btn p" data-cl="'+x.id+'" data-a="ok">✓ Duyệt</button> <button class="btn" data-cl="'+x.id+'" data-a="edit" data-t="'+hm(c.t)+'">Sửa giờ</button> <button class="btn d" data-cl="'+x.id+'" data-a="no">Từ chối</button>':'<button class="btn" data-cl="'+x.id+'" data-a="edit" data-t="">Ghi giờ ra</button>';
+    return '<tr><td><b>'+esc(x.name)+'</b></td><td>'+dm(x.date)+'</td><td>'+esc(x.ptName)+'</td><td>'+hm(x.inT)+'</td><td>'+cl+'</td><td style="white-space:nowrap">'+act+'</td></tr>'}).join('')+'</table></div><div class="mut">Công ngày đó chỉ được tính sau khi duyệt. Mọi lần duyệt / sửa đều lưu lịch sử.</div></div>'}
 function aToday(whSel){var d=A.data,logs={};d.logs.forEach(function(l){logs[l.wid]=l});
   var ws=d.workers.filter(function(w){return w.st==='ok'&&inWh(w)}).sort(function(a,b){return a.wh===b.wh?(a.name<b.name?-1:1):(a.wh<b.wh?-1:1)});
   var k={pre:0,no:0,late:0,man:0},rows=ws.map(function(w){var l=logs[w.id],sh=d.cfg.sh[w.wh],o=hrs(l,sh),st;
     if(!l||!l['in']){k.no++;st='<span class="chip c-bd">Chưa chấm vào</span>'}else{k.pre++;st=o.late>5?'<span class="chip c-wn">Muộn '+o.late+'\'</span>':'<span class="chip c-ok">'+(l.out?'Đã ra':'Đang làm')+'</span>';if(o.late>5)k.late++}
     var ev=function(e){if(!e)return '—';var s=hm(e.t);if(e.man){k.man++;return s+' <span class="chip c-in" title="'+esc(e.note)+'">bổ sung</span>'}return s+' <span class="mut">'+e.dist+' m</span>'+(e.ph?' <button class="btn" data-ph="'+e.ph+'" style="padding:2px 7px">📷</button>':'')};
     return '<tr><td><b>'+esc(w.name)+'</b><div class="mut">'+esc(whName(w.wh))+'</div></td><td>'+ev(l&&l['in'])+'</td><td>'+ev(l&&l.out)+ssTxt(l)+'</td><td class=n>'+(o.miss?'–':f1(o.h))+'</td><td class=n>'+(o.miss?'–':hmd(o.ot))+'</td><td>'+st+'</td><td>'+(d.ro?'':'<button class="btn" data-man="'+w.id+'">Chấm bổ sung</button>')+'</td></tr>'});
-  return '<div class="card"><div class="row" style="margin-bottom:10px"><h2 class="grow" style="margin:0">Chấm công ngày</h2><input type="date" id="day" value="'+A.day+'" style="width:auto">'+whSel+'<button class="btn" id="rl">↻</button></div>'+
+  return missCard()+'<div class="card"><div class="row" style="margin-bottom:10px"><h2 class="grow" style="margin:0">Chấm công ngày</h2><input type="date" id="day" value="'+A.day+'" style="width:auto">'+whSel+'<button class="btn" id="rl">↻</button></div>'+
    '<div class="kp"><div><small>Có mặt</small><b class="ok">'+k.pre+'/'+ws.length+'</b></div><div><small>Chưa chấm vào</small><b class="bad">'+k.no+'</b></div><div><small>Đi muộn > 5\'</small><b class="wn">'+k.late+'</b></div><div><small>Lần chấm bổ sung</small><b style="color:#1b6aa5">'+k.man+'</b></div></div>'+
    (ws.length?'<div class="sc"><table><tr><th>Công nhân</th><th>Vào</th><th>Ra</th><th class=n>Giờ</th><th class=n>TC</th><th>Trạng thái</th><th></th></tr>'+rows.join('')+'</table></div>':'<div class="mut">Chưa có tài khoản nào. Tạo tài khoản ở tab Tài khoản.</div>')+'</div>'}
 function aMonth(whSel){var d=A.data,y=+A.ym.slice(0,4),m=+A.ym.slice(5,7),n=new Date(Date.UTC(y,m,0)).getUTCDate(),by={};
@@ -212,6 +222,10 @@ function poster(p){var c=A.data.cfg.pts[p],w=window.open('','_blank');if(!w){toa
    '<div class="st">1. Mở <b>camera điện thoại</b>, quét mã này<br>2. Bấm vào <b>đường link</b> hiện ra → app tự chấm công<br><small>(hoặc mở app VIBA Chấm công → bấm 📷 QUÉT MÃ · không dùng nút quét của Zalo)</small><br>Lần đầu trong ngày = <b>VÀO</b> · lần sau = <b>RA</b> · chỉ chấm được khi đứng tại đây<br><small>Chưa có app: hỏi quản lý gửi link, đăng nhập bằng số điện thoại + họ tên</small></div>'+
    '<p style="color:#5d6b7a;font-size:13px;margin-top:14px">Mã điểm '+p+' · in ngày '+new Date().toLocaleDateString('vi-VN')+'</p><script>setTimeout(function(){print()},600)<\/script></body></html>');w.document.close()}
 function aBind(){var d=A.data;
+  document.querySelectorAll('[data-cl]').forEach(function(b){b.onclick=function(){var a={fn:'claimSet',id:b.dataset.cl,act:b.dataset.a==='no'?'no':'ok'};
+    if(b.dataset.a==='edit'){var t=prompt('Giờ ra (giờ:phút, ví dụ 16:30)',b.dataset.t&&b.dataset.t!=='—'?b.dataset.t:'');if(!t)return;t=t.trim().replace(/[hH.]/,':');if(!/^\d{1,2}:\d\d$/.test(t)){toast('Giờ chưa đúng (ví dụ 16:30)');return}if(t.length===4)t='0'+t;a.time=t}
+    else if(b.dataset.a==='no'&&!confirm('Từ chối giờ ra công nhân khai?'))return;
+    b.disabled=true;call(a).then(function(){toast(a.act==='no'?'Đã từ chối':'Đã ghi giờ ra');aLoad()}).catch(function(e){b.disabled=false;toast(e.message,6000)})}});
   var x=$('#day');if(x)x.onchange=function(){A.day=x.value;aLoad()};var rl=$('#rl');if(rl)rl.onclick=aLoad;
   var ym=$('#ym');if(ym)ym.onchange=function(){A.ym=ym.value;aLoad()};
   var xl=$('#xl');if(xl)xl.onclick=function(){if(!window.XLSX){toast('Chưa tải xong thư viện Excel, thử lại');return}var y=+A.ym.slice(0,4),m=+A.ym.slice(5,7),n=new Date(Date.UTC(y,m,0)).getUTCDate(),hd=['Công nhân','Điểm'];for(var i=1;i<=n;i++)hd.push(i);hd.push('Tổng giờ','Công','Tăng ca (phút)','Số lần muộn','Ngày thiếu giờ ra');
