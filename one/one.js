@@ -73,19 +73,35 @@ var st = function (s) { var x = STL[s] || ['s-draft', s]; return '<span class="s
 
 /* ---------- 3. Khung app ---------- */
 var MENU = [['Tổng quan', [['home', '🏠 Bảng điều hành'], ['docs', '📄 Chứng từ'], ['new', '＋ Lập phiếu']]],
-  ['Kho', [['stock', '🗃️ Tồn kho theo lô'], ['', '🔎 Truy xuất lô · QC']]],
+  ['Kho', [['stock', '🗃️ Tồn kho theo lô'], ['recon', '⚖️ Đối chiếu song song'], ['', '🔎 Truy xuất lô · QC']]],
   ['Bán hàng', [['', '🛒 Lên đơn'], ['', '🚚 Giao hàng']]],
   ['Kế toán', [['ledger', '📒 Sổ cái'], ['period', '🔒 Khoá kỳ'], ['audit', '🕘 Nhật ký kiểm toán'], ['', '📊 BCTC · tổng hợp chi nhánh']]],
   ['Hệ thống', [['', '📚 Danh mục'], ['', '🛡️ Kiểm soát CNTT']]]];
 function shell(body, crumb) {
   var s = '<div class=app><div class=side><div class=logo><i>VIBA</i>VIBA ONE</div>';
   MENU.forEach(function (g) { s += '<div class=grp>' + g[0] + '</div>'; g[1].forEach(function (m) { s += '<div class="mi ' + (m[0] ? (ST.page === m[0] ? 'on' : '') : 'off') + '" data-go="' + m[0] + '"' + (m[0] ? '' : ' title="Sắp có – đang chuyển dần từ app hiện tại"') + '>' + m[1] + '</div>'; }); });
-  s += '</div><div class=main><div class=top><span class=crumb>' + crumb + '</span><span class=pill>🧪 Bản chạy thử riêng – không ảnh hưởng app đang dùng</span><span class=pill>👤 ' + esc(ST.name) + '</span><span class="btn" id=out>' + (C.dev ? 'Đăng xuất' : '↩ App VIBA') + '</span></div><div class=body>' + body + '</div></div></div>';
+  s += '</div><div class=scrim id=scrim></div><div class=main><div class=top><span class="btn mob" id=mnu>☰</span><span class=crumb>' + crumb + '</span><span class=pill>🧪 Bản chạy thử riêng – không ảnh hưởng app đang dùng</span><span class=pill>👤 ' + esc(ST.name) + '</span><span class="btn" id=out>' + (C.dev ? 'Đăng xuất' : '↩ App VIBA') + '</span></div><div class=body>' + body + '</div></div>' +
+    '<div class=bnav>' + [['home', '🏠', 'Tổng quan'], ['docs', '📄', 'Chứng từ'], ['new', '＋', 'Lập phiếu'], ['stock', '🗃️', 'Tồn kho'], ['_m', '☰', 'Thêm']].map(function (b) { return '<span class="' + (ST.page === b[0] ? 'on' : '') + '" data-bn="' + b[0] + '"><i>' + b[1] + '</i>' + b[2] + '</span>'; }).join('') + '</div></div>';
   $('#root').innerHTML = s;
+  var side = $('.side'), tg = function () { side.classList.toggle('open'); $('#scrim').classList.toggle('on'); };
+  $('#mnu').onclick = tg; $('#scrim').onclick = tg;
+  [].forEach.call(document.querySelectorAll('[data-bn]'), function (e) { e.onclick = function () { if (e.dataset.bn === '_m') tg(); else { if (e.dataset.bn === 'docs') ST.sel = null; go(e.dataset.bn); } }; });
+  cardTables();
   [].forEach.call(document.querySelectorAll('[data-go]'), function (e) { if (e.dataset.go) e.onclick = function () { go(e.dataset.go); }; });
   $('#out').onclick = function () { if (C.dev) { ST.sub = null; login(); } else location.href = '../index.html'; };
 }
-function go(p, arg) { ST.page = p; ({ home: home, docs: docs, new: newDoc, stock: stock, ledger: ledger, period: period, audit: audit })[p](arg); }
+function isMob() { return window.matchMedia && matchMedia('(max-width: 760px)').matches; }
+// Điện thoại: bảng không có ô nhập → mỗi dòng thành 1 thẻ, mỗi ô có nhãn cột
+function cardTables(root) {
+  [].forEach.call((root || document).querySelectorAll('table'), function (t) {
+    if (t.querySelector('input,select')) { t.classList.add('scr'); return; }
+    var hd = t.querySelector('tr'); if (!hd || !hd.querySelector('th')) return;
+    var lb = [].map.call(hd.children, function (h) { return h.textContent; });
+    t.classList.add('cv');
+    [].forEach.call(t.querySelectorAll('tr'), function (tr, i) { if (!i) return; if (tr.querySelector('[colspan]')) { tr.classList.add('tot'); return; } [].forEach.call(tr.children, function (td, j) { td.setAttribute('data-l', lb[j] || ''); }); });
+  });
+}
+function go(p, arg) { ST.page = p; ({ home: home, docs: docs, new: newDoc, stock: stock, recon: recon, ledger: ledger, period: period, audit: audit })[p](arg); }
 
 /* ---------- 4. Đăng nhập ---------- */
 function login() { return C.dev ? devLogin() : prodLogin(); }
@@ -158,6 +174,8 @@ function preview(id) {
       '<div class=lbl style="margin-top:12px">Luồng</div><div class=flow>' + flow.map(function (f) { return '<div class="' + (f[1] ? 'done' : '') + '">' + f[0] + (f[1] ? ' · ' + hm(f[1]) + (f[2] ? ' · ' + esc(ST.cache.users[f[2]] || '') : '') : '') + '</div>'; }).join('') + '</div>' +
       '<div class=mut style="margin-top:8px">' + (mv.length ? '📦 Đã ghi kho ' + mv.length + ' dòng. ' : '') + (jn.length ? '📒 Đã ghi sổ (bút toán #' + jn[0].id + ').' : '') + '</div>';
     [].forEach.call(document.querySelectorAll('[data-act]'), function (e) { e.onclick = function () { act(d, e.dataset.act); }; });
+    cardTables($('#pv'));
+    if (isMob()) { var rw = $('#pv').parentNode; rw.classList.add('pvm'); $('#pv').insertAdjacentHTML('afterbegin', '<span class="btn mob" id=pvb style="margin-bottom:10px">← Danh sách</span>'); $('#pvb').onclick = function () { ST.sel = null; rw.classList.remove('pvm'); }; window.scrollTo(0, 0); $('.main').scrollTop = 0; }
   }).catch(function (x) { toast(x.message); });
 }
 function act(d, a) {
@@ -257,6 +275,31 @@ function audit() {
   api.get('audit_log', 'order=id.desc&limit=80').then(function (r) {
     shell('<div class=card><h3>🕘 Nhật ký kiểm toán <span class=r>Chỉ ghi thêm – không ai sửa / xoá được</span></h3>' + (r.length ? '<table><tr><th>Lúc</th><th>Người</th><th>Bảng</th><th>Thao tác</th><th>Bản ghi</th><th>Thay đổi</th></tr>' + r.map(function (a) { var ch = ''; if (a.old_row && a.new_row) { for (var k in a.new_row) if (k !== 'ver' && JSON.stringify(a.new_row[k]) !== JSON.stringify(a.old_row[k])) ch += k + ': ' + esc(a.old_row[k]) + ' → ' + esc(a.new_row[k]) + '<br>'; } return '<tr><td>' + hm(a.at) + '</td><td>' + esc(ST.cache.users[a.actor] || '(hệ thống)') + '</td><td>' + a.tbl + '</td><td>' + a.op + '</td><td>' + esc(a.rec_id) + '</td><td style="font-size:11px">' + (ch || '') + '</td></tr>'; }).join('') + '</table>' : '<div class=empty>Vai trò của anh/chị không được xem nhật ký.</div>') + '</div>', 'Kế toán › <b>Nhật ký kiểm toán</b>');
   }).catch(function (x) { toast(x.message); });
+}
+
+/* ---------- Đối chiếu song song: phiếu nhập mua đã duyệt ở app cũ ↔ VIBA ONE (ghép theo ngày + số tiền) ---------- */
+function recon() {
+  var c = ST.cache, td = new Date(), iso = function (d) { return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); };
+  ST.rc = ST.rc || { from: '2026-12-01', to: iso(td), unit: c.myUnits.indexOf('NM') >= 0 ? 'NM' : c.myUnits[0] };
+  var R = ST.rc;
+  Promise.all([api.rpc('doi_chieu', { p_from: R.from, p_to: R.to, p_unit: R.unit }), api.rpc('doi_chieu_ton', { p_unit: R.unit })]).then(function (x) { draw(x[0], '', x[1]); }).catch(function (x) { draw([], x.message, []); });
+  function draw(r, err, tn) {
+    var n = function (k) { return r.filter(function (x) { return x.ket_qua === k; }).length; };
+    var tag = function (k) { var col = k === 'Khớp' ? 's-ok' : (k.indexOf('Chỉ') === 0 ? 's-cancel' : (k.indexOf('Khớp') === 0 ? 's-ok' : 's-wait')); return '<span class="st ' + col + '">' + esc(k) + '</span>'; };
+    shell('<div class=card><h3>⚖️ Đối chiếu song song <span class=r>Phiếu kho đã duyệt · tồn kho theo mặt hàng</span></h3>' +
+      '<div class=mut style="margin-bottom:10px">Giai đoạn chạy song song: phiếu kho đã duyệt ở app cũ được máy tự chép sang VIBA ONE (khoảng 3–5 phút), đi đủ luồng lập → duyệt → ghi kho theo đúng lô. Màn này kiểm hai bên có khớp từng phiếu và từng mặt hàng tồn kho không.</div>' +
+      '<div class=frm><div><div class=lbl>Từ ngày</div><input type=date class=inp2 id=rf value="' + R.from + '"></div><div><div class=lbl>Đến ngày</div><input type=date class=inp2 id=rt value="' + R.to + '"></div>' +
+      '<div><div class=lbl>Đơn vị</div><select class=inp2 id=ru>' + c.myUnits.map(function (u) { return '<option' + (u === R.unit ? ' selected' : '') + '>' + u + '</option>'; }).join('') + '</select></div><div><div class=lbl>&nbsp;</div><span class="btn p" id=rgo>Đối chiếu</span></div></div></div>' +
+      (err ? '<div class=card><div class=empty>' + esc(err) + '</div></div>' :
+      '<div class=kpis>' + [['Khớp', r.filter(function (x) { return x.ket_qua.indexOf('Khớp') === 0; }).length], ['Lệch', n('Lệch')], ['Chỉ ở app cũ', n('Chỉ có ở app cũ')], ['Chỉ ở VIBA ONE', n('Chỉ có ở VIBA ONE')]].map(function (k) { return '<div class=kpi><small>' + k[0] + '</small><b>' + k[1] + '</b></div>'; }).join('') + '</div>' +
+      '<div class=card>' + (r.length ? '<table><tr><th>Ngày · kết quả</th><th>Số app cũ</th><th>Số VIBA ONE</th><th>Đối tượng / diễn giải</th><th class=n>Tiền app cũ</th><th class=n>Tiền VIBA ONE</th><th class=n>Số dòng cũ / mới</th></tr>' +
+        r.map(function (x) { return '<tr><td><b>' + dmy(x.ngay) + '</b> ' + tag(x.ket_qua) + '</td><td>' + esc(x.so_cu || '–') + '</td><td>' + esc(x.so_moi || '–') + '</td><td>' + esc(x.doi_tuong) + '</td><td class=n>' + (x.tien_cu == null ? '–' : money(x.tien_cu)) + '</td><td class=n>' + (x.tien_moi == null ? '–' : money(x.tien_moi)) + '</td><td class=n>' + (x.dong_cu == null ? '–' : x.dong_cu) + ' / ' + (x.dong_moi == null ? '–' : x.dong_moi) + '</td></tr>'; }).join('') + '</table>'
+        : '<div class=empty>Chưa có phiếu kho nào trong khoảng này ở cả hai bên.</div>') + '</div>' +
+      '<div class=card><h3>🗃️ Tồn kho theo mặt hàng (đến hiện tại) <span class=r>' + tn.filter(function (x) { return x.ket_qua === 'Khớp'; }).length + '/' + tn.length + ' khớp</span></h3>' +
+        (tn.length ? '<table><tr><th>Mặt hàng</th><th>Kết quả</th><th class=n>SL app cũ</th><th class=n>SL VIBA ONE</th><th class=n>Giá trị app cũ</th><th class=n>Giá trị VIBA ONE</th></tr>' +
+        tn.map(function (x) { return '<tr><td><b>' + esc(x.item) + '</b> ' + esc(x.ten || '') + '</td><td>' + tag(x.ket_qua) + '</td><td class=n>' + qty(x.sl_cu) + '</td><td class=n>' + qty(x.sl_moi) + '</td><td class=n>' + money(x.gt_cu) + '</td><td class=n>' + money(x.gt_moi) + '</td></tr>'; }).join('') + '</table>' : '<div class=empty>Chưa có tồn kho.</div>') + '</div>'), 'Kho › <b>Đối chiếu song song</b>');
+    $('#rgo').onclick = function () { R.from = $('#rf').value; R.to = $('#rt').value; R.unit = $('#ru').value; recon(); };
+  }
 }
 
 window.addEventListener('error', function (e) { toast('Lỗi trang: ' + e.message); });
