@@ -130,6 +130,8 @@ function home() {
     var toPay = ds.filter(function (d) { return d.status === 'approved' && (d.doc_type === 'LCHI' || d.doc_type === 'PCHI') && can('execute', d.doc_type) && d.approved_by !== me; });
     var k = function (a, b, c) { return '<div class=kpi><small>' + a + '</small><b>' + b + '</b><em>' + c + '</em></div>'; };
     var list = function (arr, empty) { return arr.length ? '<table><tr><th>Số / loại</th><th>Đơn vị</th><th class=n>Số tiền</th><th>Người lập</th></tr>' + arr.slice(0, 8).map(function (d) { return '<tr class=rowc data-id="' + d.id + '"><td><b>' + esc(d.no || '(nháp)') + '</b> · ' + esc(ST.cache.typeName[d.doc_type]) + '</td><td>' + d.unit + '</td><td class=n>' + money(d.total) + '</td><td>' + esc(ST.cache.users[d.created_by] || '') + '</td></tr>'; }).join('') + '</table>' : '<div class=empty>' + empty + '</div>'; };
+    var work = '<div class=row><div class="card grow"><h3>✅ Chờ tôi duyệt <span class=r>' + wait.length + '</span></h3>' + list(wait, 'Không có phiếu nào chờ anh/chị duyệt.') + '</div><div class="card grow"><h3>💳 Chờ tôi thực hiện chi <span class=r>' + toPay.length + '</span></h3>' + list(toPay, 'Không có lệnh chi nào chờ chi.') + '</div></div>';
+    if (ST.cache.roles.some(function (x) { return ['owner', 'ktt', 'ketoan'].indexOf(x.role) >= 0; })) return dash(work);
     shell('<div class=kpis>' + k('Chờ tôi duyệt', wait.length, 'phiếu người khác lập') + k('Nháp của tôi', mine.length, 'chưa gửi') + k('Chờ tôi chi', toPay.length, 'lệnh chi đã duyệt') + k('Đơn vị của tôi', ST.cache.myUnits.join(', '), '') + '</div>' +
       '<div class=row><div class="card grow"><h3>✅ Chờ tôi duyệt</h3>' + list(wait, 'Không có phiếu nào chờ anh/chị duyệt.') + '</div><div class="card grow"><h3>💳 Chờ tôi thực hiện chi</h3>' + list(toPay, 'Không có lệnh chi nào chờ chi.') + '</div><div class="card grow"><h3>📝 Nháp của tôi</h3>' + list(mine, 'Chưa có nháp. Bấm “＋ Lập phiếu”.') + '</div></div>', '<b>Bảng điều hành</b>');
     [].forEach.call(document.querySelectorAll('tr[data-id]'), function (e) { e.onclick = function () { ST.sel = +e.dataset.id; go('docs'); }; });
@@ -328,6 +330,46 @@ function sales() {
     $('#sq').onkeydown = function (e) { if (e.key === 'Enter') $('#sgo').click(); };
     [].forEach.call(document.querySelectorAll('[data-sf]'), function (e) { e.onclick = function () { F.f = e.dataset.sf; draw(r, dc); }; });
   }
+}
+
+/* ---------- Bảng điều hành Giám đốc (số thật; ô chưa có dữ liệu ghi "đang xây", không dùng số giả) ---------- */
+function dash(work) {
+  api.rpc('dashboard', {}).then(function (D) {
+    var tr = function (v) { v = Number(v || 0); return v >= 1e9 ? (v / 1e9).toFixed(2).replace('.', ',') + ' tỷ' : v >= 1e6 ? (v / 1e6).toFixed(1).replace('.', ',') + ' tr' : money(v); };
+    var pct = D.dt_hom_qua > 0 ? Math.round((D.dt_hom_nay - D.dt_hom_qua) / D.dt_hom_qua * 100) : null;
+    var cg = D.cho_giao || {}, tt = D.thu_tien || {}, db = D.dong_bo || {};
+    var kpi = function (a, b, c, cls) { return '<div class=kpi><small>' + a + '</small><b>' + b + '</b><em' + (cls ? ' class=' + cls : '') + '>' + c + '</em></div>'; };
+    var soon = function (a, why) { return '<div class=kpi style="opacity:.6"><small>' + a + '</small><b>—</b><em class=d>Đang xây: ' + why + '</em></div>'; };
+    var days = D.ngay || [], mx = Math.max.apply(null, days.map(function (x) { return Number(x.t); }).concat([1]));
+    var bars = '<div style="display:flex;align-items:flex-end;gap:6px;height:170px;padding-top:10px">' + days.map(function (x) {
+      var h = Math.round(Number(x.t) / mx * 140), dd = String(x.d).slice(8, 10) + '/' + String(x.d).slice(5, 7);
+      return '<div style="flex:1;text-align:center;min-width:0" title="' + dd + ': ' + money(x.t) + ' · ' + x.n + ' đơn"><div style="font-size:10px;color:#5d6b7a;white-space:nowrap">' + (x.t > 0 ? tr(x.t).replace(' tr', '') : '') + '</div><div style="height:' + Math.max(h, x.t > 0 ? 3 : 1) + 'px;background:' + (x.d === D.day ? '#1f8a52' : '#1b6aa5') + ';border-radius:4px 4px 0 0"></div><div style="font-size:10.5px;color:#5d6b7a;margin-top:3px">' + dd + '</div></div>';
+    }).join('') + '</div>';
+    var tbl = function (rows, head, f) { return rows && rows.length ? '<table><tr>' + head.map(function (h) { return '<th' + (h.charAt(0) === '>' ? ' class=n>' + h.slice(1) : '>' + h) + '</th>'; }).join('') + '</tr>' + rows.map(f).join('') + '</table>' : '<div class=empty>Chưa có dữ liệu.</div>'; };
+    shell('<div class=kpis>' +
+      kpi('Doanh thu đã giao hôm nay', money(D.dt_hom_nay), D.don_hom_nay + ' đơn' + (pct == null ? '' : ' · ' + (pct >= 0 ? '▲ ' : '▼ ') + Math.abs(pct) + '% so hôm qua'), pct != null && pct < 0 ? 'd' : '') +
+      kpi('Doanh thu tháng (đến hôm nay)', tr(D.dt_thang), D.don_thang + ' đơn đã giao') +
+      kpi('Đơn chờ giao / đang giao', (cg.n || 0) + ' / ' + (cg.dang || 0), (cg.qua_han ? cg.qua_han + ' đơn quá hạn giao · ' : '') + tr(cg.t), cg.qua_han ? 'd' : '') +
+      kpi('Đã thu trên đơn (tháng)', tr(tt.da_thu), 'Chưa gồm tiền siêu thị chuyển khoản', 'd') +
+      kpi('Tồn kho vật tư', tr((D.ton_vt || []).reduce(function (a, x) { return a + Number(x.t); }, 0)), (D.ton_vt || []).map(function (x) { return x.k + ' ' + tr(x.t); }).join(' · ')) +
+      kpi('Đồng bộ app cũ → VIBA ONE', (db.ok || 0).toLocaleString('vi-VN') + ' phiếu', db.loi ? db.loi + ' lỗi – xem Đối chiếu' : 'Không lỗi' + (db.luc ? ' · ' + hm(db.luc) : ''), db.loi ? 'd' : '') +
+      '</div>' +
+      (work || '') + '<div class=row><div class="card grow"><h3>📈 Doanh thu theo ngày giao (14 ngày) <span class=r data-go2=sales style="cursor:pointer">Đơn bán chi tiết ›</span></h3>' + bars + '</div>' +
+      '<div class="card" style="width:340px"><h3>⚠️ Cần chú ý</h3><div class=flow>' +
+        (cg.qua_han ? '<div class=cur>' + cg.qua_han + ' đơn quá ngày giao chưa xong</div>' : '') +
+        (cg.mai ? '<div>' + cg.mai + ' đơn giao ngày mai</div>' : '') +
+        (D.cho_duyet ? '<div class=cur>' + D.cho_duyet + ' chứng từ VIBA ONE chờ duyệt</div>' : '') +
+        (db.loi ? '<div class=cur>' + db.loi + ' phiếu chưa chép được sang VIBA ONE</div>' : '<div class=done>Đồng bộ app cũ: không lỗi</div>') +
+        '<div>Công nợ chưa đúng: thiếu phiếu thu tiền siêu thị (đang xây)</div></div></div></div>' +
+      '<div class=row><div class="card grow"><h3>🏪 Khách mua nhiều nhất tháng</h3>' + tbl(D.top_khach, ['Khách', '>Đơn', '>Doanh thu'], function (x) { return '<tr><td>' + esc(String(x.k).slice(0, 48)) + '</td><td class=n>' + x.n + '</td><td class=n>' + money(x.t) + '</td></tr>'; }) + '</div>' +
+      '<div class="card grow"><h3>🍍 Sản phẩm bán chạy tháng</h3>' + tbl(D.top_hang, ['Sản phẩm', '>Số lượng', '>Doanh thu'], function (x) { return '<tr><td><b>' + esc(x.c) + '</b> ' + esc(x.k || '') + '</td><td class=n>' + qty(x.q) + ' ' + esc(x.u || '') + '</td><td class=n>' + money(x.t) + '</td></tr>'; }) + '</div></div>' +
+      '<div class=row><div class="card grow"><h3>👤 Doanh thu theo sale tháng</h3>' + tbl(D.theo_sale, ['Sale', '>Đơn', '>Doanh thu'], function (x) { return '<tr><td>' + esc(x.k) + '</td><td class=n>' + x.n + '</td><td class=n>' + money(x.t) + '</td></tr>'; }) + '</div>' +
+      '<div class="card grow"><h3>🧱 Đang xây (chưa có số thật)</h3><div class=kpis style="grid-template-columns:1fr 1fr">' +
+        soon('Nợ phải thu đúng', 'phiếu thu + khớp sao kê') + soon('Tồn kho thành phẩm', 'phân hệ Sản xuất') + soon('Giá vốn · biên lợi nhuận', 'sổ cái 632/511') + soon('Chấm công có mặt', 'nối dữ liệu chấm công') + '</div></div></div>',
+      'Tổng quan › <b>Bảng điều hành</b>');
+    [].forEach.call(document.querySelectorAll('[data-go2]'), function (e) { e.onclick = function () { go(e.dataset.go2); }; });
+    [].forEach.call(document.querySelectorAll('tr[data-id]'), function (e) { e.onclick = function () { ST.sel = +e.dataset.id; go('docs'); }; });
+  }).catch(function (x) { shell('<div class=kpis></div>' + (work || '') + '<div class=card><div class=empty>' + esc(x.message) + '</div></div>', 'Tổng quan › <b>Bảng điều hành</b>'); [].forEach.call(document.querySelectorAll('tr[data-id]'), function (e) { e.onclick = function () { ST.sel = +e.dataset.id; go('docs'); }; }); });
 }
 
 window.addEventListener('error', function (e) { toast('Lỗi trang: ' + e.message); });
