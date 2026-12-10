@@ -50,11 +50,12 @@ function stdH(sh){return (sh&&+sh.std)||8}/* 09/12: chấm linh hoạt – đủ
 function shLen(sh){return stdH(sh)*60}
 function hrs(r,sh){var o={h:0,ot:0,late:0,early:0,tot:0,miss:!r||!r['in']||!r.out};if(!r)return o;
   if(o.miss)return o;var S=r.ss&&r.ss.length?r.ss:[{'in':r['in'],out:r.out}],tm=0,b0=sh&&sh.b?mins(sh.b):null,b1=sh&&sh.c?mins(sh.c):null,sa=sh&&sh.a?mins(sh.a):null,sd=sh&&sh.d?mins(sh.d):null,G=sh&&sh.g!=null&&sh.g!==''?+sh.g:10;
+  var bk=function(i,x){return (b0!=null&&b1!=null&&b1>b0&&i<=b0&&x>=b1)?b1-b0:0},tmS=0;/* lượt không chấm ra nghỉ trưa (đi qua trọn giờ nghỉ) thì trừ giờ nghỉ; đã chấm ra/vào trưa thì giữ đúng giờ thực tế */
   S.forEach(function(q){if(!q['in']||!q.out)return;var i=minOfDay(q['in'].t),x=minOfDay(q.out.t);if(x<=i)return;
-   if(G){[sa,b1].forEach(function(s){if(s!=null&&i>=s-G&&i<s)i=s});[b0,sd].forEach(function(e){if(e!=null&&x>e&&x<=e+G)x=e})}/* 10/12: châm chước G phút chấm công – vào sớm trước giờ vào ca / ra muộn sau giờ ra ca trong G phút thì tính đúng giờ ca */
-   if(x<=i)return;var br=(b0!=null&&b1!=null&&b1>b0&&i<=b0&&x>=b1)?b1-b0:0;/* lượt không chấm ra nghỉ trưa (đi qua trọn giờ nghỉ) thì trừ giờ nghỉ; đã chấm ra/vào trưa thì giữ đúng giờ thực tế */
-   tm+=x-i-br});
-  var std=stdH(sh)*60;o.tot=tm/60;o.h=Math.min(tm,std)/60;o.otm=Math.floor(Math.max(0,tm-std)/30)*30;/* tăng ca tính theo block 30 phút, dưới 30 phút không tính */o.ot=o.otm/60;return o}
+   tm+=x-i-bk(i,x);
+   if(G){[sa,b1].forEach(function(s){if(s!=null&&i>=s-G&&i<s)i=s});[b0,sd].forEach(function(e){if(e!=null&&x>e&&x<=e+G)x=e})}/* 10/12: châm chước G phút – vào sớm trước giờ vào ca / ra muộn sau giờ ra ca trong G phút không tính vào tăng ca (công vẫn theo giờ thực tế) */
+   if(x>i)tmS+=x-i-bk(i,x)});
+  var std=stdH(sh)*60;o.tot=tm/60;o.h=Math.min(tm,std)/60;o.otm=Math.floor(Math.max(0,tmS-std)/30)*30;/* tăng ca = giờ sau châm chước vượt 8 giờ, block 30 phút */o.ot=o.otm/60;return o}
 var PTN={NM:'Nhà máy',XC:'Xưởng chuối'};
 function ssTxt(r){if(!r||!r.ss||!r.ss.length||(r.ss.length<2&&r.ss[0].pt===r.wh))return '';return '<div class="mut" style="font-size:12px">'+r.ss.map(function(q){return esc(PTN[q.pt]||q.pt)+' '+hm(q['in']&&q['in'].t)+'–'+(q.out?hm(q.out.t):'…')}).join(' · ')+'</div>'}
 /* ---------- chế độ ---------- */
