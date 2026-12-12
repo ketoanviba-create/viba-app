@@ -63,6 +63,7 @@ setInterval(function(){$('#clock').textContent=new Date().toLocaleString('vi-VN'
 /* ---------- giờ công ---------- */
 function mins(s){return +s.slice(0,2)*60+ +s.slice(3,5)}
 function minOfDay(t){var d=new Date(t+7*36e5);return d.getUTCHours()*60+d.getUTCMinutes()}
+function shW(c,w){return (c&&c.grp&&w&&w.grp&&c.grp[w.grp])||(c&&c.sh?c.sh[w&&w.wh]:null)}/* 12/12: Hà Nội – ca theo nhóm (vp 8–17, kho 6–15, ship 6h không tính tăng ca) */
 function stdH(sh){return (sh&&+sh.std)||8}/* 09/12: chấm linh hoạt – đủ 8 giờ là công, trên 8 giờ là tăng ca */
 function shLen(sh){return stdH(sh)*60}
 function hrs(r,sh){var o={h:0,ot:0,late:0,early:0,tot:0,miss:!r||!r['in']||!r.out};if(!r)return o;
@@ -72,7 +73,7 @@ function hrs(r,sh){var o={h:0,ot:0,late:0,early:0,tot:0,miss:!r||!r['in']||!r.ou
    tm+=x-i-bk(i,x);
    if(G){SA.concat([b1]).forEach(function(s){if(s!=null&&i>=s-G&&i<s)i=s});[b0,sd].forEach(function(e){if(e!=null&&x>e&&x<=e+G)x=e})}/* 12/12: ca sáng vào theo các khung (vd 04:00, 05:00, 06:00) – ra 10:00; ca chiều 13:00–17:00. Vào sớm / ra muộn trong G phút thì coi như đúng giờ ca (không tính tăng ca); quá G phút thì tính đủ theo giờ thực tế. Công vẫn theo giờ thực tế */
    if(x>i)tmS+=x-i-bk(i,x)});
-  var std=stdH(sh)*60;o.tot=tm/60;o.h=Math.min(tm,std)/60;o.otm=Math.max(0,Math.round(tmS-std));/* 12/12: tăng ca = giờ sau châm chước vượt 8 giờ, tính theo từng phút (bỏ block 30 phút) */o.ot=o.otm/60;return o}
+  var std=stdH(sh)*60;o.tot=tm/60;o.h=Math.min(tm,std)/60;o.otm=sh&&sh.ot===0?0:Math.max(0,Math.round(tmS-std));/* 12/12: tăng ca = giờ sau châm chước vượt 8 giờ, tính theo từng phút (bỏ block 30 phút) */o.ot=o.otm/60;return o}
 var PTN={NM:'Nhà máy',XC:'Xưởng chuối'};
 function ssTxt(r){if(!r||!r.ss||!r.ss.length||(r.ss.length<2&&r.ss[0].pt===r.wh))return '';return '<div class="mut" style="font-size:12px">'+r.ss.map(function(q){return esc(PTN[q.pt]||q.pt)+' '+hm(q['in']&&q['in'].t)+'–'+(q.out?hm(q.out.t):'…')}).join(' · ')+'</div>'}
 /* ---------- chế độ ---------- */
@@ -194,7 +195,7 @@ function missCard(){var d=A.data,M=d.miss||[];if(!M.length)return '';var dm=func
     return '<tr><td><b>'+esc(x.name)+'</b></td><td>'+dm(x.date)+'</td><td>'+esc(x.ptName)+'</td><td>'+hm(x.inT)+'</td><td>'+cl+'</td><td style="white-space:nowrap">'+act+'</td></tr>'}).join('')+'</table></div><div class="mut">Công ngày đó chỉ được tính sau khi duyệt. Mọi lần duyệt / sửa đều lưu lịch sử.</div></div>'}
 function aToday(whSel){var d=A.data,logs={};d.logs.forEach(function(l){logs[l.wid]=l});
   var ws=d.workers.filter(function(w){return w.st==='ok'&&inWh(w)}).sort(function(a,b){return a.wh===b.wh?(a.name<b.name?-1:1):(a.wh<b.wh?-1:1)});
-  var k={pre:0,no:0,late:0,man:0},rows=ws.map(function(w){var l=logs[w.id],sh=d.cfg.sh[w.wh],o=hrs(l,sh),st;
+  var k={pre:0,no:0,late:0,man:0},rows=ws.map(function(w){var l=logs[w.id],sh=shW(d.cfg,w),o=hrs(l,sh),st;
     if(!l||!l['in']){k.no++;st='<span class="chip c-bd">Chưa chấm vào</span>'}else{k.pre++;st=o.ot>0?'<span class="chip c-wn">Tăng ca '+hmd(o.ot)+'</span>':'<span class="chip c-ok">'+(l.out?'Đã ra':'Đang làm')+'</span>';if(o.ot>0)k.late++}
     var ev=function(e){if(!e)return '—';var s=hm(e.t);if(e.man){k.man++;return s+' <span class="chip c-in" title="'+esc(e.note)+'">bổ sung</span>'}return s+' <span class="mut">'+e.dist+' m</span>'+(e.ph?' <button class="btn" data-ph="'+e.ph+'" style="padding:2px 7px">📷</button>':'')};
     return '<tr><td><b>'+esc(w.name)+'</b><div class="mut">'+esc(whName(w.wh))+'</div></td><td>'+ev(l&&l['in'])+'</td><td>'+ev(l&&l.out)+ssTxt(l)+'</td><td class=n>'+(o.miss?'–':f1(o.h))+'</td><td class=n>'+(o.miss?'–':hmd(o.ot))+'</td><td>'+st+'</td><td>'+(d.ro?'':'<button class="btn" data-man="'+w.id+'">Chấm bổ sung</button>')+'</td></tr>'});
@@ -205,7 +206,7 @@ function aMonth(whSel){var d=A.data,y=+A.ym.slice(0,4),m=+A.ym.slice(5,7),n=new 
   d.logs.forEach(function(l){(by[l.wid]=by[l.wid]||{})[+l.date.slice(8,10)]=l});
   var ws=d.workers.filter(function(w){return (w.st==='ok'||by[w.id])&&inWh(w)}).sort(function(a,b){return a.wh===b.wh?(a.name<b.name?-1:1):(a.wh<b.wh?-1:1)});
   A.sheet=[];var hd='<tr><th>Công nhân</th>';for(var i=1;i<=n;i++)hd+='<th>'+i+'</th>';hd+='<th>Giờ</th><th>Công</th><th>TC</th><th>Ngày TC</th><th>Thiếu ra</th></tr>';
-  var body=ws.map(function(w){var sh=d.cfg.sh[w.wh],T={h:0,ot:0,late:0,miss:0},cells='',line=[w.name,whName(w.wh)];
+  var body=ws.map(function(w){var sh=shW(d.cfg,w),T={h:0,ot:0,late:0,miss:0},cells='',line=[w.name,whName(w.wh)];
     for(var i=1;i<=n;i++){var l=by[w.id]&&by[w.id][i],o=hrs(l,sh),run=l&&o.miss&&l['in']&&!l.out&&l.date===d.today;if(l){T.h+=o.h;T.ot+=o.ot;if(o.ot>0)T.late++;if(o.miss&&!run)T.miss++}
       cells+='<td'+(l&&o.miss&&!run?' style="background:#fbe3e1"':l&&o.ot>0?' style="background:#e3f4ea"':'')+'>'+(l?(run?'<span class="mut">…</span>':o.miss?'?':f1(o.h)+(o.ot?'<br><small>+'+hmd(o.ot)+'</small>':'')):'')+'</td>';line.push(l?(run?'đang làm':o.miss?'thiếu':Math.round(o.h*100)/100):'')}
     var cong=T.h/stdH(sh);line.push(Math.round(T.h*100)/100,Math.round(cong*100)/100,Math.round(T.ot*60),T.late,T.miss);A.sheet.push(line);
@@ -250,7 +251,7 @@ function aBind(){var d=A.data;
   var xl=$('#xl');if(xl)xl.onclick=function(){if(!window.XLSX){toast('Chưa tải xong thư viện Excel, thử lại');return}var y=+A.ym.slice(0,4),m=+A.ym.slice(5,7),n=new Date(Date.UTC(y,m,0)).getUTCDate(),hd=['Công nhân','Điểm'];for(var i=1;i<=n;i++)hd.push(i);hd.push('Tổng giờ','Công','Tăng ca (phút)','Số ngày tăng ca','Ngày thiếu giờ ra');
     var ws=XLSX.utils.aoa_to_sheet([['BẢNG CÔNG THÁNG '+m+'/'+y+' – VIBA (từ app chấm công)'],hd].concat(A.sheet));var wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Bang cong');
     var dt=[['Ngày','Công nhân','Điểm','Vào','Ra','Giờ','Tăng ca (phút)','Tổng giờ có mặt','Ghi chú']];var nm={};d.workers.forEach(function(w){nm[w.id]=w});
-    d.logs.slice().sort(function(a,b){return a.date<b.date?-1:a.date>b.date?1:(a.name<b.name?-1:1)}).forEach(function(l){var w=nm[l.wid]||{},o=hrs(l,d.cfg.sh[w.wh||l.wh]);dt.push([l.date,l.name,whName(w.wh||l.wh),hm(l['in']&&l['in'].t),hm(l.out&&l.out.t),o.miss?'':Math.round(o.h*100)/100,o.miss?'':Math.round(o.ot*60),o.miss?'':Math.round(o.tot*100)/100,[l['in']&&l['in'].man?'Vào bổ sung: '+l['in'].note:'',l.out&&l.out.man?'Ra bổ sung: '+l.out.note:''].filter(Boolean).join('; ')])});
+    d.logs.slice().sort(function(a,b){return a.date<b.date?-1:a.date>b.date?1:(a.name<b.name?-1:1)}).forEach(function(l){var w=nm[l.wid]||{},o=hrs(l,w.id?shW(d.cfg,w):d.cfg.sh[l.wh]);dt.push([l.date,l.name,whName(w.wh||l.wh),hm(l['in']&&l['in'].t),hm(l.out&&l.out.t),o.miss?'':Math.round(o.h*100)/100,o.miss?'':Math.round(o.ot*60),o.miss?'':Math.round(o.tot*100)/100,[l['in']&&l['in'].man?'Vào bổ sung: '+l['in'].note:'',l.out&&l.out.man?'Ra bổ sung: '+l.out.note:''].filter(Boolean).join('; ')])});
     XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(dt),'Chi tiet');XLSX.writeFile(wb,'Bang_cong_'+A.ym+'.xlsx')};
   document.querySelectorAll('[data-ph]').forEach(function(b){b.onclick=function(){modal('<div class="mut">Đang tải ảnh…</div>');call({fn:'photo',ph:b.dataset.ph}).then(function(r){modal('<img src="'+r.data+'" style="max-width:80vw;max-height:75vh;border-radius:10px">')}).catch(function(e){modal('<div class="bad">'+esc(e.message)+'</div>')})}});
   document.querySelectorAll('[data-man]').forEach(function(b){b.onclick=function(){var w=d.workers.filter(function(x){return x.id===b.dataset.man})[0];
