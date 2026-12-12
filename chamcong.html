@@ -40,8 +40,25 @@ var f1=function(x){return (Math.round(x*10)/10).toLocaleString('vi-VN',{minimumF
 var hmd=function(h){var m=Math.round((h||0)*60);return m?Math.floor(m/60)+'g'+('0'+m%60).slice(-2):'0'};var dmy=function(d){return d?d.slice(8,10)+'/'+d.slice(5,7):''};
 function toast(m,ms){var t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(toast.h);toast.h=setTimeout(function(){t.hidden=true},ms||3500)}
 function modal(h){var m=$('#modal');if(!h){m.hidden=true;m.innerHTML='';return}m.innerHTML='<div>'+h+'<div style="text-align:right;margin-top:10px"><button class="btn" id="mx">Đóng</button></div></div>';m.hidden=false;$('#mx').onclick=function(){modal()};m.onclick=function(e){if(e.target===m)modal()}}
-function call(a){var tok=null;try{tok=localStorage['viba.token']||null}catch(e){}
+/* 12/12/2026: chấm công chạy thẳng trên Supabase (hàm public.cc_api) – nhanh hơn máy chủ Google; chỉ xem ảnh còn qua máy chủ Google */
+var SB=null;try{SB=JSON.parse(localStorage['viba.sbpub']||'null')}catch(e){}
+var _pubP=null;function sbPub(){if(SB&&SB.url&&SB.key)return Promise.resolve(SB);if(!_pubP)_pubP=fetch(window.VIBA_API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({api:1,op:'sbPub',a:{}})}).then(function(r){return r.json()}).then(function(j){_pubP=null;if(!j.ok||!j.r||!j.r.url||!j.r.key)throw new Error('Chưa kết nối được máy chủ chấm công');SB={url:j.r.url,key:j.r.key};try{localStorage['viba.sbpub']=JSON.stringify(SB)}catch(e){}return SB},function(e){_pubP=null;throw e});return _pubP}
+function gasCall(a){var tok=null;try{tok=localStorage['viba.token']||null}catch(e){}
   return fetch(window.VIBA_API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({api:1,tok:tok,op:'cc',a:a})}).then(function(r){return r.json()}).then(function(j){if(!j.ok)throw new Error(String(j.error||'Lỗi máy chủ').replace(/^invalid_argument:\s*/,''));return j.r})}
+var _jwtP=null;
+function sbJwt(need){var tok=null,c=null;try{tok=localStorage['viba.token']||null;c=JSON.parse(localStorage['viba.sbjwt']||'null')}catch(e){}
+  if(!tok)return Promise.resolve(null);
+  if(c&&c.tok&&c.exp>Date.now()+120000&&c.k===String(tok).slice(-12))return Promise.resolve(c.tok);
+  if(!need)return Promise.resolve(null);
+  if(!_jwtP)_jwtP=fetch(window.VIBA_API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({api:1,tok:tok,op:'sbTok',a:{}})}).then(function(r){return r.json()}).then(function(j){_jwtP=null;if(!j.ok||!j.r||!j.r.tok)return null;try{localStorage['viba.sbjwt']=JSON.stringify({tok:j.r.tok,exp:j.r.exp,k:String(tok).slice(-12)})}catch(e){}return j.r.tok}).catch(function(){_jwtP=null;return null});
+  return _jwtP}
+var CC_WORKER={info:1,login:1,punch:1,my:1,claim:1};
+function call(a){if(a.fn==='photo')return gasCall(a);
+  var t0=Date.now();
+  return Promise.all([sbPub(),sbJwt(!CC_WORKER[a.fn]||a.fn==='login')]).then(function(v){var S=v[0],jwt=v[1];
+    return fetch(S.url+'/rest/v1/rpc/cc_api',{method:'POST',headers:{'Content-Type':'application/json',apikey:S.key,Authorization:'Bearer '+(jwt||S.key)},body:JSON.stringify({fn:a.fn,a:a})})
+     .then(function(r){return r.json().then(function(j){if(!r.ok){if(r.status===401&&jwt){try{localStorage.removeItem('viba.sbjwt')}catch(e){}}throw new Error(String((j&&(j.message||j.hint))||'Lỗi máy chủ').replace(/^invalid_argument:\s*/,''))}window.CC_MS=Date.now()-t0;return j})})})}
+sbPub().catch(function(){});try{if(localStorage['viba.token'])sbJwt(true)}catch(e){}
 setInterval(function(){$('#clock').textContent=new Date().toLocaleString('vi-VN',{weekday:'short',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false,timeZone:'Asia/Ho_Chi_Minh'})},1000);
 /* ---------- giờ công ---------- */
 function mins(s){return +s.slice(0,2)*60+ +s.slice(3,5)}
