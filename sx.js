@@ -1,3 +1,4 @@
+(function(){try{const s=document.createElement('style');s.textContent='.nvlrow{border:2px solid #1c7c3a;border-radius:12px;padding:8px 10px;margin:10px 0;background:#f6fbf7}.nvlh{display:flex;justify-content:space-between;align-items:center;gap:6px;font-weight:700;color:#1c7c3a}.nvlh .tiny{font-weight:400;color:#334;flex:1;text-align:right}.chips{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 6px}.chp{border:1px solid #c5d0de;border-radius:16px;padding:5px 12px;background:#fff;font-size:14px;cursor:pointer}.chp.on{background:#1c7c3a;color:#fff;border-color:#1c7c3a}.chp.bad.on{background:#c62828;border-color:#c62828}';document.head.appendChild(s)}catch(e){}})(); /* v183 */
 /* v166 01/12/2026: vật tư thực tế + trừ kho ERP */ /* VIBA – Phân hệ Sản xuất (v115; v120–130 thêm Xưởng chuối – ủ rấm, kế hoạch, loại A/B, nhập theo thùng). Trang riêng sanxuat.html, dùng chung gas-shim (đăng nhập, đồng bộ).
    Dữ liệu: mcfg/main (mặt hàng, NCC, định mức, đơn giá) · mlog/<id> (phiếu 5 công đoạn).
    Tổ trưởng chỉ nhập số lượng + nhân công/giờ làm; tiền do app tính theo định mức Quản lý cài. */
@@ -471,7 +472,7 @@ document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest
 function xwSeg(){if(!isAdmin())return `<div class="auto" style="margin-bottom:8px">${xw()==='ch'?'🍌 App Xưởng chuối':'🏭 App Nhà máy'}</div>`;return `<div class="opt" style="margin-bottom:12px">${[['nm','🏭 Nhà máy'],['ch','🍌 Xưởng chuối']].map(([k,l])=>`<button data-xw="${k}" class="${xw()===k?'on':''}">${l}</button>`).join('')}</div>`}
 function bindXw(){$$('[data-xw]').forEach(b=>b.onclick=()=>{setXw(b.dataset.xw);S.form=null;render();scrollTo(0,0)})}
 function logSum(l){if(isCh(l))return logSumCh(l);if(l.kind==='tdk'){const kg=(l.lines||[]).reduce((a,x)=>a+num(x.n)*(x.t==='tp'?num(x.g)/1000:num(x.w)),0);return `${esc(khoX(l.kho).n)} · ${(l.lines||[]).length} lô · ${fm(kg)} kg · mốc ${dmy(l.date)}`}const it=itemOf(l.item).name;
-  if(l.kind==='nvl')return `${esc(nvlOf(nvlId(l)).name)} · ${esc(l.ncc||'')} · ${fm(l.kg)} kg${l.price?' × '+fm(l.price)+' đ':''} · lô ${esc(l.lot||'')}`;
+  if(l.kind==='nvl')return `${esc(nvlOf(nvlId(l)).name)}${l.loai?' <b>'+esc(l.loai)+'</b>':''} · ${esc(l.ncc||'')} · ${fm(l.kg)} kg${l.price?' × '+fm(l.price)+' đ':''} · lô ${esc(l.lot||'')}${l.grp?' · chuyến '+l.grpI+'/'+l.grpN:''}${l.gc?' · '+esc(l.gc):''}${l.tt?` · <span class="chip ${l.tt==='Không đạt'?'r':l.tt==='Đạt'?'g':'o'}">${esc(l.tt)}</span>`:''}${l.ttN?' '+esc(l.ttN):''}`;
   if(l.kind==='sx')return `${esc(nvlOf(nvlId(l)).name)} → ${it} · ${fm(l.kgIn)} kg vào${(l.plan||[]).length?' · dự tính '+plTxt(l.plan):''}${Array.isArray(l.btp)?(l.btp.length?' → BTP lô '+esc(l.lot||'')+': '+l.btp.map(r=>fm(r.n)+'×'+fm(r.w)+' kg').join(', ')+' = '+fm(l.kgOut)+' kg':'')+(l.pack?' · đóng gói luôn':''):(l.bags?' → '+fm(l.bags)+' bịch × '+fm(l.bagW)+' kg':'')}`;
   if(l.kind==='dg'||l.kind==='dgl')return `${it} · ${(l.packs||[]).map(p=>fm(p.q)+' × '+packLabel(p.g)).join(', ')} = ${fm(l.kgTP)} kg TP${Array.isArray(l.from)&&l.from.length?' · từ BTP '+l.from.map(r=>'lô '+esc(r.lot)+' '+lotRowTxt(r)).join(', '):''}${l.now&&Array.isArray(l.from)&&l.from.length?' + sản xuất hôm nay':''}`;
   if(l.kind==='xuat')return `${l.src==='thue'?'❄️ '+esc(khoX(l.srcKho).n)+' ':l.src==='sx'?'⚙️ SX ':''}→ ${l.dest==='thue'?esc(khoX(l.kho).n):(DEST[l.dest]||l.dest)} · ${(l.lines||[]).map(x=>x.t==='tp'?itemOf(x.item).name+' '+packLabel(x.g)+' × '+fm(x.q):itemOf(x.item).name+(x.t==='bl'?' BTP lô '+esc(x.lot):x.t==='gs'?' ('+fm(x.n)+' từ kho thuê)':'')+' '+fm(x.kg)+' kg'+(x.bags?' ('+fm(x.bags)+' bịch)':'')).join(', ')}`;
@@ -484,10 +485,15 @@ function openForm(kind,pre){const n0=nvls()[0],it=items()[0];S.form={kind,date:t
   if(kind==='sx'){const t=tpsOfNvl(S.form.nvl)[0];S.form.item=t?t.id:'';const b=!!(t&&t.bich);Object.assign(S.form,{hasB:b,pack:!b,br:[{w:'',n:''}]})}
   if(kind==='dg')Object.assign(S.form,{now:true,fromB:true,fb:{},ft:{},fk:{},ds:'now'});
   if(kind==='xuat')Object.assign(S.form,{src:'nm',dest:'hn'});
+  if(kind==='nvl')Object.assign(S.form,{rows:[nvlRow(S.form.nvl)],tt:'',ttN:''}); /* v183: 1 NCC nhiều dòng nguyên liệu */
   if(pre)Object.assign(S.form,pre);
   if(kind==='dg'||kind==='dgl')S.form.packs=packsDefault(S.form.item);S.post=null;
   render();scrollTo(0,0)}
 function packsDefault(id){const it=itemOf(id);return (it.packs&&it.packs.length?it.packs.slice(0,1):[['','g']]).map(p=>({w:String(p[0]).replace('.',','),u:p[1],q:''}))}
+const NVL_TT=['Đạt','Có hỏng/dập','Ướt/đất nhiều','Không đạt'];
+function nvlRow(n){return {nvl:n||((nvls()[0]||{}).id)||'',kg:'',price:'',loai:'',gc:''}}
+function nvlRows(f){return (f.rows||[]).map(r=>({nvl:r.nvl,kg:num(r.kg),price:num(r.price),loai:String(r.loai||'').trim(),gc:String(r.gc||'').trim()}))}
+function nvlShip(R,ship){const T=R.reduce((s,r)=>s+r.kg,0);let left=Math.round(ship);return R.map((r,i)=>{const v=i===R.length-1?left:(T?Math.round(ship*r.kg/T):0);left-=v;return v})}
 function selNvl(f){return `<label class="f"><span class="lab">Nguyên liệu</span><select data-f="nvl" class="sxsel">${nvls().map(n=>`<option value="${n.id}" ${f.nvl===n.id?'selected':''}>${esc(n.name)}</option>`).join('')}</select></label>`}
 function selItem(f,lab,list){return `<label class="f"><span class="lab">${lab||'Mặt hàng'}</span><select data-f="item" class="sxsel">${(list||items()).map(i=>`<option value="${i.id}" ${f.item===i.id?'selected':''}>${esc(i.name)}</option>`).join('')}</select></label>`}
 const inp=(f,k,lab,ph,mode)=>`<label class="f"><span class="lab">${lab}</span><input data-f="${k}" value="${esc(f[k]??'')}" inputmode="${mode||'decimal'}" placeholder="${esc(ph||'')}" class="sxin" autocomplete="off"></label>`;
@@ -506,9 +512,19 @@ function brRows(f){const R=[];for(const r of f.br||[]){const w=num(r.w),n=num(r.
 function laborBox(f){return `<div class="sec">Nhân công thực tế – giờ chính thức</div><div class="grid2">${inp(f,'people','Số người','0','numeric')}${inp(f,'hours','Tổng số giờ làm','0')}</div><div class="sec">Tăng ca (nếu có)</div><div class="grid2">${inp(f,'pot','Số người tăng ca','0','numeric')}${inp(f,'ot','Tổng giờ tăng ca','0')}</div><div class="auto" id="lbTot"></div>`}
 function viewForm(v){const f=S.form,K=KIND[f.kind],C=calc(),it=itemOf(f.item);let body='';
   if(f.kind==='nvl'){
-    body=`${selNvl(f)}<label class="f"><span class="lab">Nhà cung cấp – gõ tìm</span><input id="nccQ" value="${esc(f.ncc&&f.ncc!=='__new'?f.ncc:f.nccQ)}" placeholder="Gõ tên nhà cung cấp…" class="sxin" autocomplete="off"></label><div id="nccL" class="nccl" hidden></div>
-     ${f.ncc==='__new'?inp(f,'nccNew','Tên nhà cung cấp mới','VD: Hợp tác xã Tân Lạc','text'):''}${inp(f,'kg','Số kg nhận (đã trừ hỏng)','0')}
-     <div class="grid2">${inp(f,'price','Giá nhập (đ/kg)','0')}${inp(f,'ship','Chi phí vận chuyển (đ)','0')}</div><div class="auto" id="calcBox"></div>`}
+    f.rows=f.rows&&f.rows.length?f.rows:[nvlRow(f.nvl)];
+    body=`<label class="f"><span class="lab">Nhà cung cấp – gõ tìm</span><input id="nccQ" value="${esc(f.ncc&&f.ncc!=='__new'?f.ncc:f.nccQ)}" placeholder="Gõ tên nhà cung cấp…" class="sxin" autocomplete="off"></label><div id="nccL" class="nccl" hidden></div>
+     ${f.ncc==='__new'?inp(f,'nccNew','Tên nhà cung cấp mới','VD: Hợp tác xã Tân Lạc','text'):''}
+     ${f.rows.map((r,i)=>`<div class="nvlrow"><div class="nvlh"><span>Dòng ${i+1}</span><span class="tiny" id="rl${i}"></span>${f.rows.length>1?`<button class="lnk" data-rrm="${i}">✕ Bỏ dòng</button>`:''}</div>
+      <label class="f"><span class="lab">Nguyên liệu</span><select data-rw="${i}" data-rwk="nvl" class="sxsel">${nvls().map(n=>`<option value="${n.id}" ${r.nvl===n.id?'selected':''}>${esc(n.name)}</option>`).join('')}</select></label>
+      <div class="grid2"><label class="f"><span class="lab">Số kg nhận (đã trừ hỏng)</span><input data-rw="${i}" data-rwk="kg" value="${esc(r.kg)}" inputmode="decimal" placeholder="0" class="sxin"></label><label class="f"><span class="lab">Giá nhập (đ/kg)</span><input data-rw="${i}" data-rwk="price" value="${esc(r.price)}" inputmode="decimal" placeholder="0" class="sxin"></label></div>
+      <span class="lab">Phân loại</span><div class="chips">${['A','B','C'].map(x=>`<button class="chp${r.loai==='Loại '+x?' on':''}" data-rl="${i}" data-v="Loại ${x}">Loại ${x}</button>`).join('')}<button class="chp${r.loai&&!/^Loại [ABC]$/.test(r.loai)||r.lk?' on':''}" data-rl="${i}" data-v="__k">Khác…</button></div>
+      ${r.lk||r.loai&&!/^Loại [ABC]$/.test(r.loai)?`<input data-rw="${i}" data-rwk="loai" value="${esc(r.loai)}" placeholder="Gõ loại (VD: Loại xô, củ nhỏ)" class="sxin" style="margin-top:6px">`:''}
+      <label class="f"><span class="lab">Ghi chú dòng</span><input data-rw="${i}" data-rwk="gc" value="${esc(r.gc)}" placeholder="Kích cỡ, độ tươi, % dập…" class="sxin"></label></div>`).join('')}
+     <button class="addb" id="rAdd">＋ Thêm dòng nguyên liệu</button>
+     ${inp(f,'ship','Chi phí vận chuyển cả chuyến (đ)','0')}
+     <span class="lab">Tình trạng nguyên liệu khi nhập (cả chuyến)</span><div class="chips">${NVL_TT.map(x=>`<button class="chp${f.tt===x?' on':''}${x==='Không đạt'?' bad':''}" data-tt="${x}">${x}</button>`).join('')}</div>
+     ${inp(f,'ttN','Ghi chú tình trạng','VD: đã trừ 12 kg hỏng, xe về muộn','text')}<div class="auto" id="calcBox"></div>`}
   else if(f.kind==='sx'){const lots=(C.lots.get(f.nvl)||[]).filter(x=>x.left>0.001),nn=nvlOf(f.nvl).name,TL=tpsOfNvl(f.nvl);
     body=`${selNvl(f)}<div class="auto">${lots.length?esc(nn)+' đang có: '+lots.map(x=>'<b>'+esc(x.lot)+'</b> '+fm(x.left)+' kg').join(' · '):'Chưa có tồn nguyên liệu '+esc(nn)+' – vẫn lưu được, app ghi "thiếu tồn".'}</div>${TL.length?selItem(f,'Làm ra sản phẩm',TL):'<div class="alert r">Nguyên liệu này chưa gắn sản phẩm – Quản lý thêm ở tab Định mức.</div>'}
      ${inp(f,'kgIn','Nguyên liệu đưa vào (kg)','0')}${sxOutBox(f)}${f.hasB?'<div id="vtBox"></div>':''}<div class="auto" id="calcBox"></div>${planBox(f)}<div id="sugBox">${sugHTML(f)}</div>`}
@@ -573,6 +589,11 @@ function bindForm(){const f=S.form;
   $$('[data-xk]').forEach(el=>el.oninput=()=>{f.q[el.dataset.xk]=el.value;xTot()});
   $$('[data-xg]').forEach(el=>el.oninput=()=>{f.q['k|'+el.dataset.xg]=el.value});
   $$('[data-xb]').forEach(el=>el.oninput=()=>{f.q['b|'+el.dataset.xb]=el.value;const C=calc(),b=C.btp.get(el.dataset.xb);if(b&&b.bags>0){const kg=r3(num(el.value)*b.kg/b.bags);const g=$(`[data-xg="${el.dataset.xb}"]`);if(g&&!f.q['k|'+el.dataset.xb+'#t']){g.value=kg?String(kg).replace('.',','):'';f.q['k|'+el.dataset.xb]=g.value}}});
+  $$('[data-rw]').forEach(el=>{const h=()=>{const r=f.rows[+el.dataset.rw];r[el.dataset.rwk]=el.value;if(el.dataset.rwk==='nvl'){f.nvl=f.rows[0].nvl;render()}else upd()};el.oninput=h;el.onchange=h});
+  $$('[data-rrm]').forEach(b=>b.onclick=()=>{f.rows.splice(+b.dataset.rrm,1);f.nvl=f.rows[0].nvl;render()});
+  $$('[data-rl]').forEach(b=>b.onclick=e=>{e.preventDefault();const r=f.rows[+b.dataset.rl],v=b.dataset.v;if(v==='__k'){r.lk=!r.lk;if(!r.lk&&!/^Loại [ABC]$/.test(r.loai))r.loai=''}else{r.lk=false;r.loai=r.loai===v?'':v}render()});
+  $$('[data-tt]').forEach(b=>b.onclick=e=>{e.preventDefault();f.tt=f.tt===b.dataset.tt?'':b.dataset.tt;render()});
+  const ra=$('#rAdd');if(ra)ra.onclick=e=>{e.preventDefault();const L=f.rows[f.rows.length-1];f.rows.push(nvlRow(L?L.nvl:''));render()};
   bindNcc();$('#fSave').onclick=save;upd();if(f.kind==='xuat')xTot()}
 function xSel(f){const tp=[],bl=[],gl=[],C=calc();for(const [k,v] of Object.entries(f.q||{})){const q=num(v);if(!q)continue;if(k.startsWith('G|')){const G=C.gs.get(k.slice(2));if(G)gl.push({G,n:q,kg:r3(q*gsU(G))});continue}if(k.startsWith('L|')){const [id,lot,w]=k.slice(2).split('|');bl.push({item:id,lot,w:+w,n:q,kg:r3(+w?+w*q:q),bags:+w?q:0})}else if(k.includes('|')&&!k.startsWith('k|')&&!k.startsWith('b|')){const [id,g]=k.split('|');tp.push({item:id,g:+g,q})}}return {tp,bl,gl}}
 function xTot(){const e=$('#xTot');if(!e)return;const f=S.form,{tp,bl,gl}=xSel(f);if(gl.length){const kg=r3(gl.reduce((a,x)=>a+x.kg,0));let A={vcIn:0,bocIn:0,luu:0,bocOut:0,vcOut:0,tot:0};for(const x of gl){const o=gsCost(x.G,x.n,f.date||today());for(const k in A)A[k]+=o[k]}
@@ -596,7 +617,9 @@ function upd(){if(!S.form)return;if(CORDER.includes(S.form.kind))return updCh();
   const vb=$('#vtSelBox');if(vb&&f.kind==='dg'){const it2=itemOf(f.item),R=[];for(const p of f.packs||[]){const g=gOf(p.w,p.u);if(g)R.push({g,q:num(p.q)})}vb.innerHTML=vtChoiceHTML(it2,R,f)}
   bindVsel();
   const cb=$('#calcBox');if(!cb)return;
-  if(f.kind==='nvl'){const n=nccPick(f),kg=num(f.kg),p=num(f.price),sh=num(f.ship);cb.innerHTML=(kg&&p?`Tiền hàng ${fm(kg)} × ${fm(p)} = ${fm(kg*p)}${sh?'<br>+ Vận chuyển '+fm(sh):''}<br>Giá lô: <b>${fm((kg*p+sh)/kg)} đ/kg</b> · `:'Gõ kg và giá nhập để tính giá lô · ')+`Số lô <b>${esc(lotCode(n.lot||n.code,f.date))}</b>`}
+  if(f.kind==='nvl'){const n=nccPick(f),R=nvlRows(f),sh=num(f.ship),SH=nvlShip(R,sh),T=R.reduce((s,r)=>s+r.kg,0),V=R.reduce((s,r)=>s+r.kg*r.price,0);
+    R.forEach((r,i)=>{const e=$('#rl'+i);if(e)e.innerHTML=r.kg?`${r.price?'Thành tiền '+fm(r.kg*r.price)+' đ':''}${sh?' · VC chia '+fm(SH[i])+' đ':''}${r.price?' → giá lô <b>'+fm((r.kg*r.price+SH[i])/r.kg,0)+' đ/kg</b>':''}`:''});
+    cb.innerHTML=T?`<b>Cả phiếu:</b> ${R.filter(r=>r.kg>0).length} dòng · ${fm(T)} kg · ${fm(V)} đ hàng${sh?' + '+fm(sh)+' đ vận chuyển = <b>'+fm(V+sh)+' đ</b> (vận chuyển chia theo kg)':''}${n.name?'<br>NCC: '+esc(n.name):''}`:'Gõ số kg và giá nhập từng dòng.';return}
   else if(f.kind==='sx'){const a=num(f.kgIn),av=nvlLeft(C,f.nvl),B=f.hasB?brRows(f):[],bk=r3(B.reduce((s,r)=>s+r.w*r.n,0)),bn=B.reduce((s,r)=>s+r.n,0);const bt=$('#brTot');if(bt)bt.innerHTML=bk?`= <b>${fm(bn)} bịch · ${fm(bk)} kg</b> → vào kho BTP, lô <b>${esc(btpLotCode(f.item,f.date||today()))}</b>`:'';
     cb.innerHTML=`Nguyên liệu còn tồn: <b>${fm(av)} kg</b>${a>av+0.001?' <span style="color:var(--bad)">(đưa vào nhiều hơn tồn)</span>':''}${bk?'<br>Vào kho BTP: <b>'+fm(bk)+' kg</b>'+(a?' ('+fm(bk/a*100,1)+'% so với nguyên liệu)':''):''}<br>Tỷ lệ ca = (kg vào kho BTP + kg đóng gói luôn ở ③) / kg nguyên liệu.`}
   else if(f.kind==='dg'){const kc=$('#kCost');if(kc){const FK=Object.entries(f.fk||{}).map(([g,v])=>({G:C.gs.get(g),n:num(v)})).filter(x=>x.G&&x.n>0);if(FK.length){let tot=0,kgk=0;for(const x of FK){const o=gsCost(x.G,x.n,f.date||today());tot+=o.tot;kgk+=o.kg}kc.innerHTML=`<div class="alert w"><b>Phí phần lấy từ kho đông thuê</b> (${fm(kgk)} kg, gồm vận chuyển, bốc vào/ra, lưu kho, chở về)<br><b>Cộng ${fm(tot)} đ → +${fm(kgk?tot/kgk:0,0)} đ/kg</b></div>`}else kc.innerHTML=''}
@@ -605,15 +628,19 @@ function upd(){if(!S.form)return;if(CORDER.includes(S.form.kind))return updCh();
     cb.innerHTML=kg?`Thành phẩm <b>${fm(kg)} kg</b>${use?' · từ '+fm(use)+' kg ('+fm(kg/use*100,1)+'%)':''}${it.dm&&it.dm.baoBi?'<br>Túi, tem: tự trừ theo số gói':''}`:'Gõ trọng lượng, chọn g/kg và số gói.'}}
 function nccPick(f){if(f.ncc==='__new'){const n=String(f.nccNew||'').trim();return {name:n,code:'',lot:autoCode(n),fresh:true}}const nm=f.ncc||String(f.nccQ||'').trim();const x=(cfg().ncc||[]).find(n=>n.name===nm);return x?{name:x.name,code:x.code||'',lot:x.lot||autoCode(x.name)}:{name:nm,code:'',lot:autoCode(nm),fresh:!!nm}}
 function autoCode(n){const w=noAcc(n).toUpperCase().replace(/[^A-Z ]/g,'').split(/\s+/).filter(Boolean);if(!w.length)return 'NCC';return (w.length>=3?w.slice(-3).map(x=>x[0]).join(''):w.length===2?w[0][0]+w[1].slice(0,2):w[0].slice(0,3)).padEnd(3,'X')}
-function lotCode(code,date){const base=(code||'NCC')+date.slice(8,10)+date.slice(5,7);const used=new Set(liveLogs().filter(l=>l.kind==='nvl'||l.kind==='cnx').map(l=>l.lot));if(!used.has(base))return base;for(let i=2;i<50;i++)if(!used.has(base+'-'+i))return base+'-'+i;return base+'-'+Date.now()%1000}
+function lotCode(code,date,ex){const base=(code||'NCC')+date.slice(8,10)+date.slice(5,7);const used=new Set(liveLogs().filter(l=>l.kind==='nvl'||l.kind==='cnx').map(l=>l.lot));if(ex)ex.forEach(x=>used.add(x));if(!used.has(base))return base;for(let i=2;i<50;i++)if(!used.has(base+'-'+i))return base+'-'+i;return base+'-'+Date.now()%1000}
 function newId(date){return 'P'+date.replace(/-/g,'').slice(2)+'-'+Date.now().toString(36).slice(-5)+Math.random().toString(36).slice(2,4)}
 async function save(){const f=S.form,C=calc(),it=itemOf(f.item),msg=t=>$('#fMsg').innerHTML='<div class="alert r">'+esc(t)+'</div>';
   const people=num(f.people),hours=num(f.hours),ot=num(f.ot),pot=num(f.pot);
   if(!f.date)return msg('Chọn ngày.');if(f.date>today())return msg('Ngày không được sau hôm nay.');
   const d={kind:f.kind,date:f.date,people,hours,pot,ot,hv:2,note:String(f.note||'').trim(),by:S.uid,at:Date.now()};
-  if(f.kind==='nvl'){if(!f.nvl)return msg('Chọn nguyên liệu.');d.nvl=f.nvl}
+  if(f.kind==='nvl'){if(!(f.rows||[]).length)return msg('Thêm ít nhất 1 dòng nguyên liệu.')}
   else if(f.kind!=='xuat'){if(!f.item)return msg('Chọn mặt hàng.');d.item=f.item;if(f.kind==='sx')d.nvl=f.nvl}
-  if(f.kind==='nvl'){const n=nccPick(f);if(!n.name)return msg('Chọn nhà cung cấp.');const kg=num(f.kg);if(kg<=0)return msg('Gõ số kg nhận.');const price=num(f.price),ship=num(f.ship);if(price<=0&&!await ask('Chưa gõ giá nhập. Vẫn lưu (kế toán điền sau)?'))return;Object.assign(d,{ncc:n.name,nccCode:n.code,kg,price,ship,lot:lotCode(n.lot,f.date)});
+  if(f.kind==='nvl'){const n=nccPick(f);if(!n.name)return msg('Chọn nhà cung cấp.');const R=nvlRows(f).filter(r=>r.kg>0||r.price>0||r.gc||r.loai);if(!R.length)return msg('Gõ số kg nhận.');
+    for(let i=0;i<R.length;i++){if(!R[i].nvl)return msg('Dòng '+(i+1)+': chọn nguyên liệu.');if(R[i].kg<=0)return msg('Dòng '+(i+1)+': gõ số kg nhận.')}
+    if(R.some(r=>r.price<=0)&&!await ask('Có dòng chưa gõ giá nhập. Vẫn lưu (kế toán điền sau)?'))return;
+    const ship=num(f.ship),SH=nvlShip(R,ship),grp=R.length>1?newId(f.date):'',lots=[],tt=f.tt||'',ttN=String(f.ttN||'').trim();
+    d._multi=R.map((r,i)=>{const lot=lotCode(n.lot,f.date,lots);lots.push(lot);const x=Object.assign({},d,{nvl:r.nvl,ncc:n.name,nccCode:n.code,kg:r.kg,price:r.price,ship:SH[i],lot});if(i>0)Object.assign(x,{people:0,hours:0,pot:0,ot:0});if(r.loai)x.loai=r.loai;if(r.gc)x.gc=r.gc;if(tt)x.tt=tt;if(ttN)x.ttN=ttN;if(grp){x.grp=grp;x.grpN=R.length;x.grpI=i+1;x.shipT=ship}return x});
     if(n.fresh){const c=JSON.parse(JSON.stringify(cfg()));c.ncc.push({name:n.name,code:'',lot:n.lot,fresh:true,by:S.uid});try{await cfgPut(c)}catch(e){}}}
   else if(f.kind==='sx'){const a=num(f.kgIn);if(a<=0)return msg('Gõ số kg nguyên liệu đưa vào.');if(!f.hasB&&!f.pack)return msg('Chọn kết quả ca: vào kho BTP nhà máy hoặc đóng gói luôn (hoặc cả 2).');
     const B=f.hasB?brRows(f):[];if(f.hasB){for(const r of f.br||[]){if((num(r.w)>0)!==(num(r.n)>0)&&(r.w!==''||r.n!==''))return msg('Dòng bịch phải có cả cỡ bịch và số bịch.')}if(!B.length)return msg('Gõ cỡ bịch và số bịch vào kho BTP (hoặc bỏ tích).')}
@@ -650,7 +677,8 @@ async function save(){const f=S.form,C=calc(),it=itemOf(f.item),msg=t=>$('#fMsg'
     if(f.dest==='hn'&&f.mau){const rest=[],its=new Set(lines.filter(x=>x.t==='tp').map(x=>x.item));for(const [k,q0] of C.tp.entries()){const [id,g]=k.split('|');if(!its.has(id))continue;const q=q0-num(f.q[k]);if(q>0)rest.push({t:'tp',item:id,g:+g,q})}if(rest.length)d.mauLines=rest}}
   if(ot&&!pot)return msg('Gõ số người tăng ca.');if(!people||!(hours||ot)){if(!await ask('Chưa ghi số người / tổng số giờ làm. Vẫn lưu?'))return}
   const btn=$('#fSave');btn.disabled=true;btn.textContent='Đang lưu…';
-  try{const id=newId(f.date);await S.db.doc('mlog/'+id).set(d);if(d.kind==='dg'&&d.vt&&d.vt.length)vtPost(id,d,'NM','Đóng gói '+itemOf(d.item).name+' '+dmy(d.date));if(d.kind==='sx'&&d.vt&&d.vt.length)vtPost(id,d,'NM','Đóng bịch '+itemOf(d.item).name+' '+dmy(d.date));
+  try{if(d._multi){for(const x of d._multi)await S.db.doc('mlog/'+newId(f.date)).set(x);toast('✓ Đã lưu nhập nguyên liệu ('+d._multi.length+' dòng)');S.form=null;S.tab='home';render();scrollTo(0,0);return}
+    const id=newId(f.date);await S.db.doc('mlog/'+id).set(d);if(d.kind==='dg'&&d.vt&&d.vt.length)vtPost(id,d,'NM','Đóng gói '+itemOf(d.item).name+' '+dmy(d.date));if(d.kind==='sx'&&d.vt&&d.vt.length)vtPost(id,d,'NM','Đóng bịch '+itemOf(d.item).name+' '+dmy(d.date));
     if(d.mauLines){const m={kind:'xuat',date:f.date,dest:'mau',lines:d.mauLines,people:0,hours:0,hv:2,note:'Phần còn lại sau xuất Hà Nội',by:S.uid,at:Date.now()+1};delete d.mauLines;await S.db.doc('mlog/'+newId(f.date)).set(m)}
     toast('✓ Đã lưu '+KIND[f.kind].n.toLowerCase());S.form=null;S.tab='home';if(f.kind==='dgl')S.post={item:tpId(d.item),packs:d.packs};render();scrollTo(0,0)}
   catch(e){if(e&&e.code==='queued'){toast('⏳ Mạng yếu: đã giữ phiếu trên máy, app tự gửi lại');S.form=null;S.tab='home';render();return}btn.disabled=false;btn.textContent='Lưu';msg('Chưa lưu được: '+(e.message||'lỗi mạng')+'. Thử lại.')}}
