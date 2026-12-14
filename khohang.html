@@ -1,0 +1,13 @@
+<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="VIBA FOOD"><meta name="theme-color" content="#1b6aa5">
+<title>Kho hàng – VIBA ERP</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="app.css?v=122"><link rel="icon" href="favicon.png"><link rel="apple-touch-icon" href="icon.png"><link rel="manifest" href="manifest-index.json"><meta name="theme-color" content="#1b6aa5">
+</head><body><div class="wrap" style="padding-bottom:40px"><div id="hub"><div style="text-align:center;padding:60px 10px" class="muted">Đang tải…</div></div></div>
+<script>window.APP_MODE="kh";</script><script src="config.js?v=122"></script><script src="gas-shim.js?v=156"></script><script src="nav.js?v=5"></script>
+<script>/* 14/12/2026 v157: Kho hàng – VIBA ERP – bước 1 gộp giao diện ERP */
+(async()=>{let c=window.claude;for(let i=0;i<200&&!(c&&c.use);i++){await new Promise(r=>setTimeout(r,100));c=window.claude}
+const el=document.getElementById('hub');if(!c||!c.use){el.innerHTML='<div class="alert r">Không kết nối được máy chủ. Kiểm tra mạng rồi tải lại trang.</div>';return}
+const db=await c.use('db');let me=null;for(let i=0;i<600&&!(me=window.vibaErp&&vibaErp.me());i++)await new Promise(r=>setTimeout(r,100));if(!me){location.replace('index.html');return}
+let role='admin';if(!me.owner){try{const st=(await db.doc('staff/'+me.uid).get()).data()||{};role=st.active===false?'':st.role}catch(e){role=''}}
+if(!role){el.innerHTML='<div class="alert r">Tài khoản chưa được phân quyền.</div>';return}try{localStorage.setItem('viba.role',role)}catch(e){}
+window.vibaKho(el,role)})();</script></body></html>

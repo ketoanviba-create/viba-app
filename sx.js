@@ -1734,6 +1734,7 @@ function upgradeCfg(old){const c=JSON.parse(JSON.stringify(DEFAULT_CFG));if(!old
   if(old.gioCong)c.gioCong=old.gioCong;
   for(const x of old.xe||[])if(!c.xe.includes(x))c.xe.push(x);
   return c}
+/* v185 (14/12/2026): Kho hàng / Báo cáo mở thẳng tab: sanxuat.html#t=stock&k=nm|t:kdt|vt, #t=gt, #t=list */{const h=location.hash,t=(h.match(/t=(\w+)/)||[])[1],k=(h.match(/k=([\w:]+)/)||[])[1];if(t&&['home','stock','list','nc','dm','gt'].includes(t))S.tab=t;if(k)S.ui.stk=k}
 window.__sx={xw,S,calc,costs,num,gOf,packLabel,DEFAULT_CFG,calcCh,costsCh,CH0,schedule,planKg,grOf,locPlan,carryOf,sugFor};
 init();
 })();

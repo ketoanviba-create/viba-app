@@ -38,6 +38,7 @@ const wScore=(t,nq)=>{const ws=vmQ(nq).split(/\s+/).filter(Boolean);let n=0,long
 const idFor=code=>/^[A-Za-z0-9_\-.~:@+]{1,180}$/.test(code)&&code!=='.'&&code!=='..'?code:'x'+[...new TextEncoder().encode(code)].map(b=>b.toString(16).padStart(2,'0')).join('').slice(0,190);
 const uidShort=()=>Date.now().toString(36).toUpperCase()+Math.random().toString(36).slice(2,5).toUpperCase();
 const ICON={
+  users:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2 20c1-4 4-6 7-6s6 2 7 6"/><path d="M16 4.5a3.5 3.5 0 010 7M18 14c2 1 3.5 3 4 6"/></svg>',
   plus:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
   cart:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h2l2.2 10.2a2 2 0 0 0 2 1.6h7.6a2 2 0 0 0 2-1.5L20.5 8H6"/><circle cx="10" cy="20" r="1.4"/><circle cx="17" cy="20" r="1.4"/></svg>',
   list:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1.2"/><circle cx="4.5" cy="12" r="1.2"/><circle cx="4.5" cy="18" r="1.2"/></svg>',
@@ -2494,16 +2495,20 @@ const TABS={
   ship:[['todo','Cần giao','truck'],['new','Phát sinh','cart'],['done','Đã giao','check'],['report','Báo cáo','chart']],
   kho:[['vnew','Lập phiếu','doc'],['vlist','Phiếu','list'],['vdon','Vận đơn','truck'],['stock','Tồn kho','box']],
   view:[['orders','Đơn hàng','list'],['vdon','Vận đơn','truck'],['stock','Tồn kho','box']], ketoan:[['dash','Công việc','check'],['vdon','Vận đơn','truck'],['stock','Kho','box']], ketoantt:[['dash','Công việc','check'],['sales','Báo cáo','chart'],['stock','Kho','box']],
-  admin:[['dash','Tổng quan','home'],['sales','Báo cáo','chart'],['vdon','Vận đơn','truck'],['stock','Kho','box'],['catalog','Danh mục','book'],['settings','Cài đặt','gear']]};
+  admin:[['dash','Tổng quan','home'],['orders','Đơn hàng','list'],['cust','Khách hàng','users'],['sales','Báo cáo','chart']]};
+/* v157 (14/12/2026, duyệt mẫu F1–F4 20:41): Quản lý chia theo phân hệ ERP – thanh dưới chỉ có mục của phân hệ đang mở.
+   ban = Bán hàng · giao = Giao hàng (Vận đơn) · kho = Kho hàng (Tồn kho HN) · ht = Danh mục · Cài đặt · dh = Công việc / 8 chỉ số (vh2.js, mở từ Trang chủ: #m=dh) */
+const ADMOD={ban:TABS.admin,giao:[['vdon','Vận đơn','truck']],kho:[['stock','Tồn kho','box']],ht:[['catalog','Danh mục','book'],['settings','Cài đặt','gear']],dh:[['dash','Công việc','check'],['sales','Báo cáo','chart'],['settings','Cài đặt','gear']]};
+function admMod(){if(R.amod==='dh'&&ADMOD.dh.some(t=>t[0]===R.tab))return 'dh';for(const k of ['ban','giao','kho','ht'])if(ADMOD[k].some(t=>t[0]===R.tab))return k;return 'ban'}
 function views(){return{
   sale:{new:viewSaleNew,orders:viewSaleOrders,att:viewAttend2,report:v=>{if(!R._repIn){R._repIn=1;R.per={p:'ca',from:'',to:''}}const ru=R.repUid&&myRole()==='admin'?R.repUid:null;viewSaleReport(v,ru||R.uid);if(ru){v.insertAdjacentHTML('afterbegin',`<div class="alert b" style="font-size:14px;margin-bottom:10px">👁 Đang xem báo cáo của <b>${esc(staffName(ru))}</b> (Quản lý chỉ xem) · <a href="#" id="repBack" style="font-weight:700">‹ Về Báo cáo bán hàng</a></div>`);const b=$('#repBack');if(b)b.onclick=e=>{e.preventDefault();R.repUid=null;R.mode='admin';go('sales')}}}},
   ship:{todo:viewShipTodo2,new:viewSaleNew,done:viewShipDone,report:v=>viewShipReport(v,R.uid)},
   kho:{vnew:viewKhoNew,vlist:viewKhoList,vdon:viewVanDon,stock:viewStock,byorder:viewKhoByOrder},
   view:{orders:v=>{orderListView(v,R.orders,{title:'Đơn hàng',who:'saleId'});viewBanner(v)},vdon:v=>{viewVanDon(v);viewBanner(v)},stock:v=>{viewStock(v);viewBanner(v)}},
-  admin:{dash:viewDash,sales:viewSalesRep,vdon:viewVanDon,orders:viewAllOrders,stock:viewStock,catalog:viewCatalog,settings:viewSettings}, ketoan:{dash:v=>{v.innerHTML='<div class="muted" style="padding:24px;text-align:center">Đang tải công việc…</div>'},vdon:viewVanDon,stock:viewStock}, ketoantt:{dash:v=>{v.innerHTML='<div class="muted" style="padding:24px;text-align:center">Đang tải công việc…</div>'},sales:viewSalesRep,stock:viewStock}}}
+  admin:{dash:viewDash,sales:viewSalesRep,vdon:viewVanDon,orders:viewAllOrders,cust:v=>{if(!R._custIn){R._custIn=1;R.ui.catTab='customers';R.ui.catQ=''}viewCatalog(v)},stock:viewStock,catalog:viewCatalog,settings:viewSettings}, ketoan:{dash:v=>{v.innerHTML='<div class="muted" style="padding:24px;text-align:center">Đang tải công việc…</div>'},vdon:viewVanDon,stock:viewStock}, ketoantt:{dash:v=>{v.innerHTML='<div class="muted" style="padding:24px;text-align:center">Đang tải công việc…</div>'},sales:viewSalesRep,stock:viewStock}}}
 /* v113: tài khoản Chỉ xem (thực tập) – máy chủ chặn mọi thao tác ghi, chỉ đồng bộ đơn hàng, sản phẩm, phiếu kho */
 function viewBanner(v){v.insertAdjacentHTML('afterbegin','<div class="alert" style="margin-bottom:10px">👁 Tài khoản thực tập – <b>chỉ xem</b>, không nhập/sửa được dữ liệu.</div>')}
-function go(tab){if(tab!=='report'){R._repIn=0;R.repUid=null}if(tab!=='sales'&&tab!=='report')R._salIn=0;R.tab=tab;try{localStorage.setItem('viba.tab',R.mode+':'+tab)}catch(e){}render();window.scrollTo({top:0})}
+function go(tab){if(tab!=='cust')R._custIn=0;if(tab!=='report'){R._repIn=0;R.repUid=null}if(tab!=='sales'&&tab!=='report')R._salIn=0;R.tab=tab;try{localStorage.setItem('viba.tab',R.mode+':'+tab)}catch(e){}render();window.scrollTo({top:0})}
 /* ghép cây mới (nf) vào cây cũ (oldP) mà KHÔNG gỡ ô đang gõ (focus) khỏi trang: iPhone không đóng bàn phím, gõ tiếng Việt không bị mất chữ */
 function graft(oldP,newP,focus){const nf=newP.querySelector('#'+CSS.escape(focus.id));if(!nf)return false;
   const step=(op,np)=>{if(op!==focus&&op!==oldP){for(const at of [...op.attributes])if(!np.hasAttribute(at.name))op.removeAttribute(at.name);for(const at of [...np.attributes])if(op.getAttribute(at.name)!==at.value)op.setAttribute(at.name,at.value)}
@@ -2520,7 +2525,7 @@ function render(){const role=myRole();const who=$('#who');
   /* v115: tài khoản Sản xuất dùng trang riêng sanxuat.html */if(role==='sx'){location.replace('sanxuat.html');return}
   try{localStorage.setItem('viba.role',role)}catch(e){}hbPub();/* v154: nav.js biết vai trò để hiện đúng ô phân hệ */
   if(role!=='admin')R.mode=role;else if(!R.mode)R.mode='admin';
-  const tabs=TABS[R.mode];if(!tabs.some(t=>t[0]===R.tab)&&!(R.mode==='admin'&&R.tab==='orders'))R.tab=tabs[0][0];
+  if(R.mode==='admin')R.amod=admMod();const tabs=R.mode==='admin'?ADMOD[R.amod]:TABS[R.mode];if(!tabs.some(t=>t[0]===R.tab))R.tab=tabs[0][0];
   who.innerHTML=`<span class="chip g">${ROLE_NAME[role]}</span><span>${esc(staffName(R.uid))}</span><a class="btn sm" href="viec.html">📋 Việc</a>${role==='admin'||role==='kho'||role==='ketoan'||role==='ketoantt'?'<a class="btn sm" href="erp.html">📦 ERP</a>':''}${window.vibaChangePw?'<button class="btn sm" onclick="vibaChangePw()">Đổi MK</button>':''}<button class="btn sm" onclick="vibaLogout()">Đăng xuất</button>`;
   /* v150 (12/12/2026): nút 📷 Chấm công cho kế toán, sale, kho, ship (chấm công Hà Nội – mở chamcong.html, quét mã QR tại Kho – VP Hà Nội) */
   if(role==='ship'&&!document.getElementById('s2Top')){const bb=document.querySelector('.brandbar');if(bb){bb.insertAdjacentHTML('beforeend','<style>.brandbar img{order:1}.brandbar #s2Top{order:2;margin-left:auto}.brandbar .ux-av{order:3;margin-left:0!important}</style><span id="s2Top" style="display:inline-flex;gap:6px"><a class="btn sm pri" href="chamcong.html" style="min-height:0;padding:7px 10px">📷 Chấm công</a><a class="btn sm" href="viec.html" style="min-height:0;padding:7px 9px" aria-label="Công việc">📋</a></span>')}}
@@ -2530,7 +2535,7 @@ function render(){const role=myRole();const who=$('#who');
   if(role==='admin'&&window.APP_MODE==='admin'&&$('#modeSel')){$('#modeSel').style.maxWidth='170px';$('#modeSw').insertAdjacentHTML('beforeend','<a class="btn sm pri" href="chamcong.html?admin=1" style="min-height:36px;padding:7px 12px;margin-left:8px;display:inline-flex;align-items:center;vertical-align:middle">📷 Chấm công</a>')}if(window.APP_MODE!=='admin'&&role!=='ship')$('#modeSw').insertAdjacentHTML('beforeend','<span style="display:inline-flex;gap:6px;margin-left:6px"><a class="btn sm pri" href="viec.html">📋 Công việc</a>'+(role==='admin'||role==='kho'?'<a class="btn sm" href="erp.html">📦 ERP</a>':'')+'</span>');
   const ms=$('#modeSel');if(ms)ms.onchange=()=>{if(ms.value==='__sx'){location.href='sanxuat.html';return}R.repUid=null;R.mode=ms.value;R.tab=TABS[R.mode][0][0];try{localStorage.setItem('viba.tab',R.mode+':'+R.tab)}catch(e){}render()};
   const pend=[...R.requests.keys()].filter(id=>!R.staff.has(id)).length;
-  $('#tabs').innerHTML=tabs.map(([k,l,ic])=>`<button data-tab="${k}" class="${R.tab===k?'on':''}" aria-current="${R.tab===k?'page':'false'}">${ICON[ic]}<span>${l}${k==='catalog'&&pend&&R.isOwner?' •':''}${k==='todo'?' ('+shipTodoCount()+')':''}${k==='orders'&&R.mode==='sale'?(n=>n?' ('+n+')':'')(psUnseen()):''}${k==='stock'&&R.mode==='kho'?(n=>n?' ⚠'+n:'')(lowList().length):''}</span></button>`).join('');$('#tabbar').hidden=false;
+  $('#tabs').innerHTML=tabs.map(([k,l,ic])=>`<button data-tab="${k}" class="${R.tab===k?'on':''}" aria-current="${R.tab===k?'page':'false'}">${ICON[ic]}<span>${l}${k==='catalog'&&pend&&R.isOwner?' •':''}${k==='todo'?' ('+shipTodoCount()+')':''}${k==='orders'&&R.mode==='sale'?(n=>n?' ('+n+')':'')(psUnseen()):''}${k==='stock'&&R.mode==='kho'?(n=>n?' ⚠'+n:'')(lowList().length):''}</span></button>`).join('');$('#tabbar').hidden=tabs.length<2;
   $$('#tabs [data-tab]').forEach(b=>b.onclick=()=>go(b.dataset.tab));
   $('#wrap').classList.toggle('wide',R.mode==='admin'||R.mode==='kho');
   const v=$('#view');const a=document.activeElement;const keep=a&&a.id&&v.contains(a)?{id:a.id,s:a.selectionStart,e:a.selectionEnd}:null;
@@ -2645,13 +2650,14 @@ async function init(){render();let c=window.claude;for(let i=0;i<40&&!(c&&c.use)
   render()}
 const _sheetObs=new MutationObserver(()=>{if($('#sheet').hidden)soon()});_sheetObs.observe($('#sheet'),{attributes:true,attributeFilter:['hidden']});
 /* v49: TỰ BÁO CÓ BẢN MỚI – so APP_BUILD với version.json trên máy chủ (lúc mở lại app và mỗi 5 phút); khác thì hiện thanh bấm để tải lại */
-const APP_BUILD='156';
+const APP_BUILD='157';
 async function chkUpdate(){try{const r=await fetch('version.json?'+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();
   if(j&&j.v&&String(j.v)!==APP_BUILD&&!document.getElementById('updBar')){const b=document.createElement('div');b.id='updBar';b.textContent='🔄 Có bản app mới – bấm để cập nhật';
     b.style.cssText='position:fixed;left:12px;right:12px;top:calc(env(safe-area-inset-top,0px) + 8px);z-index:9999;background:#1b6aa5;color:#fff;font-weight:700;text-align:center;padding:12px;border-radius:12px;box-shadow:0 4px 14px rgba(0,0,0,.2);cursor:pointer';
     b.onclick=()=>location.reload();document.body.appendChild(b)}}catch(e){}}
 /* v87: mở lại app sau hơn 30 phút để nền → tải lại trang cho mới (không làm khi đang mở bảng/đang gõ) */let hidAt=0;document.addEventListener('visibilitychange',()=>{if(document.hidden){hidAt=Date.now();return}const a=document.activeElement;if(hidAt&&Date.now()-hidAt>1800000&&$('#sheet').hidden&&!(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))){location.reload();return}chkUpdate()});setInterval(chkUpdate,300000);setTimeout(chkUpdate,8000);
-/* v156: Trang chủ → "Xử lý ›" mở thẳng danh sách Không giao được (#fx=1); ghi tóm tắt cho Trang chủ (viba.hb) */if(/(^|[#&])fx=1/.test(location.hash)){R.ui.vdX=true;R.ui.slX=true}
+/* v156: Trang chủ → "Xử lý ›" mở thẳng danh sách Không giao được (#fx=1); ghi tóm tắt cho Trang chủ (viba.hb) */if(/(^|[#&])fx=1/.test(location.hash)){R.ui.vdX=true;R.ui.slX=true}if(/(^|[#&])m=dh/.test(location.hash))R.amod='dh';
+/* v157: đổi phân hệ bằng thanh trên (cùng trang, chỉ đổi #) */window.addEventListener('hashchange',()=>{const h=location.hash,t=(h.match(/t=(\w+)/)||[])[1];R.amod=/(^|[#&])m=dh/.test(h)?'dh':null;if(/(^|[#&])fx=1/.test(h)){R.ui.vdX=true;R.ui.slX=true}if(t&&R.db)go(t)});
 let _hbT=0;function hbPub(){clearTimeout(_hbT);_hbT=setTimeout(()=>{try{if(!R.db||!R.orders||!R.staff||!R.staff.size)return;const fx={};fxList().forEach(o=>{fx[o.id]=fxSale(o)||''});const o={t:Date.now(),fx};if(R.products&&R.products.size){const L=lowList();o.low=L.length;o.lowN=L.slice(0,3).map(r=>r.name||r.code)}localStorage.setItem('viba.hb',JSON.stringify(o))}catch(e){}},1500)}
 /* v155 (đợt 2 khung ERP): tìm kiếm ở Trang chủ mở thẳng chi tiết đơn – trang.html#o=<số đơn> */(function(){const m=(location.hash.match(/o=([^&]+)/)||[])[1];if(!m)return;const no=decodeURIComponent(m);let n=0;const iv=setInterval(()=>{const o=(R.orders||[]).find(x=>x.no===no||x.id===no);if(o&&R.db){clearInterval(iv);try{orderDetail(o)}catch(e){}}else if(++n>80)clearInterval(iv)},500)})();
 init();
