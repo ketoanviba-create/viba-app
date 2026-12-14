@@ -36,7 +36,7 @@ table{width:100%;border-collapse:collapse;font-size:13.5px}th{background:#eef3f8
 </style></head><body>
 <div class="wrap" id="wrap"><div class="bb"><a class="back" id="back" href="index.html" hidden>← Về app</a><img src="logo2.png" alt="VIBA FOOD"><b>Chấm công</b><span class="r" id="clock"></span></div><div id="view"><div class="card mut">Đang tải…</div></div></div>
 <div id="toast" hidden></div><div id="modal" hidden></div>
-<script src="config.js?v=151"></script><script src="qr.js?v=1"></script>
+<script src="config.js?v=151"></script><script src="qr.js?v=1"></script><script src="nav.js?v=2"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" defer></script>
 <script>
 (function(){
@@ -332,7 +332,7 @@ function myLoad(){call({fn:'my',dev:dev}).then(function(r){var L=(r.list||[]).so
   '<tr><td colspan=3><b>Cộng</b></td><td class=n><b>'+f1(T.h)+'</b></td><td class=n><b>'+hmd(T.ot)+'</b></td></tr></table>'+(sh?'<div class="mut" style="margin-top:6px">= '+f1(T.h*60/shLen(sh))+' công · tăng ca '+hmd(T.ot)+'. Quên chấm → báo tổ trưởng/quản lý.</div>':'');$('#my').innerHTML=h}).catch(function(e){$('#my').textContent=e.message})}
 
 /* ================= QUẢN LÝ ================= */
-var A={tab:'today',day:'',ym:'',wh:'all',data:null};
+var A={tab:'today',day:'',ym:'',wh:'all',data:null};/* 14/12: Trang chủ ERP mở thẳng Xin nghỉ · muộn */if(location.hash==='#lv'){W.tab='lv';A.tab='leave'}
 function admin(){document.getElementById('wrap').classList.add('wide');var t=new Date(Date.now()+7*36e5).toISOString().slice(0,10);A.day=A.day||t;A.ym=A.ym||t.slice(0,7);aLoad()}
 function aRange(){if(A.tab==='month'){var y=+A.ym.slice(0,4),m=+A.ym.slice(5,7),n=new Date(Date.UTC(y,m,0)).getUTCDate();return [A.ym+'-01',A.ym+'-'+('0'+n).slice(-2)]}return [A.day,A.day]}
 function aLoad(){var r=aRange();V.innerHTML='<div class="card mut">Đang tải…</div>';Promise.all([call({fn:'adm',from:r[0],to:r[1]}),lvCall({fn:'month',from:A.ym+'-01',to:A.ym+'-31'}).catch(function(){return null}),lvCall({fn:'pend'}).catch(function(){return null}),lvCall({fn:'month',from:A.day,to:A.day,pend:true}).catch(function(){return null})]).then(function(v){var d=v[0];A.data=d;A.lv=v[1];A.lvd=v[3]?v[3].list||[]:[];A.lvN=v[2]?(v[2].list||[]).filter(function(x){return x.st==='pend'&&x.can}).length:0;aDraw()}).catch(function(e){if(/chỉ Quản lý/.test(e.message)&&!qs.get('admin')){document.getElementById('wrap').classList.remove('wide');worker();return}V.innerHTML='<div class="card"><div class="bad">'+esc(e.message)+'</div><p class="mut">Cần đăng nhập app VIBA bằng tài khoản Quản lý (hoặc Quản lý sản xuất) trên trình duyệt này.</p><a class="btn" href="quanly.html">Mở app Quản lý</a> <button class="btn" id="rt">Thử lại</button></div>';$('#rt').onclick=aLoad})}

@@ -1734,6 +1734,6 @@ function upgradeCfg(old){const c=JSON.parse(JSON.stringify(DEFAULT_CFG));if(!old
   if(old.gioCong)c.gioCong=old.gioCong;
   for(const x of old.xe||[])if(!c.xe.includes(x))c.xe.push(x);
   return c}
-window.__sx={S,calc,costs,num,gOf,packLabel,DEFAULT_CFG,calcCh,costsCh,CH0,schedule,planKg,grOf,locPlan,carryOf,sugFor};
+window.__sx={xw,S,calc,costs,num,gOf,packLabel,DEFAULT_CFG,calcCh,costsCh,CH0,schedule,planKg,grOf,locPlan,carryOf,sugFor};
 init();
 })();

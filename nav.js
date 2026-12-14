@@ -71,7 +71,7 @@ function bar(){var w=document.querySelector('.wrap');if(!w||document.getElementB
   /* bỏ logo + nút "Về app" cũ, thanh trên đã thay */
   var st=document.createElement('style');st.textContent='.brandbar>img,.brandbar>.tag,.brandbar>a[title="Về app chính"],#back{display:none!important}.brandbar{padding-top:0!important}';document.head.appendChild(st)}
 /* Sản xuất: nhớ Nhà máy / Xưởng chuối để Trang chủ hiện đúng ô */
-function sxw(){var n=0,iv=setInterval(function(){n++;try{if(window.__sx&&window.__sx.xw){var v=window.__sx.xw();if(v){ls('viba.xw',v);var s=document.getElementById('vnSw');if(s){var c=cur();s.textContent=c[0]+' '+c[1]+' ▾'}}}}catch(e){}if(n>40)clearInterval(iv)},500)}
+function sxw(){setInterval(function(){try{if(window.__sx&&window.__sx.xw){var v=window.__sx.xw();if(v&&v!==ls('viba.xw')){ls('viba.xw',v);var s=document.getElementById('vnSw');if(s){var c=cur();s.textContent=c[0]+' '+c[1]+' ▾'}}}}catch(e){}},800)}
 /* Trang chủ */
 function ccCard(){var dev=ls('viba.ccdev'),pt=ls('viba.ccpt');var box=document.getElementById('vnCC');if(!box)return;
   if(!dev||!pt)return;var SB=null;try{SB=JSON.parse(ls('viba.sbpub')||'null')}catch(e){}if(!SB||!SB.url)return;
