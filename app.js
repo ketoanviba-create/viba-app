@@ -2518,7 +2518,7 @@ function render(){const role=myRole();const who=$('#who');
   if(!role){who.innerHTML=`<span class="chip">${esc(R.names[R.uid]||'Tài khoản mới')}</span>${window.vibaChangePw?'<button class="btn sm" onclick="vibaChangePw()">Đổi MK</button>':''}<button class="btn sm" onclick="vibaLogout()">Đăng xuất</button>`;$('#tabbar').hidden=true;$('#modeSw').innerHTML='';
     $('#view').innerHTML=`<h1 class="big">Xin chào</h1><div class="card stack"><div style="font-weight:700;font-size:17px">Tài khoản chưa được phân quyền</div><div class="muted">App đã gửi yêu cầu tới quản lý. Khi được giao vai trò (Bán hàng, Giao hàng hoặc Thủ kho), màn hình làm việc sẽ tự hiện ra.</div>${R.staff.get(R.uid)&&R.staff.get(R.uid).active===false?'<div class="alert r">Tài khoản đang bị khóa. Nếu bạn đã có tài khoản khác (đăng nhập bằng số điện thoại), bấm nút dưới để đăng nhập lại.</div>':''}<button class="btn block pri" onclick="vibaLogout()">🔄 Đăng xuất – đăng nhập tài khoản khác</button></div>`;return}
   /* v115: tài khoản Sản xuất dùng trang riêng sanxuat.html */if(role==='sx'){location.replace('sanxuat.html');return}
-  try{localStorage.setItem('viba.role',role)}catch(e){}/* v154: nav.js biết vai trò để hiện đúng ô phân hệ */
+  try{localStorage.setItem('viba.role',role)}catch(e){}hbPub();/* v154: nav.js biết vai trò để hiện đúng ô phân hệ */
   if(role!=='admin')R.mode=role;else if(!R.mode)R.mode='admin';
   const tabs=TABS[R.mode];if(!tabs.some(t=>t[0]===R.tab)&&!(R.mode==='admin'&&R.tab==='orders'))R.tab=tabs[0][0];
   who.innerHTML=`<span class="chip g">${ROLE_NAME[role]}</span><span>${esc(staffName(R.uid))}</span><a class="btn sm" href="viec.html">📋 Việc</a>${role==='admin'||role==='kho'||role==='ketoan'||role==='ketoantt'?'<a class="btn sm" href="erp.html">📦 ERP</a>':''}${window.vibaChangePw?'<button class="btn sm" onclick="vibaChangePw()">Đổi MK</button>':''}<button class="btn sm" onclick="vibaLogout()">Đăng xuất</button>`;
@@ -2645,12 +2645,14 @@ async function init(){render();let c=window.claude;for(let i=0;i<40&&!(c&&c.use)
   render()}
 const _sheetObs=new MutationObserver(()=>{if($('#sheet').hidden)soon()});_sheetObs.observe($('#sheet'),{attributes:true,attributeFilter:['hidden']});
 /* v49: TỰ BÁO CÓ BẢN MỚI – so APP_BUILD với version.json trên máy chủ (lúc mở lại app và mỗi 5 phút); khác thì hiện thanh bấm để tải lại */
-const APP_BUILD='155';
+const APP_BUILD='156';
 async function chkUpdate(){try{const r=await fetch('version.json?'+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();
   if(j&&j.v&&String(j.v)!==APP_BUILD&&!document.getElementById('updBar')){const b=document.createElement('div');b.id='updBar';b.textContent='🔄 Có bản app mới – bấm để cập nhật';
     b.style.cssText='position:fixed;left:12px;right:12px;top:calc(env(safe-area-inset-top,0px) + 8px);z-index:9999;background:#1b6aa5;color:#fff;font-weight:700;text-align:center;padding:12px;border-radius:12px;box-shadow:0 4px 14px rgba(0,0,0,.2);cursor:pointer';
     b.onclick=()=>location.reload();document.body.appendChild(b)}}catch(e){}}
 /* v87: mở lại app sau hơn 30 phút để nền → tải lại trang cho mới (không làm khi đang mở bảng/đang gõ) */let hidAt=0;document.addEventListener('visibilitychange',()=>{if(document.hidden){hidAt=Date.now();return}const a=document.activeElement;if(hidAt&&Date.now()-hidAt>1800000&&$('#sheet').hidden&&!(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))){location.reload();return}chkUpdate()});setInterval(chkUpdate,300000);setTimeout(chkUpdate,8000);
+/* v156: Trang chủ → "Xử lý ›" mở thẳng danh sách Không giao được (#fx=1); ghi tóm tắt cho Trang chủ (viba.hb) */if(/(^|[#&])fx=1/.test(location.hash)){R.ui.vdX=true;R.ui.slX=true}
+let _hbT=0;function hbPub(){clearTimeout(_hbT);_hbT=setTimeout(()=>{try{if(!R.db||!R.orders||!R.staff||!R.staff.size)return;const fx={};fxList().forEach(o=>{fx[o.id]=fxSale(o)||''});const o={t:Date.now(),fx};if(R.products&&R.products.size){const L=lowList();o.low=L.length;o.lowN=L.slice(0,3).map(r=>r.name||r.code)}localStorage.setItem('viba.hb',JSON.stringify(o))}catch(e){}},1500)}
 /* v155 (đợt 2 khung ERP): tìm kiếm ở Trang chủ mở thẳng chi tiết đơn – trang.html#o=<số đơn> */(function(){const m=(location.hash.match(/o=([^&]+)/)||[])[1];if(!m)return;const no=decodeURIComponent(m);let n=0;const iv=setInterval(()=>{const o=(R.orders||[]).find(x=>x.no===no||x.id===no);if(o&&R.db){clearInterval(iv);try{orderDetail(o)}catch(e){}}else if(++n>80)clearInterval(iv)},500)})();
 init();
 })();
