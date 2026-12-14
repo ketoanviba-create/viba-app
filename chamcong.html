@@ -106,6 +106,19 @@ function ssTxt(r){if(!r||!r.ss||!r.ss.length||(r.ss.length<2&&r.ss[0].pt===r.wh)
   if(/from=sx/.test(location.search)){b.href='sanxuat.html';b.textContent='← Về Sản xuất';b.hidden=false}
   else if(r.indexOf(location.origin)===0&&!/chamcong\.html/.test(r)){b.href=r.split('#')[0];b.hidden=false}
   else if(tk){b.hidden=false}})();
+/* 14/12 12:00 (duyệt mẫu M9): nhân viên xem hôm nay cùng điểm ai đã đến / nghỉ / xin muộn – chỉ tên, không giờ vào, không lý do */
+function teamLoad(){var C=$('#team');if(!C)return;lvCall({fn:'team',dev:dev}).then(function(r){var t0=r.today,tm=new Date(Date.parse(t0)+864e5).toISOString().slice(0,10),by={};
+  (r.req||[]).forEach(function(q){(by[q.d+'|'+q.wid]=by[q.d+'|'+q.wid]||[]).push(q)});
+  var G={in:[],off:[],tm:[],no:[]},nx=[];
+  (r.list||[]).forEach(function(p){var Q=by[t0+'|'+p.id]||[],lv=Q.filter(function(q){return !TMT[q.type]})[0],T=Q.filter(function(q){return TMT[q.type]});
+    if(lv)G.off.push(esc(p.name)+(lv.half&&lv.half!=='d'?' ('+(lv.half==='am'?'sáng':'chiều')+')':''));
+    T.forEach(function(q){G.tm.push(esc(p.name)+' – '+(q.type==='mu'?'đến '+q.tt:q.type==='vs'?'về lúc '+q.tf:'ra ngoài '+q.tf+'–'+q.tt))});
+    if(p['in'])G['in'].push(esc(p.name));else if(!lv||lv.half&&lv.half!=='d'){if(!lv&&!T.length)G.no.push(esc(p.name))}
+    var N=(by[tm+'|'+p.id]||[]).filter(function(q){return !TMT[q.type]})[0];if(N)nx.push(esc(p.name)+(N.half&&N.half!=='d'?' ('+(N.half==='am'?'sáng':'chiều')+')':''))});
+  var grp=function(t,c,L){return L.length?'<div style="margin-top:8px"><b style="color:'+c+'">'+t+' ('+L.length+')</b><div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:4px">'+L.map(function(n){return '<span class="chip" style="background:#f1f5f9;color:#13202e;font-weight:600">'+n+'</span>'}).join('')+'</div></div>':''};
+  C.innerHTML='<h2>👥 Hôm nay ở '+esc(r.pt||'')+'</h2><div class="mut">'+wdm(t0)+' · cập nhật '+hm(Date.now())+' <button class="btn" id="tmr" style="padding:2px 8px">↻</button></div>'+grp('✅ Đã đến','#1f8a52',G['in'])+grp('🏖 Nghỉ','#c0362c',G.off)+grp('⏰ Xin muộn / về sớm','#b45d00',G.tm)+grp('… Chưa đến','#5d6b7a',G.no)+
+   (nx.length?'<div class="note" style="margin-top:10px"><b>Ngày mai '+tm.slice(8,10)+'/'+tm.slice(5,7)+' nghỉ:</b> '+nx.join(', ')+'</div>':'')+'<div class="mut" style="margin-top:6px">Chỉ hiện tên và loại (nghỉ / muộn), không hiện lý do.</div>';
+  var b=$('#tmr');if(b)b.onclick=teamLoad}).catch(function(e){C.innerHTML='<div class="mut">'+esc(e.message)+'</div>'})}
 /* ---------- chế độ ---------- */
 var qs=new URLSearchParams(location.search),dev,pt=null;
 try{dev=localStorage['viba.ccdev'];if(!dev||dev.length<16){var b=new Uint8Array(18);crypto.getRandomValues(b);dev=Array.prototype.map.call(b,function(x){return ('0'+x.toString(16)).slice(-2)}).join('');localStorage['viba.ccdev']=dev}}catch(e){dev=''}
@@ -143,10 +156,11 @@ function wDraw(){var w=W.w,h='';
   var r=W.rec||{},isIn=!r['in']||!!r.out;/* v63: đã chấm ra hết → lượt mới là VÀO */
   h+='<div class="row" style="margin-top:8px"><span class="chip '+(r['in']?'c-ok':'c-gy')+'">Vào: '+hm(r['in']&&r['in'].t)+'</span><span class="chip '+(r.out?'c-ok':'c-gy')+'">Ra: '+hm(r.out&&r.out.t)+'</span>'+(!isIn&&r.open?'<span class="chip c-wn">Đang làm ở '+esc(PTN[r.open]||r.open)+'</span>':'')+'</div>'+ssTxt(r)+(!isIn&&r.open?'<div class="mut">Mỗi lúc chỉ làm ở 1 nơi: chấm RA ở '+esc(PTN[r.open]||r.open)+' rồi mới chấm VÀO được nơi khác.</div>':'');
   h+='<button class="big '+(isIn?'g':'rd')+'" id="pu">📷 QUÉT MÃ '+(isIn?'CHẤM VÀO':'CHẤM RA')+'</button><div class="mut" id="gs" style="text-align:center">Bấm nút → camera mở trong app → đưa mã QR dán ở xưởng vào khung. Giờ ghi theo máy chủ.</div></div>';
+  if(w.wh==='HN')h+='<div class="card" id="team"><h2>👥 Hôm nay ở '+esc(W.wname||'Kho – VP Hà Nội')+'</h2><div class="mut">Đang tải…</div></div>';
   h+='<div class="card"><h2>Công tháng này</h2><div id="my" class="mut">Đang tải…</div></div>';
   V.innerHTML=h;$('#pu').onclick=function(){geoStart();scan(punch)};
   var cob=$('#cob');if(cob)cob.onclick=function(){var b=this,m0=W.missOut;b.disabled=true;call({fn:'claim',dev:dev,date:m0.date,time:$('#cot').value,note:$('#con').value}).then(function(){toast('Đã gửi tổ trưởng duyệt',6000);worker()}).catch(function(e){b.disabled=false;toast(e.message,7000)})};
-  geoStart();myLoad();segBind();
+  geoStart();myLoad();segBind();if(w.wh==='HN')teamLoad();
   if(fresh&&pt&&Date.now()-fresh<600000){var q0=pt;fresh=0;try{window.scrollTo(0,0)}catch(e){}punch(q0)}}
 function segBind(){document.querySelectorAll('[data-wt]').forEach(function(b){b.onclick=function(){W.tab=b.dataset.wt;wDraw()}})}
 /* người có tài khoản app là người duyệt (tổ trưởng, KTT, anh Nghĩa…) → thêm mục Duyệt đơn */
