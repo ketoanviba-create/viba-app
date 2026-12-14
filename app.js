@@ -2645,11 +2645,12 @@ async function init(){render();let c=window.claude;for(let i=0;i<40&&!(c&&c.use)
   render()}
 const _sheetObs=new MutationObserver(()=>{if($('#sheet').hidden)soon()});_sheetObs.observe($('#sheet'),{attributes:true,attributeFilter:['hidden']});
 /* v49: TỰ BÁO CÓ BẢN MỚI – so APP_BUILD với version.json trên máy chủ (lúc mở lại app và mỗi 5 phút); khác thì hiện thanh bấm để tải lại */
-const APP_BUILD='154';
+const APP_BUILD='155';
 async function chkUpdate(){try{const r=await fetch('version.json?'+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();
   if(j&&j.v&&String(j.v)!==APP_BUILD&&!document.getElementById('updBar')){const b=document.createElement('div');b.id='updBar';b.textContent='🔄 Có bản app mới – bấm để cập nhật';
     b.style.cssText='position:fixed;left:12px;right:12px;top:calc(env(safe-area-inset-top,0px) + 8px);z-index:9999;background:#1b6aa5;color:#fff;font-weight:700;text-align:center;padding:12px;border-radius:12px;box-shadow:0 4px 14px rgba(0,0,0,.2);cursor:pointer';
     b.onclick=()=>location.reload();document.body.appendChild(b)}}catch(e){}}
 /* v87: mở lại app sau hơn 30 phút để nền → tải lại trang cho mới (không làm khi đang mở bảng/đang gõ) */let hidAt=0;document.addEventListener('visibilitychange',()=>{if(document.hidden){hidAt=Date.now();return}const a=document.activeElement;if(hidAt&&Date.now()-hidAt>1800000&&$('#sheet').hidden&&!(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))){location.reload();return}chkUpdate()});setInterval(chkUpdate,300000);setTimeout(chkUpdate,8000);
+/* v155 (đợt 2 khung ERP): tìm kiếm ở Trang chủ mở thẳng chi tiết đơn – trang.html#o=<số đơn> */(function(){const m=(location.hash.match(/o=([^&]+)/)||[])[1];if(!m)return;const no=decodeURIComponent(m);let n=0;const iv=setInterval(()=>{const o=(R.orders||[]).find(x=>x.no===no||x.id===no);if(o&&R.db){clearInterval(iv);try{orderDetail(o)}catch(e){}}else if(++n>80)clearInterval(iv)},500)})();
 init();
 })();
