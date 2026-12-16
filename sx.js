@@ -1107,7 +1107,10 @@ function calcCh(){const L=liveLogs().filter(isCh).sort((a,b)=>(a.date+String(a.a
       const fa=fracA(l);for(const t of l.takes||[]){const b=bat.get(t.b);if(!b)continue;const kg=num(t.kg),sh=kin?kg/kin:0;b.left=r3(b.left-kg);if(AB(b.loai)){const f=fa==null?(b.kg?b.kgA/b.kg:1):fa;b.uA=r3(b.uA+kg*f);b.uB=r3(b.uB+kg*(1-f))}b.took=r3(b.took+kg);b.ok+=num(l.kgOk)*sh;b.hong+=num(l.hong)*sh;b.outs.push({log:l.id,date:l.date,kg});b.last=l.date}
       for(const t of l.gtk||[]){const x=lotById.get(t.id),kg=num(t.kg);if(x){x.thLeft=r3(x.thLeft-(x.kg?x.th*kg/x.kg:0));x.left=r3(x.left-kg)}}
       for(const o of l.outs||[])tp.set(o.p,(tp.get(o.p)||0)+num(o.q))}
-    else if(l.kind==='cxuat'){for(const x of l.lines||[])tp.set(x.p,(tp.get(x.p)||0)-num(x.q))}}
+    else if(l.kind==='cxuat'){for(const x of l.lines||[])tp.set(x.p,(tp.get(x.p)||0)-num(x.q));
+      /* v189: phiếu chỉnh tồn (huy:1, adj:1) – adjL: lô kho 1, adjB: mẻ ủ; kg dương = giảm, âm = tăng */
+      for(const t of l.adjL||[]){const x=lotById.get(t.id),kg=num(t.kg);if(x){x.thLeft=r3(x.thLeft-(x.kg?x.th*kg/x.kg:0));x.left=r3(x.left-kg)}}
+      for(const t of l.adjB||[]){const b=bat.get(t.b);if(b)b.left=r3(b.left-num(t.kg))}}}
   return {lots,lotById,bat,tp}}
 function fracA(l){if(!AB(l.loai))return null;let a=0,b=0;for(const o of l.outs||[]){const p=prodOf(o.p),k=num(o.kg)||num(o.q)*(p.kg||1);if(grOf(p)==='B')b+=k;else a+=k}return a+b>0?a/(a+b):null}
 const ucGr=(b,g)=>g==='B'?(b.pB?b.cB/b.pB:unitCost(b)):g==='A'?(b.pA?b.cA/b.pA:unitCost(b)):unitCost(b);
@@ -1144,6 +1147,7 @@ function logSumCh(l){
   if(l.kind==='cvu')return `${esc(l.code||'')} · Kho ${esc(l.room)} · ${esc(tName(l.loai))} · ${l.th?fm(l.th)+' thùng · ':''}${fm(l.kg)} kg vào ủ`;
   if(l.kind==='cloc'&&l.src==='kho1')return `${esc(tName(l.loai))} ${l.k1?'chùm/pack/nải (tự chín)':'nải'} ← kho 1 · lấy ${fm(l.kgIn)} kg (${(l.gtk||[]).map(t=>esc(t.lot||'?')+' '+fm(t.kg)).join(', ')}) · đạt ${fm(l.kgOk)} kg · hỏng ${fm(l.hong)} kg`;
   if(l.kind==='cloc'){const C=calcCh();return `${esc(tName(l.loai))} → ${CDEST[l.dest]||l.dest} · lấy ${fm(l.kgIn)} kg (${(l.takes||[]).map(t=>{const b=C.bat.get(t.b);return esc(b?b.code:'?')+' '+fm(t.kg)}).join(', ')}) · đạt ${fm(l.kgOk)} kg · hỏng ${fm(l.hong)} kg`}
+  if(l.kind==='cxuat'&&l.adj)return `✎ Chỉnh tồn${l.note?' ('+esc(l.note)+')':''} · ${[...(l.adjL||[]).map(t=>'lô '+esc(t.lot)+' '+(t.kg>0?'−':'+')+fm(Math.abs(t.kg))+' kg'),...(l.adjB||[]).map(t=>'mẻ '+esc(t.code)+' '+(t.kg>0?'−':'+')+fm(Math.abs(t.kg))+' kg'),...(l.lines||[]).map(x=>{const p=prodOf(x.p);return esc(p.name)+' '+(x.q>0?'−':'+')+qU(p,Math.abs(x.q))})].join(', ')}`;
   if(l.kind==='cxuat')return `→ ${l.xe?'🚚 '+esc(l.xe)+(l.gio?' '+esc(l.gio):'')+' · ':''}${l.bocTien?'bốc '+fm(l.bocTien)+' đ · ':''}${esc([...new Set((l.lines||[]).map(x=>XGN[x.g||xgOf(prodOf(x.p))]))].join(', ')||CXD[l.dest]||l.dest)} · ${(l.lines||[]).map(x=>{const p=prodOf(x.p);return (x.k?'👤 '+esc(x.k)+': ':'')+esc(p.name)+' '+(x.th?fm(x.th)+' thùng · ':'')+qU(p,x.q)}).join(', ')}`;
   return ''}
 function detCh(l){if(l.kind==='cloc'&&(l.outs||[]).length)return `<table class="gt">${l.outs.map(o=>{const p=prodOf(o.p);return `<tr><td>${esc(p.name)}</td><td>${qU(p,o.q)}</td></tr>`}).join('')}<tr><td>Loại / hỏng</td><td>${fm(l.hong)} kg</td></tr></table>`;return ''}
@@ -1161,11 +1165,37 @@ function viewHomeCh(v){const C=calcCh();
    ${roomsHTML(C)}
    <div class="sec">Đã nhập hôm nay (${td.length})</div><div class="group">${td.slice().sort((a,b)=>b.at-a.at).map(logRow).join('')||'<div class="empty">Chưa có phiếu nào hôm nay.</div>'}</div>`;
   bindReqs();$$('.sxbig[data-k]').forEach(b=>b.onclick=()=>openFormCh(b.dataset.k));$('#kh').onclick=openPlan;const k0=$('#kh0');if(k0)k0.onclick=openPlan;bindLogRows();bindBats();bindXw()}
-function viewStockCh(v){const C=calcCh();
+/* v189: ✎ Chỉnh sửa tồn (Tùng QA 16/12) – quản lý xưởng gõ tồn thực tế cho lô kho 1, mẻ ủ, thành phẩm; lưu 1 phiếu cxuat huy:1 adj:1 (không tính xuất bán, không công bốc, xoá phiếu thì tồn trở lại) */
+function stkEditHTML(C){const E=S.stkE,val=k=>esc(E.v[k]??''),inp=k=>`<input class="xq" style="width:96px" data-se="${esc(k)}" value="${val(k)}" inputmode="decimal" placeholder="kg">`;
+  const row=(k,t,s,neg)=>`<div class="row"><div class="grow"><div class="t">${t}</div><div class="s" style="${neg?'color:var(--bad);font-weight:700':''}">${s}</div></div>${inp(k)}</div>`;
+  const L=[];for(const t of Object.keys(chc().types))for(const x of (C.lots.get(t)||[]))if(Math.abs(x.left)>0.05)L.push(row('L|'+x.id,esc(tName(t))+' · '+esc(x.lot)+' <span class="tiny muted">('+dmy(x.date)+')</span>','đang có '+fm(x.left)+' kg',x.left<0));
+  const B=[...C.bat.values()].filter(b=>Math.abs(b.left)>0.05).sort((a,b)=>(a.date+a.gio).localeCompare(b.date+b.gio)).map(b=>row('B|'+b.id,esc(b.code)+' · '+esc(tName(b.loai))+' <span class="tiny muted">(kho '+b.room+', vào '+dmy(b.date)+')</span>','đang có '+fm(b.left)+' kg',b.left<0));
+  const P=prods().filter(p=>Math.abs(C.tp.get(p.id)||0)>1e-9).map(p=>{const q=C.tp.get(p.id)||0;return row('P|'+p.id,esc(p.name),'đang có '+qU(p,q),q<0)});
+  return `<h1 class="big">✎ Chỉnh sửa tồn</h1><div class="auto">Gõ <b>tồn thực tế (kg)</b> ở dòng cần sửa – gõ <b>0</b> để xoá hết; để trống = giữ nguyên. Dùng cho số cũ trước khi cân chỉnh app, mã lặp, số âm. Không tính là xuất bán, không công bốc; lưu thành 1 phiếu ở Đã nhập, xoá phiếu đó thì tồn trở lại.</div>
+   <div class="sec">Kho 1 – chuối xanh (theo lô)</div><div class="group">${L.join('')||'<div class="empty">Không có.</div>'}</div>
+   <div class="sec">Mẻ ủ (kho ủ rấm + kho 3)</div><div class="group">${B.join('')||'<div class="empty">Không có.</div>'}</div>
+   <div class="sec">Thành phẩm sau lọc (chưa xuất)</div><div class="group">${P.join('')||'<div class="empty">Không có.</div>'}</div>
+   <div class="sec">Lý do</div><div class="group"><div class="row"><input class="xq" style="width:100%;text-align:left" id="seNote" value="${esc(E.note||'')}" placeholder="VD: xoá số cũ trước khi cân chỉnh app"></div></div>
+   <div id="seSum" class="auto" style="margin-top:10px"></div>
+   <div style="display:flex;gap:10px;margin:14px 0 30px"><button class="btn block" id="seCancel" style="flex:1">Huỷ</button><button class="btn block pri" id="seSave" style="flex:2">Lưu chỉnh tồn</button></div>`}
+function stkDiff(C){const E=S.stkE,adjL=[],adjB=[],lines=[],txt=[];
+  for(const [k,v] of Object.entries(E.v)){if(String(v).trim()==='')continue;const real=num(v),[ty,id]=[k.slice(0,1),k.slice(2)];
+    if(ty==='L'){const x=C.lotById.get(id);if(!x)continue;const d=r3(x.left-real);if(Math.abs(d)>1e-6){adjL.push({id,lot:x.lot,kg:d});txt.push(esc(x.lot)+': '+fm(x.left)+' → '+fm(real)+' kg')}}
+    else if(ty==='B'){const b=C.bat.get(id);if(!b)continue;const d=r3(b.left-real);if(Math.abs(d)>1e-6){adjB.push({b:id,code:b.code,kg:d});txt.push(esc(b.code)+': '+fm(b.left)+' → '+fm(real)+' kg')}}
+    else if(ty==='P'){const p=prodOf(id),have=C.tp.get(id)||0,q=q4(have-real/(p.kg||1));if(Math.abs(q)>1e-6){lines.push({p:id,q,kg:r3(q*(p.kg||1)),g:'huy'});txt.push(esc(p.name)+': '+fm(r3(have*(p.kg||1)),1)+' → '+fm(real,1)+' kg')}}}
+  return {adjL,adjB,lines,txt}}
+function bindStkEdit(){const C=calcCh(),upd=()=>{const d=stkDiff(C),e=$('#seSum');if(e)e.innerHTML=d.txt.length?'<b>Sẽ chỉnh '+d.txt.length+' dòng:</b><br>'+d.txt.join('<br>'):'Chưa gõ dòng nào.'};
+  $$('[data-se]').forEach(el=>el.oninput=()=>{S.stkE.v[el.dataset.se]=el.value;upd()});const n=$('#seNote');if(n)n.oninput=()=>S.stkE.note=n.value;upd();
+  $('#seCancel').onclick=()=>{S.stkE=null;render()};
+  $('#seSave').onclick=async()=>{const d=stkDiff(calcCh());if(!d.txt.length)return toast('Chưa gõ tồn thực tế ở dòng nào');
+    if(!await ask(`Chỉnh tồn ${d.txt.length} dòng?\n\n${d.txt.join('\n').replace(/<[^>]+>/g,'')}`))return;
+    const doc={kind:'cxuat',huy:1,adj:1,date:today(),dest:'huy',lines:d.lines,adjL:d.adjL,adjB:d.adjB,kgX:0,boc:0,bocTien:0,people:0,hours:0,hv:2,note:(S.stkE.note||'').trim()||'Chỉnh sửa tồn',by:S.uid,at:Date.now()};
+    try{await S.db.doc('mlog/'+newId(doc.date)).set(doc);toast('✓ Đã chỉnh tồn '+d.txt.length+' dòng');S.stkE=null;render()}catch(e){toast('Lỗi: '+e.message)}}}
+function viewStockCh(v){const C=calcCh();if(S.stkE&&isApprover()){v.innerHTML=stkEditHTML(C);bindStkEdit();return}
   const gl=Object.keys(chc().types).map(t=>{const L=(C.lots.get(t)||[]).filter(x=>x.left>0.05);return L.length?`<div class="row"><div class="grow"><div class="t">${esc(tName(t))} · ${fm(L.reduce((s,x)=>s+x.left,0))} kg</div><div class="s">${L.map(x=>esc(x.lot)+' ('+dmy(x.date)+') '+(x.th?fm(x.thLeft)+' thùng · ':'')+fm(x.left)+' kg').join(' · ')}</div></div></div>`:''}).join('');
   const tp=prods().map(p=>{const q=C.tp.get(p.id)||0;return Math.abs(q)>1e-9?`<div class="row"><div class="grow t">${esc(p.name)}</div><div class="num" style="${q<0?'color:var(--bad)':''}">${qU(p,q)}</div></div>`:''}).join('');
-  v.innerHTML=`<h1 class="big">Tồn kho xưởng chuối</h1><div class="sec">Kho 1 – chuối xanh nguyên liệu (theo lô)</div><div class="group">${gl||'<div class="empty">Không có.</div>'}</div>
-   <div class="sec" style="font-size:14px;color:var(--fg)">Kho ủ rấm</div>${roomsHTML(C,tp)}${vtStockHTML('XC')}`; bindBats();bindVtStock()}
+  v.innerHTML=`<h1 class="big">Tồn kho xưởng chuối</h1>${isApprover()?'<button class="btn block" id="stkEd" style="margin:4px 0 6px">✎ Chỉnh sửa tồn</button>':''}<div class="sec">Kho 1 – chuối xanh nguyên liệu (theo lô)</div><div class="group">${gl||'<div class="empty">Không có.</div>'}</div>
+   <div class="sec" style="font-size:14px;color:var(--fg)">Kho ủ rấm</div>${roomsHTML(C,tp)}${vtStockHTML('XC')}`; bindBats();bindVtStock();const se=$('#stkEd');if(se)se.onclick=()=>{S.stkE={v:{},note:''};render()}}
 
 /* ---- Phiếu xưởng chuối ---- */
 function openFormCh(kind,pre){const t0=Object.keys(chc().types)[0];S.form={kind,date:today(),loai:t0,room:'1',gio:new Date(Date.now()+7*36e5).toISOString().slice(11,16),people:'',hours:'',pot:'',ot:'',packs:[],tk:{},o:{},q:{},dest:kind==='cloc'?'all':'win',xe:'',xeO:'',ncc:'',nccQ:'',note:'',hong:''};
