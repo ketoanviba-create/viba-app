@@ -1,3 +1,4 @@
+/* nav.js v7 (16/12/2026): giao diện máy tính kiểu ERP (≥1024 px) – menu trái mọi trang, Trang chủ chỉ số + việc chờ */
 /* nav.js v6 (16/12/2026): ô Mua hàng mở thật – Nhập mua vật tư (erp.html#PNVT), Nhập mua nguyên liệu (#PMUA), Phiếu đã nhập (#list); Lệnh chi cho sx/kho */
 /* nav.js – Khung ERP dùng chung (đợt 1, duyệt 14/12/2026 15:35; đợt 2 duyệt 16:11–16:17: tìm kiếm, Việc chờ tôi, số đếm trên ô, dọn nút cũ)
    - Trang chủ ERP 6 nhóm theo chu trình (index.html gọi vibaHome)
@@ -97,7 +98,7 @@ window.vibaHome=function(el,r,name){css();var T=tiles(r),d=new Date(),WD=['Chủ
    '<div class="vn-srch" id="vnQ0" role="button"><span>🔍</span><input readonly placeholder="Tìm đơn, khách, SĐT, phiếu…" aria-label="Tìm kiếm"></div><div id="vnInbox"></div>';
   if(r!=='admin'&&r!=='view'){var cu=T.filter(function(x){return x.id==='cc'})[0];h+='<a class="card cc" id="vnCC" href="'+esc(cu?cu.u:'chamcong.html')+'"><div style="font-size:28px">⏱️</div><div style="flex:1"><div class="t">Chấm công hôm nay</div><div class="s">Bấm để chấm VÀO / RA</div></div><span class="chev">›</span></a>'}
   h+=gridH(T,r==='ship'?{0:'Nhận đơn → giao → nộp tiền'}:null)+'<div class="vn-note">Ô mờ = phân hệ sắp có.</div></div>';
-  el.innerHTML=h;ccCard();var q0=document.getElementById('vnQ0');if(q0)q0.onclick=function(){srchOpen()};homeLoad(r)};
+  el.innerHTML=h;ccCard();var q0=document.getElementById('vnQ0');if(q0)q0.onclick=function(){srchOpen()};if(wide()){side();pcHome(el,r,name)}homeLoad(r)};
 /* ===== Đợt 2: dữ liệu Trang chủ – số đếm, Việc chờ tôi, tìm kiếm ===== */
 var H={orders:[],erp:[],kho:[],lv:[],miss:0,inbox:[]};
 function gas(op,a){var tok=ls('viba.token');return fetch(window.VIBA_API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({api:1,tok:tok,op:op,a:a||{}})}).then(function(r){return r.json()})}
@@ -130,7 +131,7 @@ async function homeLoad(r){var c=window.claude;for(var i=0;i<150&&!(c&&c.use);i+
   if(H.me.owner||r==='ketoan'||r==='ketoantt'){var E2=H.ED;if(!E2){try{E2=(await db.collection('erpdocs').get()).docs.map(function(d){return d.data()})}catch(e){E2=[]}}H.acct=E2.filter(function(d){return d.st==='approved'&&!d.acctOk})}
   inboxDraw();
   if(['admin','ketoantt','kho','sx'].indexOf(r)>=0){try{var p=await rpc('cc_leave',{fn:'pend'});H.lv=((p&&p.list)||[]).filter(function(x){return x.st==='pend'&&x.can})}catch(e){H.lv=[]}badge('lv',H.lv.length);inboxDraw()}
-  if(r==='admin'||r==='ketoantt'){try{var t=new Date(Date.now()+7*36e5).toISOString().slice(0,10);var d=await rpc('cc_api',{fn:'adm',from:t,to:t});H.miss=((d&&d.miss)||[]).length}catch(e){H.miss=0}badge('cc',H.miss,'o')}}
+  if(r==='admin'||r==='ketoantt'){try{var t=new Date(Date.now()+7*36e5).toISOString().slice(0,10);var d=await rpc('cc_api',{fn:'adm',from:t,to:t});H.miss=((d&&d.miss)||[]).length}catch(e){H.miss=0}badge('cc',H.miss,'o')}try{await pcLoad(r)}catch(e){}}
 function inboxItems(){var L=[];
   H.erp.forEach(function(d){L.push({k:'chi',d:d})});if(H.kho.length)L.push({k:'kho',d:H.kho});H.lv.forEach(function(x){L.push({k:'lv',d:x})});(H.fail||[]).forEach(function(o){L.push({k:'fail',d:o})});return L}
 function inboxDraw(){var box=document.getElementById('vnInbox');if(!box)return;var L=inboxItems(),X=extraRows();if(!L.length&&!X.h){box.innerHTML='';return}var NN=L.length-(H.kho.length?1:0)+H.kho.length+X.n;
@@ -223,5 +224,75 @@ function bcList(r){var A=r==='admin',KT=r==='ketoan'||r==='ketoantt',G=[];functi
 window.vibaBaoCao=function(el,r){css();r=r||role();var G=bcList(r);var h='<h1 class="big" style="font-size:26px;margin:4px 0 8px">Báo cáo</h1>';
   h+=G.map(function(x){return '<div class="vn-g">'+x[0]+'</div><div class="group">'+x[1].map(function(y){return '<a class="vn-r" href="'+esc(y[2])+'"><span class="g"><span class="t" style="display:block">'+esc(y[0])+'</span><span class="s">'+esc(y[1])+'</span></span><span class="chev">›</span></a>'}).join('')+'</div>'}).join('')||'<div class="vn-note">Chưa có báo cáo cho tài khoản này.</div>';
   el.innerHTML=h};
-if(window.APP_MODE!=='home'){if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',bar);else bar();if(/sanxuat/.test(location.pathname))sxw()}
+/* ===== v7 (16/12/2026, duyệt 16:32): giao diện máy tính kiểu ERP – màn rộng ≥ 1024 px: menu phân hệ cố định bên trái mọi trang; Trang chủ có nút tạo nhanh, 4 chỉ số, Việc chờ + khung phải. Điện thoại giữ giao diện ô. ===== */
+var PCW=1024;function wide(){return window.innerWidth>=PCW}
+var PCSS='@media(min-width:1024px){body.vn-pc{padding-left:236px}body.vn-pc #vnBar .bk{display:none}'+
+ '#vnSide{position:fixed;left:0;top:0;bottom:0;width:236px;background:#13283d;color:#c9d6e3;overflow-y:auto;z-index:50;font-size:14px;padding-bottom:20px}'+
+ '#vnSide .lg{display:flex;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid #22405c;color:#fff;font-weight:800;text-decoration:none}#vnSide .lg img{height:34px;background:#fff;border-radius:18px;padding:2px 6px}'+
+ '#vnSide .sg{padding:12px 18px 4px;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:#7f95ab;font-weight:700}'+
+ '#vnSide .si{display:flex;gap:10px;align-items:center;padding:8px 18px;color:#d5e0ea;text-decoration:none;min-height:38px}#vnSide a.si:hover{background:#1c3953}'+
+ '#vnSide a.si.on{background:#1B69A3;color:#fff;border-left:4px solid #f1b400;padding-left:14px}#vnSide .si.off{opacity:.38;pointer-events:none}'+
+ '#vnSide .si .c{margin-left:auto;background:#c0362c;color:#fff;border-radius:9px;font-size:11px;padding:0 6px}'+
+ 'body.vn-pc.vn-wide .wrap{max-width:1180px}'+
+ '.vn-home.pc .tiles-pc-hide{display:none}.vn-home.pc .brandbar{display:none}'+
+ '.vn-pch{display:flex;align-items:center;gap:10px;margin:2px 0 14px}.vn-pch h1{margin:0;font-size:24px;white-space:nowrap}.vn-pch .sp{flex:1}'+
+ '.vn-pbt{white-space:nowrap;display:inline-flex;align-items:center;gap:6px;border-radius:9px;padding:9px 14px;font-weight:700;font-size:14px;text-decoration:none;background:#1B69A3;color:#fff;border:1px solid #1B69A3}.vn-pbt.g{background:var(--card,#fff);color:#1B69A3}'+
+ '.vn-kp{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:0 0 14px}.vn-k{background:var(--card,#fff);border:1px solid var(--line,#dde3ea);border-radius:12px;padding:12px 14px;text-decoration:none;color:inherit}'+
+ '.vn-k .l{font-size:13px;color:var(--muted)}.vn-k .v{font-size:22px;font-weight:800;margin-top:4px}.vn-k .s{font-size:12.5px;color:var(--faint,#889)}'+
+ '.vn-2c{display:grid;grid-template-columns:1.25fr 1fr;gap:14px;align-items:start}.vn-2c>div>.vn-g:first-child{margin-top:4px}'+
+ '.vn-pt{width:100%;border-collapse:collapse;font-size:13.5px}.vn-pt th{text-align:left;color:var(--muted);font-weight:600;font-size:12.5px;padding:7px 10px;border-bottom:1px solid var(--line,#e5e9ee)}.vn-pt td{padding:7px 10px;border-bottom:1px solid var(--line,#f0f2f5)}.vn-pt .r{text-align:right}'+
+ '.vn-bars{display:flex;align-items:flex-end;gap:6px;height:190px;padding:10px 12px 0}.vn-bars div{flex:1;background:#1B69A3;border-radius:3px 3px 0 0;min-height:2px;position:relative}.vn-bars div.td{background:#f1b400}'+
+ '.vn-bl{display:flex;gap:6px;padding:4px 12px 10px;font-size:10.5px;color:var(--faint,#889)}.vn-bl span{flex:1;text-align:center}}';
+function side(){var r=ls('viba.role');if(!r||document.getElementById('vnSide'))return;css();
+  if(!document.getElementById('vnPcCss')){var s=document.createElement('style');s.id='vnPcCss';s.textContent=PCSS;document.head.appendChild(s)}
+  var T=tiles(r),p=location.pathname.split('/').pop()||'index.html',hh=location.hash,on=function(u){if(!u)return false;var a=u.split('#'),pp=a[0].split('?')[0];if(pp!==p)return false;return !a[1]||hh==='#'+a[1]};
+  var best=null;T.forEach(function(x){if(on(x.u)&&(!best||(x.u.indexOf('#')>=0)))best=x});
+  var h='<a class="lg" href="index.html"><img src="logo2.png" alt="">VIBA ERP</a><a class="si'+(p==='index.html'?' on':'')+'" href="index.html">🏠 Trang chủ</a>';
+  [0,1,2,3,4,5].forEach(function(g){var L=T.filter(function(x){return x.g===g});if(!L.length)return;h+='<div class="sg">'+esc(G[g][0])+'</div>'+L.map(function(x){return x.u?'<a class="si'+(x===best?' on':'')+'" href="'+esc(x.u)+'" data-sid="'+esc(x.id)+'">'+x.ic+' '+esc(x.n)+'</a>':'<span class="si off">'+x.ic+' '+esc(x.n)+'</span>'}).join('')});
+  var a=document.createElement('aside');a.id='vnSide';a.innerHTML=h;document.body.appendChild(a);document.body.classList.add('vn-pc');if(p==='index.html'||p==='erp.html')document.body.classList.add('vn-wide');
+  a.querySelectorAll('a.si').forEach(function(x){x.addEventListener('click',function(){var u=x.getAttribute('href');if(u&&u.split('#')[0]===p&&u.indexOf('#')>=0){setTimeout(function(){location.reload()},30)}})})}
+function sideBadge(id,n){var a=document.querySelector('#vnSide [data-sid="'+id+'"]');if(!a)return;var c=a.querySelector('.c');if(!n){if(c)c.remove();return}if(!c){c=document.createElement('span');c.className='c';a.appendChild(c)}c.textContent=n}
+function pcHome(el,r,name){var d=new Date(),dd=('0'+d.getDate()).slice(-2)+'/'+('0'+(d.getMonth()+1)).slice(-2),WD=['Chủ nhật','Thứ Hai','Thứ Ba','Thứ Tư','Thứ Năm','Thứ Sáu','Thứ Bảy'];
+  var buy=['admin','ketoantt','kho','sx'].indexOf(r)>=0,btn=(r==='admin'?'<a class="vn-pbt g" href="quanly.html#t=dash">＋ Đơn hàng</a>':'')+(buy?'<a class="vn-pbt g" href="erp.html#PMUA">＋ Nhập mua nguyên liệu</a><a class="vn-pbt" href="erp.html#PNVT">＋ Nhập mua vật tư</a>':'');
+  var hm=el.querySelector('.vn-home')||el;hm.classList.add('pc');
+  var hd=document.createElement('div');hd.className='vn-pch';hd.innerHTML='<h1>Chào '+esc(name||'bạn')+' · '+WD[d.getDay()]+' '+dd+'</h1><span class="sp"></span>'+btn;
+  var hello=hm.querySelector('.hello'),big=hm.querySelector('h1.big');if(hello)hello.style.display='none';if(big)big.replaceWith(hd);
+  var kp=document.createElement('div');kp.className='vn-kp';kp.id='vnKp';kp.innerHTML='<div class="vn-k"><div class="l">Đang tải số liệu…</div><div class="v">–</div></div>';
+  var srch=hm.querySelector('#vnQ0');if(srch)srch.after(kp);
+  var two=document.createElement('div');two.className='vn-2c';two.innerHTML='<div id="vnL"></div><div id="vnR"></div>';kp.after(two);
+  var L=two.querySelector('#vnL'),ib=hm.querySelector('#vnInbox'),cc=hm.querySelector('#vnCC');if(cc)L.appendChild(cc);if(ib)L.appendChild(ib);
+  [].slice.call(hm.children).forEach(function(x){if([hd,kp,two,srch].indexOf(x)<0)x.classList.add('tiles-pc-hide')})}
+var VDAY=function(t){return new Date(t+7*36e5).toISOString().slice(0,10)};
+function kpH(l,v,s,u,col){return '<a class="vn-k"'+(u?' href="'+esc(u)+'"':'')+'><div class="l">'+esc(l)+'</div><div class="v"'+(col?' style="color:'+col+'"':'')+'>'+v+'</div><div class="s">'+s+'</div></a>'}
+async function pcLoad(r){if(!wide()||!document.getElementById('vnKp'))return;var db=H.db;if(!db)return;var uid=H.me.uid,today=VDAY(Date.now()),ym=today.slice(0,7),K=[],R='';
+  var num=function(v){v=+v;return isFinite(v)?v:0},la=function(l){var p=num(l.price),dc=Math.min(100,Math.max(0,num(l.disc)));var u=dc?Math.round(p*(1-dc/100)):p;return Math.round(Math.max(0,num(l.qty)-num(l.ret))*u)};
+  var ED=H.ED;if(!ED&&['sx','kho','ketoan','ketoantt'].indexOf(r)>=0){try{ED=(await db.collection('erpdocs').get()).docs.map(function(d){return Object.assign({},d.data(),{id:d.id})})}catch(e){ED=[]}}ED=ED||[];
+  var SM=[];if(['admin','sx','kho','ketoan','ketoantt'].indexOf(r)>=0){try{SM=(await db.collection('stockmoves').get()).docs.map(function(d){return d.data()})}catch(e){SM=[]}}
+  var CAT={};try{var mc=(await db.doc('mcfg/main').get()).data()||{};CAT=(mc.vt&&mc.vt.cat)||{}}catch(e){}
+  var vt={};SM.forEach(function(m){if(!(m.wh==='NM'||m.wh==='XC')||!/^VT/i.test(String(m.item||'')))return;var k=m.wh+'|'+m.item,x=vt[k]||(vt[k]={wh:m.wh,it:m.item,q:0,v:0,u7:0});var q=num(m.qty);x.q+=q;x.v+=q*num(m.cost);if(q<0&&String(m.date||'')>=VDAY(Date.now()-7*864e5))x.u7+=-q});
+  var VL=Object.keys(vt).map(function(k){return vt[k]}),tv=VL.reduce(function(a,x){return a+x.v},0),tvNM=VL.filter(function(x){return x.wh==='NM'}).reduce(function(a,x){return a+x.v},0);
+  var low=VL.filter(function(x){return x.u7>0&&x.q<x.u7}).sort(function(a,b){return a.q/a.u7-b.q/b.u7});
+  var stuck=ED.filter(function(d){return d.type==='PXVT'&&d.st==='submitted'}),buyM=ED.filter(function(d){return (d.type==='PNVT'||d.type==='PMUA')&&!d.revOf&&['approved','synced','locked'].indexOf(d.st)>=0&&!(d.ref&&d.ref.from==='TDK')&&String(d.date||'').slice(0,7)===ym});
+  var noInv=ED.filter(function(d){return (d.type==='PNVT'||d.type==='PMUA')&&!d.revOf&&['approved','synced','locked'].indexOf(d.st)>=0&&!(d.ref&&d.ref.from==='TDK')&&(!d.ref||!d.ref.inv||d.ref.inv.loai==='none')});
+  if(r==='admin'||r==='ketoantt'||r==='ketoan'){var O=H.orders||[],dn=function(o){return o.doneAt?VDAY(num(o.doneAt)):(o.dlvDate||o.date)},rv=function(o){return (o.lines||[]).reduce(function(a,l){return a+la(l)},0)};
+    var D=O.filter(function(o){return o.status==='done'}),day={};D.forEach(function(o){var k=dn(o);day[k]=(day[k]||0)+rv(o)});
+    var td=D.filter(function(o){return dn(o)===today}),mo=D.filter(function(o){return String(dn(o)).slice(0,7)===ym});
+    var wait=O.filter(function(o){return o.status==='new'}),shp=O.filter(function(o){return o.status==='shipping'}),late=wait.concat(shp).filter(function(o){return (o.dlvDate||o.date)<today});
+    var pend=ED.filter(function(d){return d.type==='LCHI'&&d.st==='submitted'});
+    K.push(kpH('Doanh thu đã giao hôm nay',fm(td.reduce(function(a,o){return a+rv(o)},0)),td.length+' đơn · tháng '+fmk(mo.reduce(function(a,o){return a+rv(o)},0)),r==='admin'||r==='ketoantt'?'quanly.html#t=sales':''));
+    K.push(kpH('Đơn chờ giao / quá hạn',wait.length+' / <span style="color:#c0362c">'+late.length+'</span>','đang giao '+shp.length,r==='admin'||r==='ketoan'||r==='ketoantt'?'quanly.html#t=vdon':''));
+    K.push(kpH('Tồn vật tư (NM + XC)',fmk(tv),'NM '+fmk(tvNM)+' · XC '+fmk(tv-tvNM),'erp.html#vt'));
+    K.push(kpH('Lệnh chi chờ duyệt',pend.length,fmk(pend.reduce(function(a,d){return a+num(d.total)},0))+' đ','erp.html#pay',pend.length?'#b26a00':''));
+    var days=[];for(var i=13;i>=0;i--)days.push(VDAY(Date.now()-i*864e5));var mx=Math.max.apply(null,days.map(function(k){return day[k]||0}).concat([1]));
+    R='<div class="vn-g">Doanh thu 14 ngày theo ngày giao</div><div class="group" style="padding:0"><div class="vn-bars">'+days.map(function(k){return '<div class="'+(k===today?'td':'')+'" title="'+k.slice(8)+'/'+k.slice(5,7)+': '+fm(day[k]||0)+'" style="height:'+Math.round((day[k]||0)/mx*100)+'%"></div>'}).join('')+'</div><div class="vn-bl">'+days.map(function(k){return '<span>'+k.slice(8)+'</span>'}).join('')+'</div></div>'}
+  else{var myp=ED.filter(function(d){return d.type==='LCHI'&&d.createdBy===uid&&d.st==='submitted'});
+    K.push(kpH('Phiếu nhập mua tháng này',buyM.length,fmk(buyM.reduce(function(a,d){return a+num(d.total)},0))+' đ · chưa có hoá đơn '+noInv.length,'erp.html#list'));
+    K.push(kpH('Vật tư sắp hết (dưới 7 ngày dùng)',low.length,low[0]?esc(low[0].it)+' '+esc((CAT[low[0].it]||{}).n||'')+' – '+esc(low[0].wh)+' còn '+fm(low[0].q):'không có','erp.html#vt',low.length?'#c0362c':''));
+    K.push(kpH('Phiếu xuất vật tư kẹt',stuck.length,stuck.length?'thiếu tồn – cần nhập mua':'không có','erp.html#list',stuck.length?'#b26a00':''));
+    K.push(kpH('Lệnh chi của tôi chờ duyệt',myp.length,fmk(myp.reduce(function(a,d){return a+num(d.total)},0))+' đ','erp.html#pay'));
+    R='<div class="vn-g">Vật tư sắp hết<span><a href="erp.html#vt">Kho vật tư ›</a></span></div><div class="group" style="padding:0"><table class="vn-pt"><tr><th>Mã</th><th>Tên</th><th>Kho</th><th class="r">Tồn</th><th class="r">Dùng 7 ngày</th></tr>'+(low.slice(0,10).map(function(x){return '<tr><td><b>'+esc(x.it)+'</b></td><td>'+esc((CAT[x.it]||{}).n||'')+'</td><td>'+esc(x.wh)+'</td><td class="r" style="color:'+(x.q<=0?'#c0362c':'inherit')+'">'+fm(x.q)+'</td><td class="r">'+fm(x.u7)+'</td></tr>'}).join('')||'<tr><td colspan="5" style="color:var(--muted)">Không có mã nào dưới mức 7 ngày dùng.</td></tr>')+'</table></div>';
+    if(stuck.length||noInv.length)R='<div class="vn-g">Việc cần làm</div><div class="group">'+(stuck.length?linkRow('📦','i5','Nhập mua vật tư còn thiếu',stuck.length+' phiếu xuất vật tư kẹt vì thiếu tồn',stuck.length,'erp.html#list'):'')+(noInv.length?linkRow('🧾','i3','Phiếu nhập chưa có hoá đơn','bổ sung khi nhận hoá đơn NCC',noInv.length,'erp.html#list'):'')+'</div>'+R}
+  var kp=document.getElementById('vnKp');if(kp)kp.innerHTML=K.join('');var rr=document.getElementById('vnR');if(rr)rr.innerHTML=R;
+  sideBadge('chi',(H.erp||[]).length);sideBadge('pnvt',stuck.length)}
+if(window.APP_MODE!=='home'){if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',function(){bar();if(wide())side()});else{bar();if(wide())side()}if(/sanxuat/.test(location.pathname))sxw()}
 })();
