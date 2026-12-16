@@ -2494,7 +2494,7 @@ const TABS={
   sale:[['new','Lên đơn','cart'],['orders','Đơn của tôi','list'],['att','Chấm công','cam'],['report','Báo cáo','chart']],
   ship:[['todo','Cần giao','truck'],['new','Phát sinh','cart'],['done','Đã giao','check'],['report','Báo cáo','chart']],
   kho:[['vnew','Lập phiếu','doc'],['vlist','Phiếu','list'],['vdon','Vận đơn','truck'],['stock','Tồn kho','box']],
-  view:[['orders','Đơn hàng','list'],['vdon','Vận đơn','truck'],['stock','Tồn kho','box']], ketoan:[['dash','Công việc','check'],['vdon','Vận đơn','truck'],['stock','Kho','box']], ketoantt:[['dash','Công việc','check'],['sales','Báo cáo','chart'],['stock','Kho','box']],
+  view:[['orders','Đơn hàng','list'],['vdon','Vận đơn','truck'],['stock','Tồn kho','box']], ketoan:[['dash','Công việc','check'],['vnew','Lập phiếu','doc'],['vlist','Phiếu','list'],['vdon','Vận đơn','truck'],['stock','Kho','box']]/* v158: kế toán lập phiếu nhập/xuất Kho HN, ghi sổ ngay (anh Thuận duyệt 16/12 12:05) */, ketoantt:[['dash','Công việc','check'],['sales','Báo cáo','chart'],['stock','Kho','box']],
   admin:[['dash','Tổng quan','home'],['orders','Đơn hàng','list'],['cust','Khách hàng','users'],['sales','Báo cáo','chart']]};
 /* v157 (14/12/2026, duyệt mẫu F1–F4 20:41): Quản lý chia theo phân hệ ERP – thanh dưới chỉ có mục của phân hệ đang mở.
    ban = Bán hàng · giao = Giao hàng (Vận đơn) · kho = Kho hàng (Tồn kho HN) · ht = Danh mục · Cài đặt · dh = Công việc / 8 chỉ số (vh2.js, mở từ Trang chủ: #m=dh) */
@@ -2505,7 +2505,7 @@ function views(){return{
   ship:{todo:viewShipTodo2,new:viewSaleNew,done:viewShipDone,report:v=>viewShipReport(v,R.uid)},
   kho:{vnew:viewKhoNew,vlist:viewKhoList,vdon:viewVanDon,stock:viewStock,byorder:viewKhoByOrder},
   view:{orders:v=>{orderListView(v,R.orders,{title:'Đơn hàng',who:'saleId'});viewBanner(v)},vdon:v=>{viewVanDon(v);viewBanner(v)},stock:v=>{viewStock(v);viewBanner(v)}},
-  admin:{dash:viewDash,sales:viewSalesRep,vdon:viewVanDon,orders:viewAllOrders,cust:v=>{if(!R._custIn){R._custIn=1;R.ui.catTab='customers';R.ui.catQ=''}viewCatalog(v)},stock:viewStock,catalog:viewCatalog,settings:viewSettings}, ketoan:{dash:v=>{v.innerHTML='<div class="muted" style="padding:24px;text-align:center">Đang tải công việc…</div>'},vdon:viewVanDon,stock:viewStock}, ketoantt:{dash:v=>{v.innerHTML='<div class="muted" style="padding:24px;text-align:center">Đang tải công việc…</div>'},sales:viewSalesRep,stock:viewStock}}}
+  admin:{dash:viewDash,sales:viewSalesRep,vdon:viewVanDon,orders:viewAllOrders,cust:v=>{if(!R._custIn){R._custIn=1;R.ui.catTab='customers';R.ui.catQ=''}viewCatalog(v)},stock:viewStock,catalog:viewCatalog,settings:viewSettings}, ketoan:{dash:v=>{v.innerHTML='<div class="muted" style="padding:24px;text-align:center">Đang tải công việc…</div>'},vdon:viewVanDon,stock:viewStock,vnew:viewKhoNew,vlist:viewKhoList,byorder:viewKhoByOrder}, ketoantt:{dash:v=>{v.innerHTML='<div class="muted" style="padding:24px;text-align:center">Đang tải công việc…</div>'},sales:viewSalesRep,stock:viewStock}}}
 /* v113: tài khoản Chỉ xem (thực tập) – máy chủ chặn mọi thao tác ghi, chỉ đồng bộ đơn hàng, sản phẩm, phiếu kho */
 function viewBanner(v){v.insertAdjacentHTML('afterbegin','<div class="alert" style="margin-bottom:10px">👁 Tài khoản thực tập – <b>chỉ xem</b>, không nhập/sửa được dữ liệu.</div>')}
 function go(tab){if(tab!=='cust')R._custIn=0;if(tab!=='report'){R._repIn=0;R.repUid=null}if(tab!=='sales'&&tab!=='report')R._salIn=0;R.tab=tab;try{localStorage.setItem('viba.tab',R.mode+':'+tab)}catch(e){}render();window.scrollTo({top:0})}
@@ -2650,7 +2650,7 @@ async function init(){render();let c=window.claude;for(let i=0;i<40&&!(c&&c.use)
   render()}
 const _sheetObs=new MutationObserver(()=>{if($('#sheet').hidden)soon()});_sheetObs.observe($('#sheet'),{attributes:true,attributeFilter:['hidden']});
 /* v49: TỰ BÁO CÓ BẢN MỚI – so APP_BUILD với version.json trên máy chủ (lúc mở lại app và mỗi 5 phút); khác thì hiện thanh bấm để tải lại */
-const APP_BUILD='157';
+const APP_BUILD='158';
 async function chkUpdate(){try{const r=await fetch('version.json?'+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();
   if(j&&j.v&&String(j.v)!==APP_BUILD&&!document.getElementById('updBar')){const b=document.createElement('div');b.id='updBar';b.textContent='🔄 Có bản app mới – bấm để cập nhật';
     b.style.cssText='position:fixed;left:12px;right:12px;top:calc(env(safe-area-inset-top,0px) + 8px);z-index:9999;background:#1b6aa5;color:#fff;font-weight:700;text-align:center;padding:12px;border-radius:12px;box-shadow:0 4px 14px rgba(0,0,0,.2);cursor:pointer';
