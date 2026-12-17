@@ -89,7 +89,7 @@ function shLen(sh){return stdH(sh)*60}
 function hrs(r,sh){var o={h:0,ot:0,late:0,early:0,tot:0,miss:!r||!r['in']||!r.out};if(!r)return o;
   if(o.miss)return o;var S=r.ss&&r.ss.length?r.ss:[{'in':r['in'],out:r.out}],tm=0,b0=sh&&sh.b?mins(sh.b):null,b1=sh&&sh.c?mins(sh.c):null,SA=sh&&sh.a?[mins(sh.a)-120,mins(sh.a)-60,mins(sh.a)]:[],/* ca sáng 3 khung: giờ vào ca sáng muộn nhất (ô a, vd 06:00) và 1 giờ, 2 giờ trước đó (05:00, 04:00) */sd=sh&&sh.d?mins(sh.d):null,G=sh&&sh.g!=null&&sh.g!==''?+sh.g:10;
   var bk=function(i,x){return (b0!=null&&b1!=null&&b1>b0&&i<=b0&&x>=b1)?b1-b0:0},tmS=0;/* lượt không chấm ra nghỉ trưa (đi qua trọn giờ nghỉ) thì trừ giờ nghỉ; đã chấm ra/vào trưa thì giữ đúng giờ thực tế */
-  S.forEach(function(q){if(!q['in']||!q.out)return;var i=minOfDay(q['in'].t),x=minOfDay(q.out.t);if(x<=i)return;
+  S.forEach(function(q){if(!q['in']||!q.out||q.vd)return;/* 17/12: lượt quản lý đánh dấu chấm nhầm không tính */var i=minOfDay(q['in'].t),x=minOfDay(q.out.t);if(x<=i)return;
    tm+=x-i-bk(i,x);
    if(G){SA.concat([b1]).forEach(function(s){if(s!=null&&i>=s-G&&i<s)i=s});[b0,sd].forEach(function(e){if(e!=null&&x>e&&x<=e+G)x=e})}/* 12/12: ca sáng vào theo các khung (vd 04:00, 05:00, 06:00) – ra 10:00; ca chiều 13:00–17:00. Vào sớm / ra muộn trong G phút thì coi như đúng giờ ca (không tính tăng ca); quá G phút thì tính đủ theo giờ thực tế. Công vẫn theo giờ thực tế */
    if(x>i)tmS+=x-i-bk(i,x)});
@@ -100,7 +100,11 @@ function lateInfo(l,sh,R,q){var o={late:0,raw:0,early:0,mu:null,vs:null,rn:null}
   if(i>ref){o.raw=i-ref;if(o.raw>LG)o.late=o.raw}
   if(sh.d&&l.out&&!(q&&q.half==='pm')){var x=minOfDay(l.out.t),e=mins(sh.d);if(x<e-LG)o.early=e-x}return o}
 var PTN={NM:'Nhà máy',XC:'Xưởng chuối'};
-function ssTxt(r){if(!r||!r.ss||!r.ss.length||(r.ss.length<2&&r.ss[0].pt===r.wh))return '';return '<div class="mut" style="font-size:12px">'+r.ss.map(function(q){return esc(PTN[q.pt]||q.pt)+' '+hm(q['in']&&q['in'].t)+'–'+(q.out?hm(q.out.t):'…')}).join(' · ')+'</div>'}
+var SRC={scan:'📷',link:'🔗',btn:'👆'};/* 17/12 (duyệt 09:17): nguồn lượt chấm – 📷 quét mã trong app, 🔗 mở từ link mã QR rồi bấm xác nhận */
+function ssTxt(r,adm){if(!r||!r.ss||!r.ss.length)return '';var vd=r.ss.some(function(q){return q.vd});if(!adm&&!vd&&r.ss.length<2&&r.ss[0].pt===r.wh)return '';if(adm&&!vd&&r.ss.length<2&&r.ss[0].pt===r.wh&&!(r.ss[0]['in']&&r.ss[0]['in'].src))return '';
+  return '<div class="mut" style="font-size:12px">'+r.ss.map(function(q,i){var t=esc(PTN[q.pt]||q.pt)+' '+hm(q['in']&&q['in'].t)+(q['in']&&q['in'].src?' '+(SRC[q['in'].src]||''):'')+(q['in']&&q['in'].oc?' <b title="đã xác nhận chấm ngoài giờ ca">⏱</b>':'')+'–'+(q.out?hm(q.out.t):'…');
+    if(q.vd)t='<s>'+t+'</s> <span class="chip c-bd" title="'+esc((q.vd.note||'')+' · '+(q.vd.byName||''))+'">Không tính</span>'+(adm&&r.id?' <button class="btn" data-sv="'+esc(r.id)+'|'+i+'|u" style="padding:1px 7px">↺</button>':'')+'<div style="font-size:11.5px">'+esc(q.vd.note||'')+'</div>';
+    else if(adm&&r.id&&q['in']&&q.out)t+=' <button class="btn" data-sv="'+esc(r.id)+'|'+i+'" style="padding:1px 7px" title="Đánh dấu lượt chấm nhầm">✎</button>';return t}).join(' · ')+'</div>'}
 /* 14/12 (duyệt 11:40): nút ← Về app – trang chấm công mở từ app thì quay lại đúng app đã mở */
 (function(){var b=document.getElementById('back'),r=document.referrer||'',tk=null;try{tk=localStorage['viba.token']}catch(e){}
   if(/from=sx/.test(location.search)){b.href='sanxuat.html';b.textContent='← Về Sản xuất';b.hidden=false}
@@ -158,10 +162,10 @@ function wDraw(){var w=W.w,h='';
   h+='<button class="big '+(isIn?'g':'rd')+'" id="pu">📷 QUÉT MÃ '+(isIn?'CHẤM VÀO':'CHẤM RA')+'</button><div class="mut" id="gs" style="text-align:center">Bấm nút → camera mở trong app → đưa mã QR dán ở xưởng vào khung. Giờ ghi theo máy chủ.</div></div>';
   if(w.wh==='HN')h+='<div class="card" id="team"><h2>👥 Hôm nay ở '+esc(W.wname||'Kho – VP Hà Nội')+'</h2><div class="mut">Đang tải…</div></div>';
   h+='<div class="card"><h2>Công tháng này</h2><div id="my" class="mut">Đang tải…</div></div>';
-  V.innerHTML=h;$('#pu').onclick=function(){geoStart();scan(punch)};
+  V.innerHTML=h;$('#pu').onclick=function(){geoStart();scan(function(q){punch(q,'scan')})};
   var cob=$('#cob');if(cob)cob.onclick=function(){var b=this,m0=W.missOut;b.disabled=true;call({fn:'claim',dev:dev,date:m0.date,time:$('#cot').value,note:$('#con').value}).then(function(){toast('Đã gửi tổ trưởng duyệt',6000);worker()}).catch(function(e){b.disabled=false;toast(e.message,7000)})};
   geoStart();myLoad();segBind();if(w.wh==='HN')teamLoad();
-  if(fresh&&pt&&Date.now()-fresh<600000){var q0=pt;fresh=0;try{window.scrollTo(0,0)}catch(e){}punch(q0)}}
+  if(fresh&&pt&&Date.now()-fresh<600000){var q0=pt;fresh=0;try{window.scrollTo(0,0)}catch(e){}lkAsk(q0,isIn)}}
 function segBind(){document.querySelectorAll('[data-wt]').forEach(function(b){b.onclick=function(){W.tab=b.dataset.wt;wDraw()}})}
 /* người có tài khoản app là người duyệt (tổ trưởng, KTT, anh Nghĩa…) → thêm mục Duyệt đơn */
 function apCheck(){var tok=null;try{tok=localStorage['viba.token']}catch(e){}if(!tok)return;var t0=new Date(Date.now()+7*36e5).toISOString().slice(0,10);Promise.all([lvCall({fn:'pend'}),lvCall({fn:'month',from:t0,to:t0}).then(function(){return 1}).catch(function(){return 0})]).then(function(v){var r=v[0],L=(r.list||[]).filter(function(x){return x.can});W.ap=L.length>0||(r.list||[]).length>0||v[1]===1;W.apN=L.filter(function(x){return x.st==='pend'}).length;if(W.ap&&W.w&&W.w.st==='ok'&&W.tab!=='lv'&&W.tab!=='ap')wDraw()}).catch(function(){})}
@@ -322,8 +326,16 @@ function scan(done){scanStop();var o=document.createElement('div');o.id='scan';o
 var lastPos=null,geoW=null;
 function geoStart(){if(!navigator.geolocation||geoW!=null)return;try{geoW=navigator.geolocation.watchPosition(function(p){lastPos=p},function(){},{enableHighAccuracy:true,maximumAge:15000,timeout:30000})}catch(e){}}
 function getPos(){return new Promise(function(ok,no){if(lastPos&&Date.now()-lastPos.timestamp<60000)return ok(lastPos);if(!navigator.geolocation)return no(new Error('Máy không hỗ trợ định vị'));navigator.geolocation.getCurrentPosition(ok,function(e){no(new Error(e.code===1?'Chưa cho phép quyền Vị trí. Vào cài đặt trình duyệt → cho phép Vị trí cho trang này.':'Chưa lấy được vị trí. Bật GPS, ra chỗ thoáng rồi thử lại.'))},{enableHighAccuracy:true,timeout:25000,maximumAge:20000})})}
-function punch(q){var g=$('#gs'),b=$('#pu');if(b)b.disabled=true;if(g)g.innerHTML='Đã đọc mã. Đang lấy vị trí và gửi…';
-  getPos().then(function(x){var c=x.coords;return call({fn:'punch',p:q.p,k:q.k,dev:dev,lat:c.latitude,lng:c.longitude,acc:c.accuracy})})
+/* 17/12 (người dùng duyệt 09:17): mở từ link mã QR KHÔNG tự chấm nữa – hiện nút xác nhận; chấm VÀO trong giờ nghỉ giữa ca / sau giờ hết ca → hỏi lại */
+function ask2(h,yes,no,cy){modal('<div style="font-size:16px">'+h+'</div><button class="big '+(cy||'g')+'" id="a2y">'+yes+'</button><button class="big" id="a2n" style="background:#e8edf2;color:#13202e">'+no+'</button>');return new Promise(function(ok){$('#a2y').onclick=function(){modal();ok(true)};$('#a2n').onclick=function(){modal();ok(false)};$('#mx').onclick=function(){modal();ok(false)}})}
+function lkAsk(q,isIn){var now=hm(Date.now()),r=W.rec||{},last=null;(r.ss||[]).forEach(function(s){[s['in'],s.out].forEach(function(e){if(e&&e.t&&(!last||e.t>last.t))last={t:e.t,k:e===s['in']?'VÀO':'RA'}})});
+  ask2('<div class="mut">📍 '+esc((PTN[q.p]||q.p))+(W.wsh&&W.wsh.d?' · Ca '+W.wsh.a+'–'+W.wsh.b+', '+W.wsh.c+'–'+W.wsh.d:'')+'</div><h2 style="margin:6px 0">Bạn muốn chấm '+(isIn?'VÀO':'RA')+'?</h2>'+(last?'<div class="mut">Lần chấm gần nhất: '+last.k+' '+hm(last.t)+'</div>':'')+'<div class="mut" style="margin-top:6px">Mở app từ link mã QR không tự chấm. Chỉ khi bấm nút xanh mới ghi giờ.</div>','✓ Chấm '+(isIn?'VÀO':'RA')+' lúc '+now,'Không chấm – chỉ xem công').then(function(y){if(y)punch(q,'link')})}
+function ocNeed(q){var r=W.rec||{},isIn=!r['in']||!!r.out,sh=W.wsh,n=minOfDay(Date.now());if(!isIn||!sh)return '';
+  if(sh.b&&sh.c&&n>=mins(sh.b)&&n<mins(sh.c)-15)return 'giờ nghỉ giữa ca ('+sh.b+'–'+sh.c+')';if(sh.d&&n>=mins(sh.d))return 'sau giờ hết ca ('+sh.d+')';return ''}
+function punch(q,src,oc){var g=$('#gs'),b=$('#pu');var why=oc?'':ocNeed(q);
+  if(why){ask2('<h2 style="margin:0 0 6px">⚠ Đang là '+why+'</h2><div class="wn" style="border-radius:10px;padding:10px">Bây giờ là <b>'+hm(Date.now())+'</b>, ngoài giờ ca. Nếu chấm VÀO bây giờ, phần giờ ngoài ca <b>không được tính công</b> trừ khi tổ trưởng duyệt làm thêm.</div>','Vẫn chấm VÀO (làm thêm)','Không chấm','rd').then(function(y){if(y)punch(q,src,1);else if(g)g.innerHTML='Đã không chấm.'});return}
+  if(b)b.disabled=true;if(g)g.innerHTML='Đã đọc mã. Đang lấy vị trí và gửi…';
+  getPos().then(function(x){var c=x.coords;return call({fn:'punch',p:q.p,k:q.k,dev:dev,lat:c.latitude,lng:c.longitude,acc:c.accuracy,src:src||'scan',oc:oc?1:0})})
   .then(function(r){W.rec=r.rec;toast((r.autoOut?'✓ Đã tự chấm RA ở '+r.autoOut.name+' lúc '+hm(r.autoOut.t)+' · ':'')+'✓ Đã chấm '+(r.kind==='in'?'VÀO':'RA')+' lúc '+hm(r.t),8000);wDraw();$('#gs').innerHTML='<span class="ok">✓ Đã chấm '+(r.kind==='in'?'vào':'ra')+' lúc '+hm(r.t)+' · cách điểm '+r.dist+' m</span>'})
   .catch(function(e){if(b)b.disabled=false;if(g)g.innerHTML='<span class="bad">'+esc(e.message)+'</span>';toast(e.message,7000)})}
 function myLoad(){call({fn:'my',dev:dev}).then(function(r){var L=(r.list||[]).sort(function(a,b){return a.date<b.date?-1:1}),sh=r.sh,T={h:0,ot:0};
@@ -368,7 +380,7 @@ function aToday(whSel){var d=A.data,logs={};d.logs.forEach(function(l){logs[l.wi
     else if(vs)x+='<div class="tm'+(vs.st==='ok'?' ok">✓ ':'">')+'Xin về sớm lúc '+vs.tf+(vs.st==='ok'?'':' – chờ duyệt')+'</div>';
     if(rn)x+='<div class="tm'+(rn.st==='ok'?' ok">✓ ':'">')+'Ra ngoài '+rn.tf+'–'+rn.tt+(rn.st==='ok'?'':' – chờ duyệt')+'</div>';
     var cls=!l||!l['in']?(q&&q.st==='ok'?'in':''):bad?'lt':o.ot>0?'ot':'in';
-    return {b:bad,h:'<div class="tdr '+cls+'"><div class="nm"><b>'+esc(w.name)+'</b><div class="tm">'+tm+'</div>'+x+ssTxt(l)+(A.wh==='all'?'<div class="tm">'+esc(whName(w.wh))+'</div>':'')+'</div><div class="hh">'+(o.miss?'':'<b>'+f1(o.h)+'g</b>'+(o.ot?'<br><span class="wn">+'+hmd(o.ot)+'</span>':''))+'</div>'+(d.ro?'':'<button class="mb" data-man="'+w.id+'" title="Chấm bổ sung">✎</button>')+'</div>'}});
+    return {b:bad,h:'<div class="tdr '+cls+'"><div class="nm"><b>'+esc(w.name)+'</b><div class="tm">'+tm+'</div>'+x+ssTxt(l,!0)+(A.wh==='all'?'<div class="tm">'+esc(whName(w.wh))+'</div>':'')+'</div><div class="hh">'+(o.miss?'':'<b>'+f1(o.h)+'g</b>'+(o.ot?'<br><span class="wn">+'+hmd(o.ot)+'</span>':''))+'</div>'+(d.ro?'':'<button class="mb" data-man="'+w.id+'" title="Chấm bổ sung">✎</button>')+'</div>'}});
   R.sort(function(a,b){return b.b-a.b});var rows=R.map(function(r){return r.h});
   return missCard()+'<div class="card"><div class="row" style="margin-bottom:10px"><h2 class="grow" style="margin:0">Chấm công ngày</h2><input type="date" id="day" value="'+A.day+'" style="width:auto">'+whSel+'<button class="btn" id="rl">↻</button></div>'+
    '<div class="kp"><div><small>Có mặt</small><b class="ok">'+k.pre+'/'+ws.length+'</b></div><div><small>Chưa chấm vào</small><b class="bad">'+k.no+'</b></div><div><small>Đi muộn</small><b style="color:#f07c00">'+k.lt+'</b></div><div><small>Có đơn</small><b style="color:#1b6aa5">'+k.rq+'</b></div></div>'+
@@ -419,6 +431,8 @@ function poster(p){var c=A.data.cfg.pts[p],w=window.open('','_blank');if(!w){toa
    '<div class="st">1. Mở <b>camera điện thoại</b>, quét mã này<br>2. Bấm vào <b>đường link</b> hiện ra → app tự chấm công<br><small>(hoặc mở app VIBA Chấm công → bấm 📷 QUÉT MÃ · không dùng nút quét của Zalo)</small><br>Lần đầu trong ngày = <b>VÀO</b> · lần sau = <b>RA</b> · chỉ chấm được khi đứng tại đây<br><small>Chưa có app: hỏi quản lý gửi link, đăng nhập bằng số điện thoại + họ tên</small></div>'+
    '<p style="color:#5d6b7a;font-size:13px;margin-top:14px">Mã điểm '+p+' · in ngày '+new Date().toLocaleDateString('vi-VN')+'</p><script>setTimeout(function(){print()},600)<\/script></body></html>');w.document.close()}
 function aBind(){var d=A.data;
+  document.querySelectorAll('[data-sv]').forEach(function(b){b.onclick=function(){var p=b.dataset.sv.split('|'),u=p[2]==='u';var note=u?'':prompt('Lý do không tính lượt chấm này (bắt buộc):','App tự chấm khi mở link, nhân viên không chấm');if(!u&&(note===null||note.trim().length<3))return;if(u&&!confirm('Bỏ đánh dấu – tính lại lượt này?'))return;
+    b.disabled=true;call({fn:'ssVoid',id:p[0],i:+p[1],note:note||'',undo:u?1:0}).then(function(){toast(u?'Đã tính lại lượt':'Đã đánh dấu không tính');aLoad()}).catch(function(e){b.disabled=false;toast(e.message,7000)})}});
   document.querySelectorAll('[data-cl]').forEach(function(b){b.onclick=function(){var a={fn:'claimSet',id:b.dataset.cl,act:b.dataset.a==='no'?'no':'ok'};
     if(b.dataset.a==='edit'){var t=prompt('Giờ ra (giờ:phút, ví dụ 16:30)',b.dataset.t&&b.dataset.t!=='—'?b.dataset.t:'');if(!t)return;t=t.trim().replace(/[hH.]/,':');if(!/^\d{1,2}:\d\d$/.test(t)){toast('Giờ chưa đúng (ví dụ 16:30)');return}if(t.length===4)t='0'+t;a.time=t}
     else if(b.dataset.a==='no'&&!confirm('Từ chối giờ ra công nhân khai?'))return;
