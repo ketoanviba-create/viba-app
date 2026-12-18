@@ -1,10 +1,11 @@
-/* VIBA – Đơn đặt trước Tết (tet.js v1, 18/12/2026).
+/* VIBA – Đơn đặt trước Tết (tet.js v2, 18/12/2026 – v2: QR cọc, trừ cọc vào đơn giao, đẩy đơn Chắc chắn sang Kế hoạch xưởng chuối).
    Dữ liệu: tetord/cfg (cấu hình đợt) · tetord/<MÃĐỢT>-NNNN (đơn đặt trước).
    Đơn đặt trước KHÔNG phải đơn bán: không doanh thu, không trừ kho, không sang MISA.
    "Lên đơn giao" mở form đơn của app bán hàng (sale.html) đã điền sẵn – giá, số đơn, công nợ dùng đúng logic app. Đơn bán lưu trường tet:{id,date}. */
 (function(){'use strict';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const nv=v=>typeof v==='number'?(isFinite(v)?v:0):num(v);/* số đã là number giữ nguyên (0.842) */
 const num=v=>{const n=parseFloat(String(v??'').replace(/\./g,'').replace(',','.'));return isFinite(n)?n:0};
 const fm=n=>(Math.round((+n||0)*10)/10).toLocaleString('vi-VN');
 const fm0=n=>Math.round(+n||0).toLocaleString('vi-VN');
@@ -13,6 +14,21 @@ const addD=(d,k)=>{const x=new Date(d+'T00:00:00Z');x.setUTCDate(x.getUTCDate()+
 const dm=d=>d?d.slice(8,10)+'/'+d.slice(5,7):'';const dmy=d=>d?dm(d)+'/'+d.slice(0,4):'';
 const noAcc=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').replace(/Đ/g,'D').toLowerCase();
 const LV={c:'Chắc chắn',h:'Khả năng cao',d:'Dự tính'};
+/* v2: VietQR – cùng tài khoản MB và cách tạo mã của đơn hàng (app.js QR_BANK) */
+const QB={bin:'970422',acc:'3375599999',bank:'MB Bank',name:'Công ty TNHH Nông nghiệp VIBA'};
+const tlv=(i,v)=>i+String(v.length).padStart(2,'0')+v;
+const crc=x=>{let c=0xFFFF;for(const ch of x){c^=ch.charCodeAt(0)<<8;for(let i=0;i<8;i++)c=(c&0x8000)?((c<<1)^0x1021)&0xFFFF:(c<<1)&0xFFFF}return c.toString(16).toUpperCase().padStart(4,'0')};
+const qrPay=(amt,nd)=>{const p=tlv('00','01')+tlv('01','12')+tlv('38',tlv('00','A000000727')+tlv('01',tlv('00',QB.bin)+tlv('01',QB.acc))+tlv('02','QRIBFTTA'))+tlv('53','704')+tlv('54',String(Math.round(amt)))+tlv('58','VN')+tlv('62',tlv('08',nd))+'6304';return p+crc(p)};
+const depNd=o=>('COC '+o.id).slice(0,25);
+/* cọc đã trừ vào đơn bán (orders.dep = {id, amt}) */
+const depUsedL=o=>(S.orders||[]).filter(x=>x.dep&&x.dep.id===o.id&&x.status!=='cancel');
+const depUsed=o=>depUsedL(o).reduce((a,x)=>a+Math.round(+x.dep.amt||0),0);
+const depOk=o=>o.dep&&o.dep.st==='ok'?Math.round(+o.dep.amt||0):0;
+/* v2: Kế hoạch xưởng chuối – dòng gộp Tết */
+const TETN='🧧 Nải tiêu Tết';
+const XMAP0={TP001:'tkg',HH103:'tplus',HH102:'tmini',TP024:'tnai',TP003:'ykg',TP0037:'ynai',HH101:'yplus',HH100:'ymini'};
+const XKG0={tkg:1,tplus:0.842,tmini:0.64,tnai:1,ykg:1,ynai:1,yplus:0.762,ymini:0.593};
+const XNM0={tkg:'Chuối tiêu kg',tplus:'Chuối tiêu Plus',tmini:'Chuối tiêu Mini',tnai:'Chuối tiêu nải',ykg:'Chuối tây kg',ynai:'Chuối tây nải',yplus:'Chuối tây Plus',ymini:'Chuối tây Mini'};
 const S={db:null,me:null,st:{},staff:new Map(),cfg:null,ords:[],orders:[],prods:new Map(),custs:new Map(),tab:null,flt:'all',ready:false};
 function toast(t){const e=$('#toast');e.textContent=t;e.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>e.hidden=true,3200)}
 /* ---------- quyền ---------- */
@@ -77,15 +93,29 @@ function vAll(box){const q=S.q||'';const L=S.ords.filter(o=>!q||noAcc(o.custName
 function sheet(title,html,bind){const s=$('#sheet');s.innerHTML=`<div class="pane"><div class="bar"><button class="btn sm ghost" id="shX">✕</button><h3>${esc(title)}</h3><span style="width:40px"></span></div><div class="body">${html}</div></div>`;s.hidden=false;document.body.style.overflow='hidden';$('#shX').onclick=closeSheet;s.onclick=e=>{if(e.target===s)closeSheet()};bind&&bind(s)}
 function closeSheet(){const s=$('#sheet');s.hidden=true;s.innerHTML='';document.body.style.overflow=''}
 /* ---------- chi tiết ---------- */
+function depQr(o){const a=Math.round(num(o.dep.amt));let svg='';try{svg=window.vibaQR(qrPay(a,depNd(o)))}catch(e){return ''}
+  return `<div id="dQr" style="border:2px solid var(--accent);border-radius:16px;padding:12px;background:#fff;color:#1a2b3c;text-align:center"><div style="font-weight:800;color:#1b6aa5;font-size:15px">🧧 Mã QR thu tiền cọc</div><style>#dQrS svg{width:190px!important;height:190px!important;display:block}</style><div id="dQrS" style="width:190px;height:190px;margin:8px auto 10px;overflow:hidden">${svg}</div>
+   <div style="font-size:24px;font-weight:900;color:#c0392b">${fm0(a)} đ</div><div style="font-size:13px;line-height:1.55">${QB.bank} · <b>${QB.acc}</b><br>${esc(QB.name)}<br>ND: <b style="font-family:monospace;background:#f1f5f9;padding:1px 5px;border-radius:5px">${esc(depNd(o))}</b></div>
+   <button class="btn pri block" id="dQrZ" style="margin-top:10px">🖼️ Gửi ảnh QR cọc qua Zalo</button><div class="muted" style="font-size:12.5px;margin-top:6px;text-align:left">Khách chuyển xong, kế toán thấy khoản ở mục Tiền cọc (chờ xác nhận), đối chiếu sổ phụ MB theo nội dung <b>${esc(depNd(o))}</b> rồi bấm Xác nhận. Khách trả tiền mặt: kế toán xác nhận khi nhận tiền.</div></div>`}
+async function depQrShare(o){const box=$('#dQrS svg');if(!box)return;const a=Math.round(num(o.dep.amt));
+  try{const W=720,H=980,cv=document.createElement('canvas');cv.width=W;cv.height=H;const g=cv.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,W,H);
+    const img=new Image();const xml=new XMLSerializer().serializeToString(box);img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(xml);await new Promise((r,j)=>{img.onload=r;img.onerror=j});
+    g.fillStyle='#1b6aa5';g.font='bold 34px Arial';g.textAlign='center';g.fillText('VIBA FOOD · Tiền cọc đặt trước Tết',W/2,62);g.fillStyle='#1a2b3c';g.font='26px Arial';g.fillText(o.custName||'',W/2,104);
+    g.drawImage(img,110,130,500,500);g.fillStyle='#c0392b';g.font='bold 52px Arial';g.fillText(fm0(a)+' đ',W/2,700);
+    g.fillStyle='#1a2b3c';g.font='28px Arial';g.fillText(QB.bank+' · '+QB.acc,W/2,760);g.fillText(QB.name,W/2,802);g.font='bold 30px monospace';g.fillText('ND: '+depNd(o),W/2,856);g.font='22px Arial';g.fillStyle='#5b6b7b';g.fillText('Đơn đặt trước '+o.id,W/2,910);
+    const blob=await new Promise(r=>cv.toBlob(r,'image/png'));const file=new File([blob],'QR_coc_'+o.id+'.png',{type:'image/png'});
+    if(navigator.canShare&&navigator.canShare({files:[file]}))await navigator.share({files:[file],title:'QR cọc '+o.id});
+    else{const u=URL.createObjectURL(blob),l=document.createElement('a');l.href=u;l.download=file.name;document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);toast('Đã tải ảnh QR – mở Zalo gửi khách')}}catch(e){if(e&&e.name==='AbortError')return;toast('Không tạo được ảnh QR')}}
 function openOrd(o){if(!o)return;const P=plan(o),D=Object.keys(P).sort(),dv=deliveredOf(o),mine=o.saleId===S.me.uid||isMgr();
   let h=`<div><b style="font-size:16px">${esc(o.custName)}</b> <span class="tt-lvl tt-${o.lvl}">${LV[o.lvl]}</span><div class="muted" style="font-size:13px">${esc(o.id)} · sale ${esc(nameOf(o.saleId))}${o.address?' · '+esc(o.address):''}</div></div>`;
   h+=`<div class="tt-tb"><table><tr><th>Ngày giao</th>${(o.lines||[]).map(l=>`<th>${esc(prodOf(l.code).name)}</th>`).join('')}<th>Đơn bán</th></tr>${D.map(d=>`<tr><td>${dm(d)}</td>${(o.lines||[]).map(l=>`<td>${fm(P[d][l.code]||0)}</td>`).join('')}<td>${dv[d]?dv[d].map(x=>esc(x.no||x.id)).join(', '):'<span class="muted">–</span>'}</td></tr>`).join('')}</table></div>`;
-  if(o.dep&&num(o.dep.amt))h+=`<div class="alert ${o.dep.st==='ok'?'g':'w'}">Cọc ${fm0(o.dep.amt)} đ · ${o.dep.st==='ok'?'kế toán đã xác nhận '+dm(new Date(o.dep.okAt+7*36e5).toISOString().slice(0,10)):'chờ kế toán xác nhận'}</div>`;
+  if(o.dep&&num(o.dep.amt)){const used=depUsed(o);h+=`<div class="alert ${o.dep.st==='ok'?'g':'w'}">Cọc ${fm0(o.dep.amt)} đ · ${o.dep.st==='ok'?'kế toán đã xác nhận '+dm(new Date(o.dep.okAt+7*36e5).toISOString().slice(0,10))+(used?' · đã trừ '+fm0(used)+' · còn '+fm0(depOk(o)-used):''):'chờ kế toán xác nhận'}</div>`;
+    if(o.dep.st!=='ok'&&o.st!=='cancel'&&window.vibaQR)h+=depQr(o)}
   if(o.note)h+=`<div class="muted">Ghi chú: ${esc(o.note)}</div>`;
   if(o.req&&o.req.st==='pend')h+=`<div class="alert w">Đang chờ duyệt đề nghị sửa (${esc(o.req.note||'')}).</div>`;
   h+=`<div><b>Lịch sử</b>${(o.hist||[]).slice(-8).map(x=>`<div class="tt-log">${dm(new Date(x.t+7*36e5).toISOString().slice(0,10))} ${new Date(x.t+7*36e5).toISOString().slice(11,16)} · ${esc(nameOf(x.by)||x.by)} · ${esc(x.a)}</div>`).join('')}</div>`;
   if(mine&&o.st!=='cancel')h+=`<button class="btn pri block" id="oEd">${S.cfg.locked&&!isMgr()?'✎ Đề nghị sửa (đã chốt kế hoạch)':'✎ Sửa'}</button><button class="btn danger block" id="oCx">Huỷ đơn đặt trước</button>`;
-  sheet('Đơn đặt trước',h,()=>{const e=$('#oEd');if(e)e.onclick=()=>{closeSheet();editOrd(o)};const c=$('#oCx');if(c)c.onclick=async()=>{const r=prompt('Lý do huỷ (bắt buộc):');if(!r||!r.trim())return;const n=Object.assign({},o,{st:'cancel',cancelNote:r.trim(),hist:(o.hist||[]).concat({t:Date.now(),by:S.me.uid,a:'Huỷ: '+r.trim()})});await saveOrd(n,'Đã huỷ đơn đặt trước');closeSheet()}})}
+  sheet('Đơn đặt trước',h,()=>{const z=$('#dQrZ');if(z)z.onclick=()=>depQrShare(o);const e=$('#oEd');if(e)e.onclick=()=>{closeSheet();editOrd(o)};const c=$('#oCx');if(c)c.onclick=async()=>{const r=prompt('Lý do huỷ (bắt buộc):');if(!r||!r.trim())return;const n=Object.assign({},o,{st:'cancel',cancelNote:r.trim(),hist:(o.hist||[]).concat({t:Date.now(),by:S.me.uid,a:'Huỷ: '+r.trim()})});await saveOrd(n,'Đã huỷ đơn đặt trước');closeSheet()}})}
 /* ---------- A: lập / sửa ---------- */
 function custList(q){q=noAcc(q).trim();if(q.length<2)return[];const out=[];for(const c of S.custs.values()){if(noAcc(c.name+' '+c.code+' '+(c.address||'')).includes(q)){out.push(c);if(out.length>=30)break}}return out}
 function editOrd(o,custCode){const c=S.cfg;if(!c||!c.code)return toast('Chưa mở đợt');const lockReq=!!(o&&c.locked&&!isMgr());
@@ -130,32 +160,61 @@ function agg(){const w=W(),P={},Dd={},Sl={};const prods=(S.cfg.prods||[]);prods.
     const s=Sl[o.saleId]||(Sl[o.saleId]={n:0,c:0,t:{},tieu:0,tay:0});s.n++;if(o.lvl==='c')s.c++;(o.lines||[]).forEach(l=>{s.t[l.code]=(s.t[l.code]||0)+num(l.q);const p=prodOf(l.code);if(p.type&&p.kg)s[p.type]+=num(l.q)*p.kg})});
   return {P,Dd,Sl}}
 function vSum(box){const c=S.cfg,{P,Dd,Sl}=agg(),w=W(),L=live();let tieu=0,tay=0;for(const d in Dd){tieu+=Dd[d].tieu;tay+=Dd[d].tay}
-  const dep=L.reduce((a,o)=>a+(o.dep&&o.dep.st==='ok'?num(o.dep.amt):0),0);const prevT=(c.prods||[]).reduce((a,p)=>a+(p.kg&&p.type==='tieu'?num(p.prev)*p.kg:0),0);
-  let h=`<div class="kpis" style="margin-bottom:12px"><div class="kpi"><div class="l">Khách đã đặt trước</div><div class="v">${new Set(L.map(o=>o.cust)).size}</div></div><div class="kpi"><div class="l">Chuối tiêu (quy kg, có trọng số)</div><div class="v">${fm0(tieu)} kg</div></div><div class="kpi"><div class="l">Chuối tây (quy kg, có trọng số)</div><div class="v">${fm0(tay)} kg</div></div>${prevT?`<div class="kpi"><div class="l">So Tết năm trước (chuối tiêu)</div><div class="v">${tieu>=prevT?'+':''}${Math.round((tieu/prevT-1)*100)}%</div></div>`:''}<div class="kpi"><div class="l">Tiền cọc đã nhận (131 dư Có)</div><div class="v">${fm0(dep/1e6)} tr</div></div></div>`;
+  const dep=S.ords.reduce((a,o)=>a+(o.dep&&!o.dep.close?Math.max(0,depOk(o)-depUsed(o)):0),0);const prevT=(c.prods||[]).reduce((a,p)=>a+(p.kg&&p.type==='tieu'?num(p.prev)*p.kg:0),0);
+  let h=`<div class="kpis" style="margin-bottom:12px"><div class="kpi"><div class="l">Khách đã đặt trước</div><div class="v">${new Set(L.map(o=>o.cust)).size}</div></div><div class="kpi"><div class="l">Chuối tiêu (quy kg, có trọng số)</div><div class="v">${fm0(tieu)} kg</div></div><div class="kpi"><div class="l">Chuối tây (quy kg, có trọng số)</div><div class="v">${fm0(tay)} kg</div></div>${prevT?`<div class="kpi"><div class="l">So Tết năm trước (chuối tiêu)</div><div class="v">${tieu>=prevT?'+':''}${Math.round((tieu/prevT-1)*100)}%</div></div>`:''}<div class="kpi"><div class="l">Tiền cọc còn giữ (131 dư Có)</div><div class="v">${fm0(dep/1e6)} tr</div></div></div>`;
   h+=`<h3 style="margin:6px 2px">Theo sản phẩm <span class="muted" style="font-size:13px;font-weight:600">· trọng số Chắc chắn ${Math.round(w.c*100)}% · Khả năng cao ${Math.round(w.h*100)}% · Dự tính ${Math.round(w.d*100)}%</span></h3><div class="tt-tb"><table><tr><th>Sản phẩm</th><th>Chắc chắn</th><th>Khả năng cao</th><th>Dự tính</th><th>Dự báo có trọng số</th><th>Tết năm trước</th><th>Năng lực tối đa</th><th>Đánh giá</th></tr>`+
     (c.prods||[]).map(p=>{const x=P[p.code]||{c:0,h:0,d:0,wt:0},cap=num(p.cap),over=cap&&x.wt>cap;return `<tr class="${over?'hl':''}"><td>${esc(p.name)} <span class="muted">(${esc(p.unit)})</span></td><td>${fm(x.c)}</td><td>${fm(x.h)}</td><td>${fm(x.d)}</td><td><b>${fm(x.wt)}</b></td><td>${num(p.prev)?fm(p.prev):'–'}</td><td>${cap?fm(cap):'–'}</td><td class="${over?'tt-red':'tt-grn'}">${!cap?'–':over?'Vượt '+fm(x.wt-cap)+' – xem lại':'Đủ'}</td></tr>`}).join('')+'</table></div>';
   const D=Object.keys(Dd).sort();if(D.length){const T=S.cfg.types||{tieu:{days:3},tay:{days:2}};
     h+=`<h3 style="margin:14px 2px 6px">Theo ngày giao <span class="muted" style="font-size:13px;font-weight:600">· kg quy đổi, có trọng số</span></h3><div class="tt-tb"><table><tr><th>Ngày giao</th>${D.map(d=>`<th>${dm(d)}</th>`).join('')}</tr><tr><td>Chuối tiêu</td>${D.map(d=>`<td>${fm0(Dd[d].tieu)}</td>`).join('')}</tr><tr><td class="muted">↳ vào phòng ủ (−${T.tieu.days+1} ngày)</td>${D.map(d=>`<td class="muted">${dm(addD(d,-(T.tieu.days+1)))}</td>`).join('')}</tr><tr><td>Chuối tây</td>${D.map(d=>`<td>${fm0(Dd[d].tay)}</td>`).join('')}</tr><tr><td class="muted">↳ vào phòng ủ (−${T.tay.days+1} ngày)</td>${D.map(d=>`<td class="muted">${dm(addD(d,-(T.tay.days+1)))}</td>`).join('')}</tr></table></div>`}
   const SK=Object.keys(Sl);if(SK.length&&!isSale()){const pc=(c.prods||[]);h+=`<h3 style="margin:14px 2px 6px">Theo sale</h3><div class="tt-tb"><table><tr><th>Sale</th><th>Khách</th>${pc.map(p=>`<th>${esc(p.name)}</th>`).join('')}<th>Tỷ lệ chắc chắn</th></tr>${SK.map(u=>`<tr><td>${esc(nameOf(u))}</td><td>${Sl[u].n}</td>${pc.map(p=>`<td>${fm(Sl[u].t[p.code]||0)}</td>`).join('')}<td>${Math.round(Sl[u].c/Sl[u].n*100)}%</td></tr>`).join('')}</table></div>`}
   h+=`<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">${isMgr()?(c.locked?'<button class="btn" id="sUn">Mở lại kế hoạch (cho sửa tự do)</button>':'<button class="btn pri" id="sLock">✔ Chốt kế hoạch Tết (khoá sửa tự do)</button>'):''}<button class="btn" id="sXls">⬇ Xuất Excel (CSV)</button></div>`;
+  if(canAppr())h+=`<button class="btn pri block" id="sPush" style="margin-top:10px">→ Đẩy sang Kế hoạch xưởng chuối</button><div class="muted" style="font-size:12.5px;margin-top:4px">${S.push&&S.push.at?'Đã đẩy lần trước '+dm(new Date(S.push.at+7*36e5).toISOString().slice(0,10))+' '+new Date(S.push.at+7*36e5).toISOString().slice(11,16)+' ('+esc(nameOf(S.push.by)||'')+') · ':''}Chỉ đơn Chắc chắn.</div>`;
   h+='<div class="muted" style="font-size:12.5px;margin-top:8px">Dự báo tách khỏi đơn bán (kiểu "Demand Planning / S&OP" của ERP lớn): có mức tin cậy, so năng lực, chốt kế hoạch có người chịu trách nhiệm, lưu vết sửa sau khi chốt.</div>';
   box.innerHTML=h;const lk=$('#sLock');if(lk)lk.onclick=async()=>{if(!confirm('Chốt kế hoạch Tết? Sau khi chốt, sale sửa đơn phải gửi đề nghị để Sản xuất duyệt.'))return;await saveCfg(Object.assign({},c,{locked:true,lockedAt:today(),lockedBy:S.me.uid}),'Đã chốt kế hoạch')};
+  const sp=$('#sPush');if(sp)sp.onclick=pushSheet;
   const un=$('#sUn');if(un)un.onclick=async()=>{if(!confirm('Mở lại kế hoạch?'))return;await saveCfg(Object.assign({},c,{locked:false}),'Đã mở lại')};
   $('#sXls').onclick=()=>{const pc=c.prods||[];const rows=[['Mã','Khách','Sale','Mức','Từ','Đến','Cách giao','Cọc','TT cọc'].concat(pc.map(p=>p.name+' ('+p.unit+')')).concat(['Ghi chú','Trạng thái'])];
     S.ords.forEach(o=>rows.push([o.id,o.custName,nameOf(o.saleId),LV[o.lvl],o.from,o.to,o.mode==='once'?'1 lần':'chia đều',num(o.dep&&o.dep.amt),o.dep&&o.dep.st==='ok'?'Đã nhận':o.dep&&num(o.dep.amt)?'Chờ KT':''].concat(pc.map(p=>{const l=(o.lines||[]).find(x=>x.code===p.code);return l?num(l.q):0})).concat([o.note||'',o.st==='cancel'?'Huỷ':''])));
     const csv='\ufeff'+rows.map(r=>r.map(x=>'"'+String(x??'').replace(/"/g,'""')+'"').join(',')).join('\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='Dat_truoc_'+c.code+'_'+today()+'.csv';a.click()}}
+/* ---------- v2 – mục 3: đẩy đơn Chắc chắn sang Kế hoạch xưởng chuối (mlog/KH<ngày xuất xưởng>) ---------- */
+const xp=id=>(S.xp&&S.xp[id])||{name:XNM0[id]||id,kg:XKG0[id]||1};
+const xmap=()=>Object.assign({},XMAP0,(S.cfg&&S.cfg.xmap)||{});
+function pushCalc(off){const M=xmap(),A={},skip=new Set();
+  S.ords.filter(o=>o.st!=='cancel'&&o.lvl==='c').forEach(o=>{const P=plan(o);for(const d in P)for(const code in P[d]){const q=nv(P[d][code]);if(!(q>0))continue;const pid=M[code];if(!pid){skip.add(code);continue}
+    const xd=addD(d,-off),pr=prodOf(code),kg=q*(nv(pr.kg)||1);const k=xd+'|'+pid;const r=A[k]||(A[k]={d:xd,gd:d,p:pid,kg:0,c:{}});r.kg+=kg;r.c[o.custName]=(r.c[o.custName]||0)+kg}});
+  const R=Object.values(A).map(r=>Object.assign(r,{kg:Math.round(r.kg*1000)/1000,n:Object.keys(r.c).length})).sort((a,b)=>(a.d+a.p).localeCompare(b.d+b.p));return {R,skip:[...skip]}}
+function pushSheet(){let off=S.push&&S.push.off!=null?S.push.off:1;const draw=()=>{const {R,skip}=pushCalc(off),M=xmap(),C=S.ords.filter(o=>o.st!=='cancel'&&o.lvl==='c');
+    const prev=(S.push&&S.push.rows)||[],pk=r=>r.d+'|'+r.p,PV=new Map(prev.map(r=>[pk(r),r]));let ch=0,del=0;R.forEach(r=>{const o=PV.get(pk(r));if(!o||Math.abs(nv(o.kg)-r.kg)>1e-6)ch++});prev.forEach(o=>{if(!R.some(r=>pk(r)===pk(o)))del++});
+    const D=[...new Set(R.map(r=>r.d))];
+    return `<div class="alert w">Chỉ đẩy đơn <b>Chắc chắn</b> (${C.length} đơn). Đơn Khả năng cao / Dự tính không sang sản xuất; khi sale đổi đơn lên Chắc chắn, lần đẩy sau tự thêm.</div>
+    <div><div class="muted" style="font-size:13px;margin-bottom:4px">Ngày xuất xưởng</div><div class="tt-chips"><button data-off="1" class="${off===1?'on':''}">= ngày giao − 1 (mặc định)</button><button data-off="0" class="${off===0?'on':''}">= ngày giao</button></div></div>
+    <div class="muted" style="font-size:13px">Quy đổi mã</div><div class="tt-tb"><table><tr><th>Mã bán hàng</th><th>Mã Xưởng chuối</th></tr>${(S.cfg.prods||[]).map(p=>`<tr><td>${esc(p.code)} ${esc(p.name)} <span class="muted">(${esc(p.unit)})</span></td><td>${M[p.code]?esc(xp(M[p.code]).name)+' <span class="muted">('+esc(M[p.code])+')</span>':'<span class="muted">không thuộc xưởng chuối – bỏ qua</span>'}</td></tr>`).join('')}</table></div>
+    <div class="muted" style="font-size:13px">Xem trước – mỗi mã 1 dòng “${esc(TETN)} · ${esc(S.cfg.code)}” mỗi ngày (cộng tất cả khách Chắc chắn)</div>
+    <div class="tt-tb"><table><tr><th>Xuất xưởng</th><th>Mã xưởng</th><th>SL</th><th>Số khách</th><th>Giao</th></tr>${R.map(r=>{const p=xp(r.p);return `<tr><td>${dm(r.d)}</td><td>${esc(p.name)}</td><td><b>${fm(p.kg&&p.kg!==1?r.kg/p.kg:r.kg)}</b> ${p.kg&&p.kg!==1?esc(p.u||'gói'):'kg'}</td><td>${r.n}</td><td>${dm(r.gd)}</td></tr>`}).join('')||'<tr><td colspan="5" class="muted">Chưa có đơn Chắc chắn nào.</td></tr>'}</table></div>
+    <div class="muted" style="font-size:12.5px">${C.length} đơn Chắc chắn · ${D.length} ngày · ${R.length} dòng${prev.length?' · so lần trước: '+ch+' dòng mới/đổi số, '+del+' dòng xoá':''}. Dòng Tết nhận diện bằng tên “${esc(TETN)} · ${esc(S.cfg.code)}”, đẩy lại chỉ thay các dòng này, không cộng trùng, không đụng dòng khách khác.</div>
+    <button class="btn pri block" id="xGo" ${R.length||prev.length?'':'disabled'}>Đẩy sang Kế hoạch xưởng (${R.length} dòng – chỉ Chắc chắn)</button>`};
+  const open=()=>sheet('Đẩy sang Kế hoạch xưởng chuối',draw(),()=>{$$('[data-off]').forEach(b=>b.onclick=()=>{off=+b.dataset.off;open()});const g=$('#xGo');if(g)g.onclick=()=>doPush(off,g)});open()}
+async function doPush(off,btn){const {R}=pushCalc(off),N=TETN+' · '+S.cfg.code,prev=(S.push&&S.push.rows)||[];const D=[...new Set(R.map(r=>r.d).concat(prev.map(r=>r.d)))].sort();
+  if(!confirm('Đẩy '+R.length+' dòng Tết (chỉ đơn Chắc chắn) vào Kế hoạch xưởng chuối của '+D.length+' ngày?'))return;btn.disabled=true;const r3=x=>Math.round(x*1000)/1000,q4=x=>Math.round(x*1e4)/1e4;let ok=0,err=[];
+  for(const d of D){try{const g=await S.db.doc('mlog/KH'+d).get();const o=g&&g.exists?JSON.parse(JSON.stringify(g.data())):{kind:'cplan',date:d,q:{},kh:[]};o.kind='cplan';o.date=d;o.q=o.q||{};o.kh=o.kh||[];
+      for(const x of o.kh.filter(x=>x.n===N)){const p=xp(x.p);const v=q4(nv(o.q[x.p])-nv(x.kg)/(p.kg||1));if(v>1e-4)o.q[x.p]=v;else delete o.q[x.p]}o.kh=o.kh.filter(x=>x.n!==N);
+      for(const r of R.filter(r=>r.d===d)){const p=xp(r.p);o.kh.push({n:N,k:'',p:r.p,kg:r3(r.kg)});o.q[r.p]=q4(nv(o.q[r.p])+r.kg/(p.kg||1))}
+      o.by=S.me.uid;o.at=Date.now();await S.db.doc('mlog/KH'+d).set(o);ok++}catch(e){err.push(dm(d))}}
+  try{await S.db.doc('tetord/push').set({type:'push',dot:S.cfg.code,off,at:Date.now(),by:S.me.uid,rows:R.map(r=>({d:r.d,gd:r.gd,p:r.p,kg:r3(r.kg),n:r.n,c:Object.entries(r.c).map(([k,v])=>({n:k,kg:r3(v)}))}))})}catch(e){err.push('nhật ký')}
+  closeSheet();toast(err.length?'Đã đẩy '+ok+' ngày, lỗi: '+err.join(', '):'Đã đẩy '+R.length+' dòng Tết sang Kế hoạch xưởng ('+ok+' ngày)')}
 /* ---------- D: đến hạn giao ---------- */
 function vDue(box){const L=live().filter(o=>isSale()?o.saleId===S.me.uid:true);const dd=S.dd||addD(today(),1);
   const rows=[];L.forEach(o=>{const p=plan(o)[dd];if(p&&Object.keys(p).length)rows.push({o,p,done:(deliveredOf(o)[dd]||[])})});
   let h=`<label class="f" style="margin-bottom:10px">Ngày giao<input type="date" id="dD" value="${dd}"></label>`;
   if(!S.cfg.locked)h+='<div class="alert w" style="margin-bottom:10px">Kế hoạch chưa chốt – số dưới là theo đơn đặt trước hiện tại.</div>';
-  h+=rows.map(r=>`<div class="tt-it ${r.o.lvl}"><div class="t">${esc(r.o.custName)} <span class="tt-lvl tt-${r.o.lvl}">${LV[r.o.lvl]}</span></div><div class="s">${esc(r.o.id)}${!isSale()?' · '+esc(nameOf(r.o.saleId)):''}</div>
+  h+=rows.map(r=>`<div class="tt-it ${r.o.lvl}"><div class="t">${esc(r.o.custName)} <span class="tt-lvl tt-${r.o.lvl}">${LV[r.o.lvl]}</span></div><div class="s">${esc(r.o.id)}${!isSale()?' · '+esc(nameOf(r.o.saleId)):''}${depOk(r.o)?' · 🧧 cọc còn '+fm0(depOk(r.o)-depUsed(r.o))+' đ':''}</div>
     <div style="font-size:14px;margin-top:4px">${Object.keys(r.p).map(k=>esc(prodOf(k).name)+' <b>'+fm(r.p[k])+'</b> '+esc(prodOf(k).unit||'')).join(' · ')}</div>
     ${r.done.length?`<div class="alert g" style="margin-top:8px">✓ Đã lên đơn ${r.done.map(x=>esc(x.no||x.id)).join(', ')}</div>`:(r.o.saleId===S.me.uid||isMgr()?`<div style="display:flex;gap:8px;margin-top:8px"><button class="btn pri" style="flex:1" data-go="${esc(r.o.id)}">⇄ Lên đơn giao</button><button class="btn" data-skip="${esc(r.o.id)}">Không giao</button></div>`:'')}</div>`).join('')||'<div class="empty">Không có đơn đặt trước nào giao ngày này.</div>';
-  h+='<div class="muted" style="font-size:12.5px;margin-top:8px">“Lên đơn giao” mở form đơn hàng đã điền sẵn khách, sản phẩm, số lượng, ngày giao; giá theo bảng giá khách. Sửa số thực tế rồi bấm Gửi như đơn thường. Tiền cọc ghi ở ghi chú đơn để kế toán bù trừ khi thu.</div>';
+  h+='<div class="muted" style="font-size:12.5px;margin-top:8px">“Lên đơn giao” mở form đơn hàng đã điền sẵn khách, sản phẩm, số lượng, ngày giao; giá theo bảng giá khách. Sửa số thực tế rồi bấm Gửi như đơn thường. Tiền cọc đã xác nhận được trừ vào đơn giao (mặc định ở ngày giao cuối), QR và công nợ dùng số còn phải thu.</div>';
   box.innerHTML=h;$('#dD').onchange=e=>{S.dd=e.target.value;render()};
-  $$('[data-go]').forEach(b=>b.onclick=()=>{const o=S.ords.find(x=>x.id===b.dataset.go),p=plan(o)[dd];const dep=o.dep&&o.dep.st==='ok'&&num(o.dep.amt)?' · Khách đã cọc '+fm0(o.dep.amt)+' đ (đơn '+o.id+')':'';
-    try{localStorage.setItem('viba.tetFill',JSON.stringify({id:o.id,date:dd,cust:o.cust,custName:o.custName,address:o.address||'',lines:Object.keys(p).map(k=>({code:k,name:prodOf(k).name,qty:p[k]})),note:'Đặt trước Tết '+o.id+dep,at:Date.now()}))}catch(e){}
+  $$('[data-go]').forEach(b=>b.onclick=()=>{const o=S.ords.find(x=>x.id===b.dataset.go),p=plan(o)[dd];const rem=depOk(o)-depUsed(o),last=Object.keys(plan(o)).sort().filter(d=>!(deliveredOf(o)[d]||[]).length).pop()===dd;
+    const dep=rem>0?{id:o.id,rem,last,ref:[o.dep.method,o.dep.ref].filter(Boolean).join(' ')}:null;
+    try{localStorage.setItem('viba.tetFill',JSON.stringify({id:o.id,date:dd,cust:o.cust,custName:o.custName,address:o.address||'',lines:Object.keys(p).map(k=>({code:k,name:prodOf(k).name,qty:p[k]})),note:'Đặt trước Tết '+o.id,dep,at:Date.now()}))}catch(e){}
     location.href=(isMgr()?'quanly.html':'sale.html')+'#t=new&tet=1'});
   $$('[data-skip]').forEach(b=>b.onclick=async()=>{const o=S.ords.find(x=>x.id===b.dataset.skip);const r=prompt('Lý do không giao ngày '+dm(dd)+' (Khách huỷ / Dời ngày / Hết hàng…):');if(!r||!r.trim())return;
     const days=Object.assign({},plan(o));delete days[dd];await saveOrd(Object.assign({},o,{mode:'manual',days,hist:(o.hist||[]).concat({t:Date.now(),by:S.me.uid,a:'Không giao '+dm(dd)+': '+r.trim()})}),'Đã ghi không giao '+dm(dd))})}
@@ -172,13 +231,21 @@ function vReq(box){const L=S.ords.filter(o=>o.req&&o.req.st==='pend'),w=W(),{P}=
   $$('[data-no]').forEach(b=>b.onclick=async()=>{const o=S.ords.find(x=>x.id===b.dataset.no);const why=prompt('Lý do không duyệt (có thể bỏ trống):')??null;if(why===null)return;
     await saveOrd(Object.assign({},o,{req:Object.assign({},o.req,{st:'no',apBy:S.me.uid,apAt:Date.now(),apNote:why}),hist:(o.hist||[]).concat({t:Date.now(),by:S.me.uid,a:'Không duyệt đề nghị sửa'+(why?': '+why:'')})}),'Đã trả lại')})}
 /* ---------- F: tiền cọc ---------- */
-function vDep(box){const c=S.cfg,L=live().filter(o=>num(o.dep&&o.dep.amt)>0||c.depMin);const ok=L.filter(o=>o.dep&&o.dep.st==='ok'),pend=L.filter(o=>o.dep&&o.dep.st==='pend');
-  const s=a=>a.reduce((t,o)=>t+num(o.dep.amt),0);
-  let h=`<div class="kpis" style="margin-bottom:12px"><div class="kpi"><div class="l">Đã nhận</div><div class="v">${fm0(s(ok))}</div></div><div class="kpi"><div class="l">Chờ xác nhận</div><div class="v">${fm0(s(pend))}</div></div><div class="kpi"><div class="l">Còn giữ (131 dư Có)</div><div class="v">${fm0(s(ok))}</div></div></div>`;
-  h+=`<div class="tt-tb"><table><tr><th>Khách</th><th>Sale</th><th>Cọc</th><th>Trạng thái</th><th></th></tr>${L.filter(o=>num(o.dep&&o.dep.amt)>0).map(o=>`<tr><td>${esc(o.custName)}<div class="muted" style="font-size:12px">${esc(o.id)}</div></td><td>${esc(nameOf(o.saleId))}</td><td>${fm0(o.dep.amt)}</td><td class="${o.dep.st==='ok'?'tt-grn':''}">${o.dep.st==='ok'?'Đã nhận '+esc(o.dep.method||'')+(o.dep.ref?' · '+esc(o.dep.ref):''):'Chờ xác nhận'}</td><td>${o.dep.st!=='ok'?`<button class="btn sm pri" data-dep="${esc(o.id)}">Xác nhận</button>`:''}</td></tr>`).join('')||'<tr><td colspan="5" class="muted">Chưa có khoản cọc nào.</td></tr>'}</table></div>`;
-  h+='<div class="muted" style="font-size:12.5px;margin-top:8px">Hạch toán: nhận cọc Nợ 1111/1121 – Có 131 (khách trả trước, dư Có) – <b>không phải doanh thu</b>. Khi giao đơn: bù trừ cọc vào công nợ đơn. Khách huỷ: hoàn cọc hoặc giữ theo thoả thuận (Quản lý duyệt).</div>';
-  box.innerHTML=h;$$('[data-dep]').forEach(b=>b.onclick=()=>{const o=S.ords.find(x=>x.id===b.dataset.dep);
-    sheet('Xác nhận cọc',`<div><b>${esc(o.custName)}</b><div class="muted">${esc(o.id)} · ${fm0(o.dep.amt)} đ</div></div><label class="f">Số tiền thực nhận<input id="cA" inputmode="numeric" value="${fm0(o.dep.amt)}"></label>
+function vDep(box){const c=S.cfg;const L=S.ords.filter(o=>num(o.dep&&o.dep.amt)>0&&(o.st!=='cancel'||depOk(o)));
+  const ok=L.filter(o=>o.dep.st==='ok'),pend=L.filter(o=>o.dep.st!=='ok'&&o.st!=='cancel');const s=a=>a.reduce((t,o)=>t+num(o.dep.amt),0);
+  const held=o=>o.dep.close?0:Math.max(0,depOk(o)-depUsed(o));const tU=ok.reduce((a,o)=>a+depUsed(o),0),tH=ok.reduce((a,o)=>a+held(o),0);
+  let h=`<div class="kpis" style="margin-bottom:12px"><div class="kpi"><div class="l">Đã nhận</div><div class="v">${fm0(s(ok))}</div></div><div class="kpi"><div class="l">Đã trừ vào đơn giao</div><div class="v">${fm0(tU)}</div></div><div class="kpi"><div class="l">Còn giữ (131 dư Có)</div><div class="v">${fm0(tH)}</div></div><div class="kpi"><div class="l">Chờ xác nhận</div><div class="v">${fm0(s(pend))}</div></div></div>`;
+  const dv=o=>depUsedL(o).map(x=>esc(x.no||x.id)+' ('+dm(x.date)+')').join('<br>');
+  h+=`<div class="tt-tb"><table><tr><th>Khách</th><th>Sale</th><th>Đã nhận</th><th>Đã trừ vào đơn</th><th>Còn giữ</th><th>Đơn trừ cọc</th><th></th></tr>${L.map(o=>{const okk=o.dep.st==='ok',u=depUsed(o),hh=held(o),cx=o.st==='cancel';
+    return `<tr class="${cx&&hh?'hl':''}"><td>${esc(o.custName)}<div class="muted" style="font-size:12px">${esc(o.id)}${cx?' · <b class="tt-red">khách huỷ</b>':''}</div></td><td>${esc(nameOf(o.saleId))}</td><td>${okk?fm0(o.dep.amt)+'<div class="muted" style="font-size:12px">'+esc(o.dep.method||'')+(o.dep.ref?' · '+esc(o.dep.ref):'')+'</div>':'<span class="muted">'+fm0(o.dep.amt)+' chờ</span>'}</td><td>${okk?fm0(u):'–'}</td><td><b>${okk?fm0(hh):'–'}</b>${o.dep.close?'<div class="muted" style="font-size:12px">'+(o.dep.close.how==='refund'?'đã hoàn cọc':'giữ cọc (711)')+'</div>':''}</td><td style="text-align:left">${dv(o)||'<span class="muted">–</span>'}</td>
+      <td>${!okk?`<button class="btn sm pri" data-dep="${esc(o.id)}">Xác nhận</button>`:cx&&hh&&isMgr()?`<button class="btn sm" data-cl="refund" data-o="${esc(o.id)}">Hoàn cọc</button> <button class="btn sm" data-cl="keep" data-o="${esc(o.id)}">Giữ cọc</button>`:''}</td></tr>`}).join('')||'<tr><td colspan="7" class="muted">Chưa có khoản cọc nào.</td></tr>'}<tr><td><b>Tổng</b></td><td></td><td><b>${fm0(s(ok))}</b></td><td><b>${fm0(tU)}</b></td><td><b>${fm0(tH)}</b></td><td></td><td></td></tr></table></div>`;
+  if(ok.some(o=>o.st==='cancel'&&held(o)))h+='<div class="alert w" style="margin-top:8px">Có khách huỷ đơn đặt trước còn giữ cọc → Quản lý chọn <b>Hoàn cọc</b> (lập lệnh chi) hoặc <b>Giữ cọc</b> (thu nhập khác 711, theo thoả thuận).</div>';
+  h+='<div class="muted" style="font-size:12.5px;margin-top:8px">Hạch toán MISA: nhận cọc Nợ 1111/1121 – Có 131 (khách trả trước) – <b>không phải doanh thu</b>. Khi trừ vào đơn giao: cùng mã khách nên số dư 131 tự bù trừ, không cần bút toán thêm; ghi “đối trừ cọc” khi đối chiếu công nợ. Tổng <b>Còn giữ</b> phải khớp số dư Có 131 của các khách này.</div>';
+  box.innerHTML=h;
+  $$('[data-cl]').forEach(b=>b.onclick=async()=>{const o=S.ords.find(x=>x.id===b.dataset.o),how=b.dataset.cl,amt=held(o);const r=prompt((how==='refund'?'Hoàn cọc ':'Giữ cọc ')+fm0(amt)+' đ cho '+o.custName+'. Ghi chú (bắt buộc):');if(!r||!r.trim())return;
+    await saveOrd(Object.assign({},o,{dep:Object.assign({},o.dep,{close:{how,amt,note:r.trim(),by:S.me.uid,at:Date.now()}}),hist:(o.hist||[]).concat({t:Date.now(),by:S.me.uid,a:(how==='refund'?'Quản lý duyệt hoàn cọc ':'Quản lý giữ cọc ')+fm0(amt)+': '+r.trim()})}),how==='refund'?'Đã ghi hoàn cọc – kế toán lập lệnh chi':'Đã ghi giữ cọc')});
+  $$('[data-dep]').forEach(b=>b.onclick=()=>{const o=S.ords.find(x=>x.id===b.dataset.dep);
+    sheet('Xác nhận cọc',`<div><b>${esc(o.custName)}</b><div class="muted">${esc(o.id)} · ${fm0(o.dep.amt)} đ · ND chuyển khoản: <b>${esc(depNd(o))}</b></div></div><label class="f">Số tiền thực nhận<input id="cA" inputmode="numeric" value="${fm0(o.dep.amt)}"></label>
       <div class="muted" style="font-size:13px">Hình thức</div><div class="tt-chips">${['TM','CK Agribank','CK MB'].map((x,i)=>`<button data-pm="${x}" class="${i===2?'on':''}">${x}</button>`).join('')}</div>
       <label class="f">Mã giao dịch / số phiếu thu<input id="cR" placeholder="FT…"></label><button class="btn pri block" id="cOk">Xác nhận đã nhận cọc</button>`,()=>{let pm='CK MB';$$('[data-pm]').forEach(x=>x.onclick=()=>{pm=x.dataset.pm;$$('[data-pm]').forEach(y=>y.classList.toggle('on',y===x))});
       $('#cOk').onclick=async()=>{const a=Math.round(num($('#cA').value));if(!(a>0))return toast('Nhập số tiền');const r=$('#cR').value.trim();if(pm!=='TM'&&!r)return toast('Nhập mã giao dịch');
@@ -213,8 +280,9 @@ async function init(){let c=window.claude;for(let i=0;i<80&&!(c&&c.use);i++){awa
   const R=()=>{clearTimeout(R.t);R.t=setTimeout(()=>{try{if($('#sheet').hidden||!document.activeElement||!$('#sheet').contains(document.activeElement))render()}catch(e){console.error(e)}},60)};
   try{S.st=(await db.doc('staff/'+S.me.uid).get()).data()||{}}catch(e){}
   db.collection('staff').onSnapshot(s=>{S.staff=new Map(s.docs.map(d=>[d.id,d.data()]));S.st=S.staff.get(S.me.uid)||S.st;R()});
-  db.collection('tetord').onSnapshot(s=>{const A=s.docs.map(d=>Object.assign({id:d.id},d.data()));S.cfg=A.find(x=>x.id==='cfg')||null;S.ords=A.filter(x=>x.id!=='cfg'&&x.type==='ord'&&(!S.cfg||x.dot===S.cfg.code)).sort((a,b)=>String(b.id).localeCompare(String(a.id)));S.ready=true;R()});
+  db.collection('tetord').onSnapshot(s=>{const A=s.docs.map(d=>Object.assign({id:d.id},d.data()));S.cfg=A.find(x=>x.id==='cfg')||null;S.push=A.find(x=>x.id==='push'&&x.type==='push')||null;S.ords=A.filter(x=>x.id!=='cfg'&&x.type==='ord'&&(!S.cfg||x.dot===S.cfg.code)).sort((a,b)=>String(b.id).localeCompare(String(a.id)));S.ready=true;R()});
   db.collection('products').onSnapshot(s=>{S.prods=new Map(s.docs.map(d=>d.data()).filter(p=>p&&p.code&&/^(HH|TP)/i.test(p.code)&&p.active!==false).map(p=>[p.code,p]));R()});
+  try{db.doc('mcfg/main').get().then(g=>{const c=g&&g.exists?(g.data()||{}).ch:null;if(c&&Array.isArray(c.prods)){S.xp={};c.prods.forEach(p=>{if(p&&p.id)S.xp[p.id]={name:p.name,kg:nv(p.kg)||1,u:p.u}})}}).catch(()=>{})}catch(e){}
   if(role()!=='sx'){
     const cs={ind:new Map(),pk:new Map()};const rb=()=>{const m=new Map();[...cs.pk.entries()].sort((a,b)=>a[0].localeCompare(b[0])).forEach(([,arr])=>(arr||[]).forEach(x=>{if(x&&x.code)m.set(x.code,x)}));cs.ind.forEach(x=>{if(x&&x.code)m.set(x.code,x)});S.custs=m};
     db.collection('customers').onSnapshot(s=>{cs.ind=new Map(s.docs.map(d=>[d.id,d.data()]));rb()});db.collection('custpack').onSnapshot(s=>{cs.pk=new Map(s.docs.map(d=>[d.id,(d.data()||{}).items||[]]));rb()});
