@@ -686,7 +686,7 @@ function viewSaleNew(v){if(!R.odraft)R.odraft=newOrderDraft();const d=R.odraft;c
   <label class="f">Ghi chú cho đơn<textarea id="oNote" rows="2" placeholder="VD: giao trước 9h">${esc(d.note)}</textarea></label>
   <div class="card"><div class="totalbar"><span class="muted">${d.lines.length} sản phẩm · ${fmt(sumL(d,'qty'))} SL${sumL(d,'gift')+sumL(d,'promo')?' · Tặng '+fmt(sumL(d,'gift')+sumL(d,'promo')):''}</span><span class="money">${vnd(total)}</span></div>${discBlock(d,total)}</div>${d.tetDep&&!d.id?(()=>{const T=d.tetDep,a=d.depOn?Math.min(Math.round(T.rem),total):0;return `<div class="card stack" style="gap:8px;border:2px solid var(--bad)"><div style="font-weight:800">🧧 Tiền cọc đặt trước ${esc(T.id)}</div><div class="tiny muted">Đã nhận, còn <b style="color:var(--fg)">${vnd(T.rem)}</b> chưa trừ${T.ref?' · '+esc(T.ref):''}</div>
    <label class="toggle" style="padding:0"><div><div style="font-weight:600">Trừ cọc vào đơn này: ${vnd(a)}</div><div class="tiny muted">${T.last?'Ngày giao cuối của đơn đặt trước – mặc định trừ ở đơn này.':'Mặc định trừ ở ngày giao cuối; bật nếu muốn trừ ở đơn này.'} Không trừ quá số cọc còn lại và không quá tổng đơn.</div></div><input type="checkbox" class="sw" id="oDep" ${d.depOn?'checked':''} aria-label="Trừ cọc vào đơn này"></label>
-   <div class="totalbar"><span style="font-weight:800">Khách còn phải trả</span><span class="money" style="color:#c0392b">${vnd(Math.max(0,total-a))}</span></div></div>`})():''}
+   <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;border-top:1px dashed var(--line);padding-top:8px"><span style="font-weight:800">Khách còn phải trả</span><span style="font-weight:900;font-size:20px;color:#c0392b">${vnd(Math.max(0,total-a))}</span></div></div>`})():''}
   <div id="oMsg">${d._err||''}</div>
   ${R.mode==='ship'&&!d.id?`<div class="group"><div class="toggle"><div><div style="font-weight:600">Đã giao cho khách luôn</div><div class="tiny muted">${d.delivered!==false?'Đơn lưu ở trạng thái Đã giao':'Đơn vào mục Cần giao của bạn để giao sau'}</div></div><input type="checkbox" class="sw" id="oDeliv" ${d.delivered!==false?'checked':''} aria-label="Đã giao luôn"></div></div>`:''}
   <button class="btn block pri" id="oSave" ${R.mode==='ship'&&!d.id&&supQ(d)>0&&phMiss(d.lines,d).length?'style="opacity:.45"':''}>${d.id?'Lưu thay đổi':R.mode==='ship'?'Lưu đơn phát sinh':'Gửi đơn hàng'}</button>
@@ -2656,7 +2656,7 @@ async function init(){render();let c=window.claude;for(let i=0;i<40&&!(c&&c.use)
   render()}
 const _sheetObs=new MutationObserver(()=>{if($('#sheet').hidden)soon()});_sheetObs.observe($('#sheet'),{attributes:true,attributeFilter:['hidden']});
 /* v49: TỰ BÁO CÓ BẢN MỚI – so APP_BUILD với version.json trên máy chủ (lúc mở lại app và mỗi 5 phút); khác thì hiện thanh bấm để tải lại */
-const APP_BUILD='160';
+const APP_BUILD='161';
 async function chkUpdate(){try{const r=await fetch('version.json?'+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();
   if(j&&j.v&&String(j.v)!==APP_BUILD&&!document.getElementById('updBar')){const b=document.createElement('div');b.id='updBar';b.textContent='🔄 Có bản app mới – bấm để cập nhật';
     b.style.cssText='position:fixed;left:12px;right:12px;top:calc(env(safe-area-inset-top,0px) + 8px);z-index:9999;background:#1b6aa5;color:#fff;font-weight:700;text-align:center;padding:12px;border-radius:12px;box-shadow:0 4px 14px rgba(0,0,0,.2);cursor:pointer';
