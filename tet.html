@@ -1,0 +1,28 @@
+<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1b6aa5"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="VIBA Đặt trước Tết"><title>VIBA – Đặt trước Tết</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="app.css?v=151"><link rel="icon" href="favicon.png"><link rel="apple-touch-icon" href="icon.png">
+<style>
+.tt-lvl{font-size:12px;font-weight:700;border-radius:999px;padding:2px 8px;white-space:nowrap}
+.tt-c{background:var(--good-soft);color:var(--good)}.tt-h{background:var(--warn-soft);color:var(--warn)}.tt-d{background:var(--bad-soft);color:var(--bad)}
+.tt-it{border-left:4px solid var(--line);background:var(--card);border-radius:12px;padding:10px 12px;margin-bottom:8px;cursor:pointer}
+.tt-it.c{border-left-color:var(--good)}.tt-it.h{border-left-color:var(--warn)}.tt-it.d{border-left-color:var(--bad)}.tt-it.x{opacity:.55}
+.tt-it .t{font-weight:700;font-size:15px}.tt-it .s{color:var(--muted);font-size:13px;margin-top:2px}
+.tt-tb{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:12px}
+.tt-tb table{width:100%;border-collapse:collapse;font-size:13.5px}.tt-tb th,.tt-tb td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+.tt-tb th{background:var(--sunk);color:var(--muted);font-weight:700;font-size:12.5px}.tt-tb td:first-child,.tt-tb th:first-child{text-align:left;white-space:normal;min-width:118px;position:sticky;left:0;background:var(--card);z-index:1}.tt-tb th:first-child{background:var(--sunk)}.tt-tb th{text-transform:none;letter-spacing:0}.tt-tb tr.hl td:first-child{background:var(--warn-soft)}
+.tt-tb tr.hl td{background:var(--warn-soft)}.tt-red{color:var(--bad);font-weight:700}.tt-grn{color:var(--good);font-weight:700}
+.tt-ln{display:flex;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}.tt-ln .n{flex:1;min-width:0;font-size:15px}.tt-ln input{width:96px;text-align:right;font-size:16px}.tt-ln .u{width:36px;color:var(--muted);font-size:13px}
+.tt-chips{display:flex;gap:6px;flex-wrap:wrap}.tt-chips button{border:1.5px solid var(--line);background:var(--card);color:var(--fg);border-radius:999px;padding:8px 12px;font:600 14px inherit;font-family:inherit;min-height:40px;cursor:pointer}
+.tt-chips button.on{background:var(--accent);border-color:var(--accent);color:var(--accent-fg,#fff)}
+.tt-chips button.c.on{background:var(--good);border-color:var(--good);color:var(--card)}.tt-chips button.h.on{background:var(--warn);border-color:var(--warn);color:var(--card)}.tt-chips button.d.on{background:var(--bad);border-color:var(--bad);color:var(--card)}
+.tt-log{font-size:13px;border-left:3px solid var(--accent);padding:4px 8px;margin:4px 0;background:var(--sunk);border-radius:0 8px 8px 0}
+.tt-res{max-height:260px;overflow:auto;border:1px solid var(--line);border-radius:10px;margin-top:6px}.tt-res div{padding:9px 10px;border-bottom:1px solid var(--line);cursor:pointer;font-size:14px}
+.tt-del{text-decoration:line-through;color:var(--bad)}.tt-add{color:var(--good);font-weight:700}
+</style></head><body>
+<div class="wrap" id="wrap" style="max-width:1100px">
+  <div class="brandbar"><a href="./" style="display:flex;align-items:center;gap:8px;text-decoration:none"><img src="logo2.png" alt="VIBA FOOD"></a><span class="tag">🧧 Đặt trước Tết</span></div>
+  <main id="view"><div class="chip">Đang kết nối…</div></main>
+</div>
+<div id="sheet" hidden></div><div id="toast" hidden></div>
+<script>window.APP_MODE="tet";</script><script src="config.js?v=151"></script><script src="gas-shim.js?v=156"></script><script src="nav.js?v=8"></script><script src="tet.js?v=1"></script></body></html>
