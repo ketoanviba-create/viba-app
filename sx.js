@@ -332,7 +332,7 @@ function bindVtAdd(c,saveCfg){const s=$('#vaSave');if(!s)return;
     const key=t=>noAcc(t).replace(/\s+/g,' ').trim(),dup=Object.entries(V.cat).find(([k,y])=>k!==code&&key(y.n)===key(n));if(dup)return toast('Trùng tên với '+dup[0]+' · '+dup[1].n);
     if(kg&&g!=='Phụ gia'&&!(pk>0))return toast('Gõ số cái / 1 kg');/* v191: phụ gia tính Kg (đường, bột năng) không cần số cái/kg */if(pt!==''&&!(num(pt)>=0))return toast('Đơn giá không hợp lệ');
     const c2=JSON.parse(JSON.stringify(c));c2.vt=JSON.parse(JSON.stringify(V));const old=c2.vt.cat[code]||{};
-    const it=Object.assign({},old,{n,u,g,own:1,by:old.by||S.uid,at:old.at||Date.now()});if(kg&&pk>0)it.pk=pk;else delete it.pk;c2.vt.cat[code]=it;
+    const it=Object.assign({},old,{n,u,g,own:1,by:old.by||S.uid,at:old.at||Date.now()});if(kg&&pk>0)it.pk=pk;else delete it.pk;if(!it.k&&!it.ks)it.k='NM';/* v192: mã thêm ở Định mức Nhà máy mặc định kho NM (trước đây thiếu k → không hiện ở Tồn kho NM / phụ gia) */c2.vt.cat[code]=it;
     c2.vtGia=Object.assign({},c.vtGia||{});if(pt!=='')c2.vtGia[code]=num(pt);
     S.ui.vtEd='';S.vaBusy=1;s.disabled=true;s.textContent='Đang lưu…';Promise.resolve(saveCfg(c2,(ed?'✓ Đã sửa ':'✓ Đã thêm ')+code+' · '+n)).finally(()=>{S.vaBusy=0})}}
 /* v165: vật tư cho chọn loại thay thế (vd tem treo / tem plus): định mức m[i]=[mã, ĐM/gói, [mã thay thế]]; phiếu đóng gói lưu vtSel {mã gốc: mã đã chọn}; số lượng vẫn theo định mức */
@@ -385,7 +385,7 @@ async function vtPost(id,d,wh,lab){const L=(d.vt||[]).concat(d.pg||[]).filter(x=
  catch(e){const m=String(e&&e.message||e).replace(/^invalid_argument:\s*/,'');try{const x=Object.assign({},d,{vtErr:m});delete x.id;await S.db.doc('mlog/'+id).set(x)}catch(_){}toast('⚠ Vật tư chưa trừ kho: '+m+' – vào hàng chờ (Tồn kho › Vật tư)')}}
 /* v190 (19/12/2026, người dùng duyệt mẫu 11:36): phụ gia sản xuất – mã vật tư nhóm "Phụ gia" (vt.cat g, kho NM); định mức cfg().pg[mặt hàng]=[[mã, ĐM / 100 kg NL đưa vào]]; ② Sản xuất kê số thực tế → d.pg, lưu cùng phiếu xuất vật tư (PXVT) trừ kho NM; giá thành dòng 1b = giá xuất kho ERP (FIFO theo phiếu nhập mua), chưa trừ kho thì tạm theo giá nhập BQ */
 const PG_G='Phụ gia';
-const pgList=()=>vtOfWh('NM').filter(([k,x])=>x.g===PG_G);
+const pgList=()=>Object.entries(vtc().cat||{}).filter(([k,x])=>x.g===PG_G&&(x.ks?x.ks.includes('NM'):(!x.k||x.k==='NM'))).sort((a,b)=>a[0].localeCompare(b[0]));
 function pgSug(f){const o=new Map(),kg=num(f.kgIn),id=f.item?tpId(f.item):'';if(!id)return o;for(const [ma,dm] of (cfg().pg||{})[id]||[]){if(num(dm)>0)o.set(ma,kg>0?r3(kg*num(dm)/100):0)}return o}
 function pgKeys(f){const del=f.pgDel||[],o=new Map();for(const [m,q] of pgSug(f))if(!del.includes(m))o.set(m,q);for(const m of f.pgx||[])if(!o.has(m))o.set(m,null);return o}
 function pgLines(f){const L=[];for(const [ma,s] of pgKeys(f)){const raw=f.pgv&&f.pgv[ma]!=null?String(f.pgv[ma]).trim():'';const v=raw!==''?num(raw):(s||0);if(v>0)L.push([ma,r3(v)])}return L}
