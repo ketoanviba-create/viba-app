@@ -1,0 +1,30 @@
+<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1b6aa5"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="VIBA Hồ sơ"><title>VIBA – Hồ sơ · Giấy tờ</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="app.css?v=151"><link rel="icon" href="favicon.png"><link rel="apple-touch-icon" href="icon.png">
+<style>
+.hs-top{display:flex;align-items:center;justify-content:space-between;margin:4px 2px 10px}.hs-top h2{font-size:20px;margin:0}
+.hs-kg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+.hs-k{display:flex;flex-direction:column;align-items:flex-start;text-align:left;background:var(--card);color:var(--fg);border:1px solid var(--line);border-left:5px solid var(--line);border-radius:14px;padding:10px 12px;font:inherit;cursor:pointer;min-height:40px}
+.hs-k span{font-size:13px;font-weight:700;color:var(--muted)}.hs-k b{font-size:21px;font-weight:900;margin-top:2px}.hs-k i{font-style:normal;font-size:13px;color:var(--muted)}
+.hs-k.r{border-left-color:var(--bad)}.hs-k.r b{color:var(--bad)}.hs-k.o{border-left-color:var(--orange)}.hs-k.o b{color:var(--orange)}.hs-k.g b{color:var(--good)}
+.hs-q{width:100%;box-sizing:border-box;font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--fg);margin-bottom:8px}
+.hs-chips{display:flex;gap:6px;flex-wrap:wrap;margin:2px 0 10px}.hs-chips button{border:1.5px solid var(--line);background:var(--card);color:var(--fg);border-radius:999px;padding:8px 12px;font:600 14px inherit;font-family:inherit;min-height:40px;cursor:pointer}
+.hs-chips button.on{background:var(--accent);border-color:var(--accent);color:var(--accent-fg,#fff)}
+.hs-list{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:0 12px}
+.hs-row{display:flex;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid var(--line);cursor:pointer;min-height:44px}.hs-row:last-child{border-bottom:0}
+.hs-row .g{flex:1;min-width:0;font-size:15px}.hs-row .s{font-size:13px;color:var(--muted);margin-top:2px}.hs-row.ck input{width:22px;height:22px;flex:none}.hs-row.off{opacity:.55}
+.hs-pill{font-size:12px;font-weight:800;padding:3px 8px;border-radius:10px;white-space:nowrap}
+.p-r{background:var(--bad-soft);color:var(--bad)}.p-o{background:var(--orange-soft);color:var(--orange)}.p-y{background:var(--warn-soft);color:var(--warn)}.p-g{background:var(--good-soft);color:var(--good)}.p-x{background:var(--sunk);color:var(--muted)}
+.hs-note{font-size:13px;color:var(--muted);margin:10px 2px;line-height:1.5}
+.hs-d .t{font-size:17px;font-weight:800}.hs-tb{width:100%;border-collapse:collapse;font-size:15px;margin-top:8px}.hs-tb td{padding:6px 0;border-bottom:1px solid var(--line);vertical-align:top}.hs-tb td:first-child{color:var(--muted);font-size:13px;width:38%;padding-right:8px}.hs-tb tr:last-child td{border-bottom:0}
+.hs-sec{font:800 13px inherit;font-family:inherit;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin:14px 2px 6px}
+.hs-ver{border-left:3px solid var(--line);padding:2px 0 8px 10px;margin-left:4px;font-size:14px}.hs-ver.on{border-color:var(--accent)}
+.hs-log{font-size:13px;color:var(--muted);line-height:1.7}.hs-txt{width:100%;box-sizing:border-box;min-height:260px;font-size:15px;padding:10px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--fg)}
+</style></head><body>
+<div class="wrap" id="wrap" style="max-width:900px">
+  <div class="brandbar"><a href="./" style="display:flex;align-items:center;gap:8px;text-decoration:none"><img src="logo2.png" alt="VIBA FOOD"></a><span class="tag">📁 Hồ sơ</span></div>
+  <main id="view"><div class="chip">Đang kết nối…</div></main>
+</div>
+<div id="sheet" hidden></div><div id="toast" hidden></div>
+<script>window.APP_MODE="hoso";</script><script src="config.js?v=151"></script><script src="gas-shim.js?v=156"></script><script src="nav.js?v=9"></script><script src="hoso.js?v=1"></script></body></html>
