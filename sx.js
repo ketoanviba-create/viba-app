@@ -330,9 +330,9 @@ function bindVtAdd(c,saveCfg){const s=$('#vaSave');if(!s)return;
     if(!n)return toast('Gõ tên vật tư');const V=vtc();let code=ed;
     if(!ed){code=String((($('#vaC')||{}).value)||'').trim().toUpperCase().replace(/\s+/g,'')||vtNextCode();if(V.cat[code])return toast('Mã '+code+' đã có: '+V.cat[code].n)}
     const key=t=>noAcc(t).replace(/\s+/g,' ').trim(),dup=Object.entries(V.cat).find(([k,y])=>k!==code&&key(y.n)===key(n));if(dup)return toast('Trùng tên với '+dup[0]+' · '+dup[1].n);
-    if(kg&&!(pk>0))return toast('Gõ số cái / 1 kg');if(pt!==''&&!(num(pt)>=0))return toast('Đơn giá không hợp lệ');
+    if(kg&&g!=='Phụ gia'&&!(pk>0))return toast('Gõ số cái / 1 kg');/* v191: phụ gia tính Kg (đường, bột năng) không cần số cái/kg */if(pt!==''&&!(num(pt)>=0))return toast('Đơn giá không hợp lệ');
     const c2=JSON.parse(JSON.stringify(c));c2.vt=JSON.parse(JSON.stringify(V));const old=c2.vt.cat[code]||{};
-    const it=Object.assign({},old,{n,u,g,own:1,by:old.by||S.uid,at:old.at||Date.now()});if(kg)it.pk=pk;else delete it.pk;c2.vt.cat[code]=it;
+    const it=Object.assign({},old,{n,u,g,own:1,by:old.by||S.uid,at:old.at||Date.now()});if(kg&&pk>0)it.pk=pk;else delete it.pk;c2.vt.cat[code]=it;
     c2.vtGia=Object.assign({},c.vtGia||{});if(pt!=='')c2.vtGia[code]=num(pt);
     S.ui.vtEd='';S.vaBusy=1;s.disabled=true;s.textContent='Đang lưu…';Promise.resolve(saveCfg(c2,(ed?'✓ Đã sửa ':'✓ Đã thêm ')+code+' · '+n)).finally(()=>{S.vaBusy=0})}}
 /* v165: vật tư cho chọn loại thay thế (vd tem treo / tem plus): định mức m[i]=[mã, ĐM/gói, [mã thay thế]]; phiếu đóng gói lưu vtSel {mã gốc: mã đã chọn}; số lượng vẫn theo định mức */
