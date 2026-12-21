@@ -1,4 +1,4 @@
-/* VIBA – Hồ sơ · Giấy tờ (hoso.js v1, 19/12/2026 – mẫu 1 "Hồ sơ – Giấy tờ" người dùng duyệt 19/12)
+/* VIBA – Hồ sơ · Giấy tờ (hoso.js v2 21/12/2026: lượt gửi → hosolog, quyền đọc/ghi siết ở máy chủ, kiểm nghiệm không thời hạn; v1, 19/12/2026 – mẫu 1 "Hồ sơ – Giấy tờ" người dùng duyệt 19/12)
    - Danh mục giấy tờ công ty, chứng nhận, công bố, phiếu kiểm nghiệm: hạn, cảnh báo 90/60/30/7 ngày + quá hạn
    - Gia hạn tạo phiên bản mới, giữ bản cũ (kiểm toán); nhật ký ai sửa / gửi cho ai
    - Gửi bộ hồ sơ cho khách: chặn giấy quá hạn, tạo nội dung kèm link Drive, ghi nhật ký
@@ -12,7 +12,7 @@ const dmy=d=>d?d.slice(8,10)+'/'+d.slice(5,7)+'/'+d.slice(0,4):'';
 const days=(a,b)=>Math.round((Date.parse(a+'T00:00:00Z')-Date.parse(b+'T00:00:00Z'))/864e5);
 const addM=(d,m)=>{const x=new Date(d+'T00:00:00Z');x.setUTCMonth(x.getUTCMonth()+m);return x.toISOString().slice(0,10)};
 const noAcc=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/gi,'d').toLowerCase();
-const S={db:null,me:null,st:{},staff:new Map(),docs:[],f:'need',q:'',ready:false};
+const S={db:null,me:null,st:{},staff:new Map(),docs:[],hl:[],f:'need',q:'',ready:false};
 const CAT={phaply:'Pháp lý',attp:'ATTP',chungnhan:'Chứng nhận',congbo:'Công bố SP',kiemnghiem:'Kiểm nghiệm'};
 const OWN=['Kế toán trưởng','Giám đốc','CEO','Quản lý'];
 const role=()=>S.me&&S.me.owner?'admin':(S.st.role||'');
@@ -58,8 +58,9 @@ function openDoc(d){if(!d)return;const s=stOf(d);
   if(canEdit()&&d.st!=='old')h+=`<button class="btn pri block" id="dRen" style="margin-top:8px">🔄 Gia hạn – nhập giấy mới</button><button class="btn block" id="dProg" style="margin-top:8px">✅ Ghi tiến độ gia hạn</button><div style="display:flex;gap:8px;margin-top:8px"><button class="btn" style="flex:1" id="dEd">✎ Sửa thông tin</button><button class="btn" style="flex:1" id="dOld">Chuyển lưu trữ</button></div>`;
   const V=(d.vers||[]).slice().reverse();
   h+=`<div class="hs-sec">Phiên bản (không xoá bản cũ)</div><div class="hs-ver on"><b>${d.no?esc(d.no)+' · ':''}${d.issued?dmy(d.issued):'?'} – ${d.exp?dmy(d.exp):'không thời hạn'}</b> · ${d.st==='old'?'hết hiệu lực':'đang dùng'}</div>${V.map(x=>`<div class="hs-ver"><b>${x.no?esc(x.no)+' · ':''}${x.issued?dmy(x.issued):'?'} – ${x.exp?dmy(x.exp):'không thời hạn'}</b> · hết hiệu lực${x.file?` · <a href="${esc(x.file)}" target="_blank" rel="noopener">file</a>`:''}</div>`).join('')}`;
-  const G=(d.log||[]).slice(-12).reverse();
-  if(G.length)h+=`<div class="hs-sec">Nhật ký</div><div class="hs-log">${G.map(x=>`${dmy((x.at||'').slice(0,10))} · ${esc(x.t)}${x.by?' – '+esc(x.by):''}`).join('<br>')}</div>`;
+  /* v2 21/12: lượt gửi ghi ở hosolog (máy chủ chỉ cho sale đọc lượt của chính mình); sale không thấy nhật ký sửa */
+  const G=(canEdit()?(d.log||[]):[]).concat((S.hl||[]).filter(x=>x.doc===d.id)).sort((a,b)=>String(a.at||'').localeCompare(String(b.at||''))).slice(-12).reverse();
+  if(G.length)h+=`<div class="hs-sec">${canEdit()?'Nhật ký':'Bạn đã gửi giấy này'}</div><div class="hs-log">${G.map(x=>`${dmy((x.at||'').slice(0,10))} · ${esc(x.t)}${x.by?' – '+esc(x.by):''}`).join('<br>')}</div>`;
   sheet('Chi tiết giấy tờ',h,()=>{const b=k=>$(k);if(b('#dRen'))b('#dRen').onclick=()=>renew(d);if(b('#dProg'))b('#dProg').onclick=()=>prog(d);if(b('#dEd'))b('#dEd').onclick=()=>editDoc(d);
     if(b('#dOld'))b('#dOld').onclick=async()=>{if(!confirm('Chuyển "'+d.name+'" sang lưu trữ (hết hiệu lực)? Vẫn giữ để tra cứu.'))return;await save(d,{st:'old'},'chuyển lưu trữ');closeSheet()}})}
 async function save(d,patch,what){const log=(d.log||[]).concat([{t:what,by:who(),at:new Date().toISOString()}]).slice(-60);
@@ -82,7 +83,7 @@ function fields(d,mode){d=d||{};const ren=mode==='renew';return `
 function readF(ren){const g=k=>{const e=$(k);return e?e.value.trim():undefined},o={no:g('#eNo'),issued:g('#eD'),exp:g('#eE'),file:g('#eF')};
   if(!ren)Object.assign(o,{name:g('#eN'),cat:g('#eC'),product:g('#eP'),issuer:g('#eI'),scope:g('#eS'),owner:g('#eO'),paper:g('#eG'),send:$('#eX').checked});
   Object.keys(o).forEach(k=>{if(o[k]===undefined)delete o[k]});return o}
-function fixExp(o,cat){if(!o.exp&&cat==='kiemnghiem'&&o.issued){o.exp=addM(o.issued,12);o.expRule='12 tháng từ ngày trả kết quả'}else if(o.exp)o.expRule=''}
+function fixExp(o,cat){/* 21/12/2026: người dùng chốt phiếu kiểm nghiệm không thời hạn (bỏ +12 tháng) */if(cat==='kiemnghiem'){o.exp='';o.expRule=''}else if(o.exp)o.expRule=''}
 function editDoc(d){if(!canEdit())return;sheet(d?'Sửa giấy tờ':'Thêm giấy tờ',fields(d,'edit')+`<button class="btn pri block" id="eOk">Lưu</button>`,()=>{$('#eOk').onclick=async()=>{const o=readF(false);
   if(!o.name){$('#eMsg').innerHTML='<div class="alert r">Nhập tên giấy tờ.</div>';return}if(o.exp&&o.issued&&o.exp<o.issued){$('#eMsg').innerHTML='<div class="alert r">Ngày hết hạn trước ngày cấp.</div>';return}
   fixExp(o,o.cat);if(d){const ch=Object.keys(o).filter(k=>String(o[k]??'')!==String(d[k]??''));if(!ch.length)return closeSheet();if(await save(d,o,'sửa: '+ch.join(', ')))closeSheet()}
@@ -108,7 +109,7 @@ function sendSet(){const L=live().filter(d=>d.send!==false);let set='ncc',cust='
       $$('[data-pk]').forEach(c=>c.onchange=()=>{c.checked?pick.add(c.dataset.pk):pick.delete(c.dataset.pk);set='self';$('#sGo').textContent='📤 Tạo nội dung gửi ('+pick.size+' giấy)'});
       $('#sGo').onclick=async()=>{cust=$('#sC').value.trim();if(!cust)return toast('Nhập tên khách nhận');const P=L.filter(d=>pick.has(d.id)&&stOf(d).k!=='over');if(!P.length)return toast('Chưa chọn giấy nào');
         const txt=`CÔNG TY TNHH NÔNG NGHIỆP VIBA gửi ${cust} hồ sơ (${dmy(today())}):\n`+P.map((d,i)=>`${i+1}. ${d.name}${d.no?' – số '+d.no:''}${d.exp?' – hiệu lực đến '+dmy(d.exp):''}${d.file?'\n   '+d.file:''}`).join('\n');
-        for(const d of P)await save(d,{},'gửi cho '+cust);
+        {const at=new Date().toISOString(),k=Date.now();for(const d of P){try{await S.db.doc('hosolog/'+S.me.uid+'_'+k+'_'+d.id).set({doc:d.id,name:d.name,t:'gửi cho '+cust,cust,by:who(),uid:S.me.uid,at})}catch(e){console.warn(e)}}}
         let ok=false;if(navigator.share){try{await navigator.share({title:'Hồ sơ VIBA',text:txt});ok=true}catch(e){}}
         if(!ok){try{await navigator.clipboard.writeText(txt);toast('Đã chép nội dung – dán vào Zalo / email')}catch(e){}}
         sheet('Nội dung gửi '+cust,`<textarea class="hs-txt" readonly>${esc(txt)}</textarea><button class="btn pri block" id="sCp">📋 Chép nội dung</button>`,()=>{$('#sCp').onclick=async()=>{try{await navigator.clipboard.writeText(txt);toast('Đã chép')}catch(e){const t=$('.hs-txt');t.select();document.execCommand('copy');toast('Đã chép')}}})}})};
@@ -119,6 +120,7 @@ async function init(){let c=window.claude;for(let i=0;i<80&&!(c&&c.use);i++){awa
   const R=()=>{clearTimeout(R.t);R.t=setTimeout(()=>{try{if($('#sheet').hidden)render()}catch(e){console.error(e)}},60)};
   try{S.st=(await db.doc('staff/'+S.me.uid).get()).data()||{}}catch(e){}
   db.collection('staff').onSnapshot(s=>{S.staff=new Map(s.docs.map(d=>[d.id,d.data()]));S.st=S.staff.get(S.me.uid)||S.st;R()});
+  db.collection('hosolog').onSnapshot(s=>{S.hl=s.docs.map(d=>d.data()).filter(x=>x&&x.doc);R()});
   db.collection('hoso').onSnapshot(s=>{S.docs=s.docs.map(d=>Object.assign({id:d.id},d.data())).filter(d=>d&&d.name);S.ready=true;R();
     const o=$('#sheet');if(!o.hidden&&o.querySelector('.hs-d')){/* chi tiết đang mở: vẽ lại theo dữ liệu mới */const t=o.querySelector('.hs-d .t');const d=t&&S.docs.find(x=>x.name===t.textContent);if(d)openDoc(d)}});
   render();setTimeout(()=>{if(!S.ready){S.ready=true;R()}},6000)}

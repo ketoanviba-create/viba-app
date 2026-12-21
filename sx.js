@@ -940,10 +940,10 @@ function ncGia(v){const wh=xw()==='ch'?'XC':'NM',ym=(S.ui.ncDate||today()).slice
      <input class="ncin" style="width:96px;font-size:16px" data-gr="${esc(w.id)}" inputmode="numeric" value="${fm(R.r)}" title="Đơn giá/ngày"><input class="ncin" style="width:96px;font-size:16px" data-gp="${esc(w.id)}" inputmode="numeric" value="${R.pc?fm(R.pc):''}" placeholder="PC/tháng" title="Phụ cấp trách nhiệm/tháng"></div>`}).join('')}</div>`}
    ${wh==='XC'?`<div class="sec">Hệ số chia công theo loại chuối (kg đạt × hệ số)</div><div class="card" style="padding:4px 12px">${Object.keys(CHHS0).map(k=>`<div class="row" style="padding:8px 0"><div class="grow t">${esc(tName(k.split('|')[0]))}${k.endsWith('|A')?' – loại A':k.endsWith('|B')?' – loại B':k.endsWith('|N')?' – nải (kho 1)':''}</div><input class="ncin" style="width:80px;font-size:16px" data-hs="${k}" inputmode="decimal" value="${String(chHs(k)).replace('.',',')}"></div>`).join('')}</div>`:''}
    <button class="btn block pri" id="gSave" style="margin-top:10px">Lưu đơn giá</button><div class="tiny muted" style="margin-top:6px">App ghi người sửa và thời điểm sửa.</div>`;
-  $('#gSave').onclick=async()=>{const c=JSON.parse(JSON.stringify(cfg())),R=c.ncRate=c.ncRate||{},now=Date.now();let n=0;const def=num($('#gDef').value);if(def&&def!==ncDef()){c.ncDef=def;n++}
+  $('#gSave').onclick=async()=>{const c=JSON.parse(JSON.stringify(cfg())),P=JSON.parse(JSON.stringify(payD())),R=P.rates=P.rates||{},now=Date.now();let n=0,nh=0;const def=num($('#gDef').value);if(def&&def!==ncDef()){P.def=def;n++}
     $$('[data-gr]').forEach(i=>{const id=i.dataset.gr,w=ws.find(x=>x.id===id),r=num(i.value),p=$(`[data-gp="${CSS.escape(id)}"]`),pc=num(p&&p.value),o=ncRate(w);if(r!==o.r||pc!==o.pc){R[id]={r,pc,name:w.name,by:S.uid,at:now,old:R[id]?{r:R[id].r,pc:R[id].pc,by:R[id].by,at:R[id].at}:null};n++}});
-    $$('[data-hs]').forEach(i=>{const v=num(i.value);if(v!==chHs(i.dataset.hs)){c.chHs=Object.assign({},c.chHs||{},{[i.dataset.hs]:v});c.chHsBy={by:S.uid,at:now};n++}});
-    if(!n)return toast('Không có thay đổi');try{await cfgPut(c);toast('✓ Đã lưu '+n+' thay đổi');render()}catch(e){toast('Lỗi: '+e.message)}}}
+    $$('[data-hs]').forEach(i=>{const v=num(i.value);if(v!==chHs(i.dataset.hs)){c.chHs=Object.assign({},c.chHs||{},{[i.dataset.hs]:v});c.chHsBy={by:S.uid,at:now};nh++}});
+    if(!n&&!nh)return toast('Không có thay đổi');try{if(n){P.by=S.uid;P.at=now;await S.db.doc('mpay/main').set(P);PAY.d=P}if(nh)await cfgPut(c);toast('✓ Đã lưu '+(n+nh)+' thay đổi');render()}catch(e){toast('Lỗi: '+e.message)}}}
 
 const ncBind=()=>{$$('[data-ncv]').forEach(b=>b.onclick=()=>{S.ui.ncV=b.dataset.ncv||null;render();scrollTo(0,0)});$$('[data-ncd]').forEach(r=>r.onclick=()=>{S.ui.ncDate=r.dataset.ncd;render()})};
 function viewNC(v){if(S.ui.ncV&&canPay()){(S.ui.ncV==='luong'?ncLuong:ncGia)(v);ncBind();return}const d=S.ui.ncDate||today();const ch=xw()==='ch';const L=modeLogs(liveLogs()).filter(l=>l.date===d).sort((a,b)=>kOrd(a.kind)-kOrd(b.kind)||String(a.item||a.loai).localeCompare(String(b.item||b.loai)));const gc=cfg().gioCong||8;
@@ -1042,17 +1042,20 @@ function viewDM(v){const c=cfg();const id=S.ui.dmItem&&c.items.some(i=>i.id===S.
 /* v186: nhân công chia theo hệ số giờ công/100 kg (a: kg NL vào SX, b: kg BTP vào kho, c: kg TP đóng gói) – áp dụng từ HS_FROM; tổng giờ ngày = mọi phiếu NM trong ngày */
 const HS0={ksq:{a:10.3,b:0.5,c:8.3},kmo:{a:8.7,b:0.5,c:3.5},san:{a:21,b:0.5,c:3.5},mia:{a:13.9,b:0,c:6},duam:{a:17,b:0,c:6},duaquajbo:{a:0,b:0,c:2.9},sau:{a:8.7,b:0.5,c:5.9},bo:{a:8.7,b:0.5,c:5},xoai:{a:8.7,b:0.5,c:4.4},daut:{a:8.7,b:0.5,c:16.9},ot:{a:8.7,b:0,c:9.3}},HS_DEF={a:8.7,b:0.5,c:6},HS_FROM='2026-12-01';
 function hsOf(id){const o=(cfg().hsNC||{})[id]||HS0[id];return o?{a:num(o.a),b:num(o.b),c:num(o.c),tam:false}:Object.assign({tam:true},HS_DEF)}
-/* v193 (19/12/2026, đợt 2 – người dùng duyệt 20:17–20:27): nhân công theo chấm công.
+/* v194 21/12: đơn giá → mpay/main. v193 (19/12/2026, đợt 2 – người dùng duyệt 20:17–20:27): nhân công theo chấm công.
    Tiền công ngày = Σ công nhân chấm ở điểm (giờ thường ÷ 8 × đơn giá người + giờ TC ÷ 8 × đơn giá × otK); lượt thiếu giờ ra tạm 8 giờ (trừ hôm nay).
    Nhà máy: chia cho mặt hàng theo hệ số (hsOf) của ngày. Xưởng chuối: chia theo kg đạt × hệ số loại (CHHS0, mcfg/main.chHs).
    Ngày có công mà không có sản lượng + phụ cấp tổ trưởng (theo tháng, chia theo số ngày của kỳ) → chi phí chung SX (627), chia theo kg TP / kg đạt của kỳ.
-   Đơn giá theo người: mcfg/main.ncRate[wid]={r,pc,name,by,at}; chưa khai thì theo tên (NCR0, file "Cách tính lương Hoà Bình" 16/12) hoặc ncDef (180.000).
+   Đơn giá theo người: mpay/main {rates[wid]={r,pc,name,by,at,old}, byName, def} – chỉ Quản lý/KTT đọc/ghi (v194).
    Trước ncFrom (04/12/2026) giữ giờ trên phiếu. Bảng lương: xem + Excel, chốt tháng → mluong/<ym>-<NM|XC> (không đẩy MISA). */
 const NC_FROM='2026-12-04',CHHS0={'tieu|A':1,'tieu|B':1,'tay':1,'tay|N':0.5};
-const NCR0={'nguyễn thị liên':{r:200000,pc:3000000},'nguyễn hương ngà':{r:220000,pc:500000},'nguyễn thị hương ngà':{r:220000,pc:500000},'phùng đình hạnh':{r:270000},'nguyễn thị như nhung':{r:200000,pc:3000000},'bùi duy thái':{r:300000},'đào viết tặng':{r:300000}};
-const ncFrom=()=>cfg().ncFrom||NC_FROM,ncDef=()=>num(cfg().ncDef)||180000;
+/* v194 21/12/2026: đơn giá lương chuyển sang mpay/main (máy chủ chỉ cho Quản lý + KTT đọc/ghi), không để trong mã nguồn công khai */
+const PAY={st:'',d:null};
+function payNeed(){if(PAY.st)return;if(!canPay()){PAY.st='no';return}PAY.st='load';S.db.doc('mpay/main').get().then(g=>{PAY.d=g&&g.exists?g.data():{};PAY.st='ok';soon()}).catch(()=>{PAY.st='no';soon()})}
+const payD=()=>PAY.d||{};
+const ncFrom=()=>cfg().ncFrom||NC_FROM,ncDef=()=>num(payD().def)||180000;
 const ncN=s=>String(s||'').trim().toLowerCase().normalize('NFC').replace(/\s+/g,' ');
-function ncRate(w){const o=(cfg().ncRate||{})[w.id],d=NCR0[ncN(w.name)]||{};return {r:o&&num(o.r)?num(o.r):(num(d.r)||ncDef()),pc:o&&o.pc!=null&&o.pc!==''?num(o.pc):num(d.pc),set:!!(o&&num(o.r))}}
+function ncRate(w){const o=(payD().rates||{})[w.id],d=(payD().byName||{})[ncN(w.name)]||{};return {r:o&&num(o.r)?num(o.r):(num(d.r)||ncDef()),pc:o&&o.pc!=null&&o.pc!==''?num(o.pc):num(d.pc),set:!!(o&&num(o.r))}}
 const chHs=k=>{const o=Object.assign({},CHHS0,cfg().chHs||{});return o[k]!=null&&o[k]!==''?num(o[k]):1};
 const canPay=()=>!!(S.owner||(S.staff&&S.staff.active!==false&&S.staff.role==='ketoantt'));
 const CCH=(()=>{/* chép nguyên cách tính giờ của chamcong.html (12/12–17/12/2026) */
@@ -1080,7 +1083,7 @@ async function ccLoad(ym){CC.m[ym]={st:'load'};try{const k=await ccTok(),y=+ym.s
     const j=await r.json();if(!r.ok||!j||!Array.isArray(j.logs))throw new Error(String((j&&(j.message||j.hint))||('HTTP '+r.status)).replace(/^invalid_argument:\s*/,''));CC.m[ym]={st:'ok',j,at:Date.now(),k:''}}
   catch(e){CC.m[ym]={st:'err',e:String(e&&e.message||e)}}soon()}
 function ccNeed(from,to){if(!isAdmin())return;const f=from<ncFrom()?ncFrom():from;for(let ym=f.slice(0,7);ym<=to.slice(0,7);ym=addDays(ym+'-28',5).slice(0,7))if(!CC.m[ym])ccLoad(ym)}
-function ccCalc(ym){const M=CC.m[ym];if(!M||M.st!=='ok')return null;const key=JSON.stringify([cfg().ncRate||{},cfg().ncDef||0,otK(),today()]);if(M.k===key)return M.X;
+function ccCalc(ym){const M=CC.m[ym];if(!M||M.st!=='ok')return null;payNeed();const key=JSON.stringify([PAY.st,PAY.d||{},otK(),today()]);if(M.k===key)return M.X;
   const j=M.j,W={};(j.workers||[]).forEach(w=>W[w.id]=w);const D={},P={},k=otK(),td=today();
   for(const l of j.logs){const w=W[l.wid]||{id:l.wid,name:l.name,wh:l.wh},wh=l.wh||w.wh;if(wh!=='NM'&&wh!=='XC')continue;if(!l['in']&&!(l.ss&&l.ss.length))continue;
     const o=CCH.hrs(l,w.id?CCH.shW(j.cfg,w):(j.cfg.sh||{})[wh]),R=ncRate(w);let h=o.h,ot=o.ot,ms=0;if(o.miss){if(l.date>=td)continue;h=8;ot=0;ms=1}
@@ -1095,7 +1098,7 @@ function ccPc(wh,from,to){let s=0;const f=from<ncFrom()?ncFrom():from;for(let ym
     for(const w of X.ws)if(w.wh===wh){const R=ncRate(w);if(R.pc)s+=R.pc*nd/n}}return s}
 function ccNote(c,wh){if(!c||c.st==='pre')return '';if(c.st==='load')return '<div class="alert w" style="margin:0 0 10px">⏳ Đang tải chấm công để tính nhân công…</div>';
   if(String(c.st).startsWith('err'))return `<div class="alert r" style="margin:0 0 10px">Chưa đọc được chấm công (${esc(c.st.slice(4))}) – nhân công đang tính theo giờ trên phiếu.</div>`;
-  const gp=wh==='NM'&&c.H?` · giờ trên phiếu ${fm(c.H,1)} g`:'';
+  const gp=(wh==='NM'&&c.H?` · giờ trên phiếu ${fm(c.H,1)} g`:'')+(PAY.st==='no'?' · <span class="muted">đơn giá mặc định (đơn giá theo người chỉ Quản lý/KTT xem)</span>':'');
   return `<div class="card" style="margin:0 0 10px;padding:10px 12px"><div class="t" style="font-weight:700">👷 Nhân công theo chấm công ${wh==='NM'?'Nhà máy':'Xưởng chuối'} <span class="tiny muted">(từ ${dmy(ncFrom())})</span></div>
    <div class="tiny" style="margin-top:4px;line-height:1.5">${fm(c.days)} ngày · ${fm(c.n)} lượt · ${fm(c.h,1)} giờ + TC ${fm(c.ot,1)} giờ${gp} · <b>${fm(c.t)} đ</b>${c.miss?` · <span style="color:var(--bad)">${fm(c.miss)} lượt thiếu giờ ra (tạm 8 giờ)</span>`:''}<br>
    Chi phí chung 627: công ngày không có sản lượng ${fm(c.pool)} đ${c.poolD.length?' ('+c.poolD.map(d=>d.slice(8,10)+'/'+d.slice(5,7)).join(', ')+')':''} + phụ cấp tổ trưởng ${fm(c.pc)} đ${c.lost?` · <span style="color:var(--bad)">${fm(c.lost)} đ chưa chia (kỳ không có ${wh==='NM'?'thành phẩm':'kg đạt'})</span>`:''}</div></div>`}
