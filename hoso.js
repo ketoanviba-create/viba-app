@@ -1,4 +1,4 @@
-/* VIBA – Hồ sơ · Giấy tờ (hoso.js v4 21/12/2026: chống gửi trùng khi mạng chậm (mã yêu cầu rid); v3 21/12/2026: "📤 Gửi cho khách" – chọn riêng/nhiều giấy, gửi theo bộ, link có hạn 7 ngày + dấu chìm, kênh Zalo/Messenger/Email công ty/ứng dụng khác/chép link (mẫu duyệt 09:05 21/12); v2 21/12/2026: lượt gửi → hosolog, quyền đọc/ghi siết ở máy chủ, kiểm nghiệm không thời hạn; v1, 19/12/2026 – mẫu 1 "Hồ sơ – Giấy tờ" người dùng duyệt 19/12)
+/* VIBA – Hồ sơ · Giấy tờ (hoso.js v5 21/12/2026: tạm gửi email bằng hộp thư của sale (mailto) thay email công ty; v4 21/12/2026: chống gửi trùng khi mạng chậm (mã yêu cầu rid); v3 21/12/2026: "📤 Gửi cho khách" – chọn riêng/nhiều giấy, gửi theo bộ, link có hạn 7 ngày + dấu chìm, kênh Zalo/Messenger/Email công ty/ứng dụng khác/chép link (mẫu duyệt 09:05 21/12); v2 21/12/2026: lượt gửi → hosolog, quyền đọc/ghi siết ở máy chủ, kiểm nghiệm không thời hạn; v1, 19/12/2026 – mẫu 1 "Hồ sơ – Giấy tờ" người dùng duyệt 19/12)
    - Danh mục giấy tờ công ty, chứng nhận, công bố, phiếu kiểm nghiệm: hạn, cảnh báo 90/60/30/7 ngày + quá hạn
    - Gia hạn tạo phiên bản mới, giữ bản cũ (kiểm toán); nhật ký ai sửa / gửi cho ai
    - Gửi bộ hồ sơ cho khách: chặn giấy quá hạn, tạo nội dung kèm link Drive, ghi nhật ký
@@ -132,15 +132,15 @@ function sendSet(set0,ids0){const L=live().filter(sendable);let set=set0||'comp'
 /* D: chọn cách gửi */
 function channels(cust,P){const sh=$('#sheet');const old=sh.querySelector('.hs-ch');if(old)old.remove();
   const box=document.createElement('div');box.className='hs-ch';box.innerHTML=`<div class="hs-chp"><div class="hs-grab"></div><b style="font-size:17px">Gửi ${P.length} giấy cho ${esc(cust)}</b><div class="hs-note" style="margin:2px 0 6px">Link hiệu lực 7 ngày · có dấu chìm tên khách</div>
-  ${[['zalo','💬','Zalo','Chép sẵn tin nhắn, mở Zalo để chọn người nhận'],['fb','📘','Messenger (Facebook)','Gửi link qua Messenger'],['email','✉️','Email từ công ty','Gửi từ ketoan.viba@gmail.com (tên hiển thị "VIBA FOOD"), đính kèm PDF có dấu chìm'],['other','📱','Ứng dụng khác…','Gmail, SMS, Viber, Telegram… (bảng chia sẻ của điện thoại)'],['link','🔗','Chép link','Dán vào cổng nhà cung cấp của siêu thị']].map(x=>`<button class="hs-chi" data-ch="${x[0]}"><span>${x[1]}</span><span class="g"><b>${x[2]}</b><small>${x[3]}</small></span></button>`).join('')}
+  ${[['zalo','💬','Zalo','Chép sẵn tin nhắn, mở Zalo để chọn người nhận'],['fb','📘','Messenger (Facebook)','Gửi link qua Messenger'],['mail','✉️','Email','Mở email của bạn (Gmail…) với tin nhắn và link soạn sẵn'],['other','📱','Ứng dụng khác…','Gmail, SMS, Viber, Telegram… (bảng chia sẻ của điện thoại)'],['link','🔗','Chép link','Dán vào cổng nhà cung cấp của siêu thị']].map(x=>`<button class="hs-chi" data-ch="${x[0]}"><span>${x[1]}</span><span class="g"><b>${x[2]}</b><small>${x[3]}</small></span></button>`).join('')}
   <div id="chEm"></div></div>`;
   sh.appendChild(box);box.onclick=e=>{if(e.target===box)box.remove()};
   $$('.hs-chi').forEach(b=>b.onclick=()=>{const ch=b.dataset.ch;if(ch==='email'){$('#chEm').innerHTML=`<label class="f" style="margin-top:8px">Email người nhận<input id="chE" type="email" inputmode="email" placeholder="ncc@sieuthi.vn" autocomplete="email"></label><button class="btn pri block" id="chEG">✉️ Gửi email</button>`;const e=$('#chE');e.focus();$('#chEG').onclick=()=>{const m=e.value.trim();if(!/^[^\s@,;]+@[^\s@,;]+\.[A-Za-z]{2,}$/.test(m))return toast('Email chưa đúng');go(cust,P,'email',m)};return}go(cust,P,ch,'')})}
 async function go(cust,P,ch,email){const box=$('.hs-ch .hs-chp');if(box)box.innerHTML=`<div style="padding:30px 0;text-align:center"><div class="chip">⏳ Đang tạo link${ch==='email'?' và gửi email':''}…</div><div class="hs-note">Lần đầu gửi một giấy có thể mất 10–20 giây.</div></div>`;
   let r;try{r=await vibaErp.call('hsShare',{ids:P.map(d=>d.id),cust,ch,email,rid:S.me.uid.slice(-6)+Date.now().toString(36)}/* v4: mã yêu cầu – app tự thử lại sau 20 giây không gửi trùng */)}catch(e){if(box)box.innerHTML=`<div class="alert r">${esc(e&&e.message||e)}</div><button class="btn block" onclick="this.closest('.hs-ch').remove()">Đóng</button>`;return}
-  {const at=new Date().toISOString(),k=Date.now(),kn={zalo:'Zalo',fb:'Messenger',email:'email '+email,other:'ứng dụng khác',link:'chép link'}[ch]||ch;for(const d of P){try{await S.db.doc('hosolog/'+S.me.uid+'_'+k+'_'+d.id).set({doc:d.id,name:d.name,t:'gửi cho '+cust+' qua '+kn,cust,ch,by:who(),uid:S.me.uid,at})}catch(e){console.warn(e)}}}
+  {const at=new Date().toISOString(),k=Date.now(),kn={mail:'email của người gửi',zalo:'Zalo',fb:'Messenger',email:'email '+email,other:'ứng dụng khác',link:'chép link'}[ch]||ch;for(const d of P){try{await S.db.doc('hosolog/'+S.me.uid+'_'+k+'_'+d.id).set({doc:d.id,name:d.name,t:'gửi cho '+cust+' qua '+kn,cust,ch,by:who(),uid:S.me.uid,at})}catch(e){console.warn(e)}}}
   const txt=msgOf(cust,P,r.url,r.expS);S.pick.clear();S.sel=false;
-  const btn={zalo:'💬 Chép tin nhắn & mở Zalo',fb:'📘 Mở Messenger',other:'📱 Chọn ứng dụng gửi',link:'🔗 Chép link'}[ch];
+  const btn={mail:'✉️ Mở email để gửi',zalo:'💬 Chép tin nhắn & mở Zalo',fb:'📘 Mở Messenger',other:'📱 Chọn ứng dụng gửi',link:'🔗 Chép link'}[ch];
   const res=`<div style="font-size:17px;font-weight:800">✅ ${ch==='email'?'Đã gửi email tới '+esc(email):'Đã tạo link cho '+esc(cust)}</div>
     <div class="hs-note" style="margin:4px 0 8px">${r.n} giấy · hiệu lực đến ${esc(r.expS)}${ch==='email'?` · đính kèm ${r.attached}/${r.n} PDF`:''}</div>
     <textarea class="hs-txt" readonly style="min-height:150px">${esc(txt)}</textarea>
@@ -148,7 +148,8 @@ async function go(cust,P,ch,email){const box=$('.hs-ch .hs-chp');if(box)box.inne
   if(box)box.innerHTML=res;
   const copy=async t=>{try{await navigator.clipboard.writeText(t);return true}catch(e){const a=$('.hs-txt');if(a){a.value=t;a.select();try{document.execCommand('copy');return true}catch(x){}}return false}};
   $('#rCp').onclick=async()=>{if(await copy(txt))toast('Đã chép tin nhắn')};$('#rX').onclick=()=>{closeSheet()};
-  const g=$('#rGo');if(g)g.onclick=async()=>{if(ch==='zalo'){await copy(txt);toast('Đã chép – dán vào Zalo');location.href='https://zalo.me/'}
+  const g=$('#rGo');if(g)g.onclick=async()=>{if(ch==='mail'){location.href='mailto:?subject='+encodeURIComponent('VIBA FOOD gửi hồ sơ cho '+cust)+'&body='+encodeURIComponent(txt)}
+    else if(ch==='zalo'){await copy(txt);toast('Đã chép – dán vào Zalo');location.href='https://zalo.me/'}
     else if(ch==='fb'){await copy(txt);location.href='fb-messenger://share?link='+encodeURIComponent(r.url)}
     else if(ch==='link'){if(await copy(r.url))toast('Đã chép link')}
     else if(navigator.share){try{await navigator.share({title:'Hồ sơ VIBA',text:txt})}catch(e){}}else{await copy(txt);toast('Đã chép tin nhắn')}}}
