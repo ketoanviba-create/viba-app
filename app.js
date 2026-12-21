@@ -2620,6 +2620,123 @@ function vdDetail(o){if(!o)return;const [c,l]=vdStat(o);
    <div class="tw"><table><thead><tr><th>Mặt hàng</th><th class="n">SL</th><th class="n">Tặng</th><th class="n">Hỗ trợ</th><th class="n">Trả</th></tr></thead><tbody>${(o.lines||[]).filter(x=>!isFee(x)).map(x=>`<tr><td>${esc(x.name)}${x.extra?' <span class="chip g" style="font-size:11px">Thêm khi giao</span>':''}<div class="tiny muted">${esc(x.code)} · ${esc(x.unit||'')}</div></td><td class="n">${fmt(x.qty)}</td><td class="n">${fmt0(x.gift)}</td><td class="n">${fmt0(x.swap)}</td><td class="n">${fmt0(x.ret)}</td></tr>`).join('')}</tbody></table></div>
    <div class="card"><div class="totalbar"><span class="muted">Tổng tiền hàng</span><span class="money">${vnd(orderTotal(o))}</span></div>${depRows(o)}${o.paid?`<div class="tiny">Đã thu ${vnd(o.paidAmount)} – ${PM_NAME[o.payMethod]||''}</div>`:''}</div>${o.note?`<div class="card small">${esc(o.note)}</div>`:''}${offRoute(o)&&o.status!=='done'&&o.status!=='cancel'&&(R.mode==='kho'||R.mode==='admin')?'<button class="btn block pri" id="vdDone">✅ Xác nhận đã giao / thu tiền</button>':''}${offRoute(o)&&o.status==='done'&&!o.paid&&(R.mode==='kho'||R.mode==='admin')?'<button class="btn block pri" id="vdPay">💵 Cập nhật đã thanh toán</button>':''}`,b=>{const x=b.querySelector('#vdDone');if(x)x.onclick=()=>{closeSheet();deliverSheet(o)};const y=b.querySelector('#vdPay');if(y)y.onclick=()=>{closeSheet();paySheet(o)}})}
 
+/* v166 (21/12/2026, anh duyệt mẫu Mau_nhac_thay_dau_xe_v3 lúc 11:24): XE – nhắc thay dầu xe máy kho Hà Nội mỗi tháng; EC Van kiểm tra tháng + nhập km, bảo dưỡng hãng 1 năm / 15.000 km.
+   Ship báo "Đã thay dầu" → Kế toán (My) / Kế toán trưởng / Quản lý duyệt → hạn lần sau = ngày thay + 1 tháng. Chưa làm đề nghị chi.
+   xe/<id> {id,kind:'xm'|'ev',plate,name,ship,on,lastOil,lastKm,start,svcLast,svcLastKm,lastChk,ord}
+   xelog/<id> {xe,k:'oil'|'chk'|'svc',date,km,chk:[],note,ph:[],by,byName,at,st:'wait'|'ok'|'back',apBy,apName,apAt,why} */
+const XE_CK={oil:['Lốp (non hơi, mòn, nứt)','Phanh (bóp ăn, má phanh còn dày)','Xích – nhông (chùng, khô dầu)','Đèn, còi, xi nhan, gương'],chk:['Lốp (áp suất, độ mòn)','Phanh (má phanh, đĩa phanh)','Đèn, gạt mưa, cổng sạc']};
+const XE_SVC_KM=15000,XE_SVC_M=12;
+const xeAll=()=>Object.values(R.xe||{}).filter(x=>x&&x.id).sort((a,b)=>(a.kind==='ev')-(b.kind==='ev')||(toNum(a.ord)||0)-(toNum(b.ord)||0)||String(a.plate).localeCompare(String(b.plate)));
+const xeLogs=()=>Object.values(R.xelog||{}).filter(x=>x&&x.xe);
+const xeAddM=(iso,m)=>{const y=+iso.slice(0,4),mo=+iso.slice(5,7)-1+m,d=+iso.slice(8,10);const last=new Date(y,mo+1,0).getDate();return isoOf(new Date(y,mo,Math.min(d,last)))};
+const xeDays=(a,b)=>Math.round((Date.parse(b)-Date.parse(a))/864e5);
+const xeName=x=>x.kind==='ev'?'🚗 '+(x.name||'EC Van')+(x.plate?' · '+x.plate:''):'Xe '+(x.plate||x.name||x.id);
+const xeKm=n=>n||n===0?Math.round(toNum(n)).toLocaleString('vi-VN')+' km':'';
+const xeCanAp=()=>['ketoan','ketoantt','admin'].includes(myRole());
+function xeWait(x){return xeLogs().filter(l=>l.xe===x.id&&l.st==='wait').sort((a,b)=>toNum(b.at)-toNum(a.at))[0]||null}
+function xeBack(x){const L=xeLogs().filter(l=>l.xe===x.id).sort((a,b)=>toNum(b.at)-toNum(a.at));return L[0]&&L[0].st==='back'?L[0]:null}
+/* trạng thái: {lv:'ov'|'so'|'ok'|'off'|'wait'|'na', t:nhãn, s:dòng phụ, due, k:'oil'|'chk'|'svc'} */
+function xeStat(x){const t=today();
+  if(x.on===false)return{lv:'off',t:'Tạm dừng',s:x.lastOil?'lần cuối '+dmy(x.lastOil).slice(0,5):'không nhắc'};
+  const w=xeWait(x);
+  if(x.kind==='ev'){const ym=t.slice(0,7),chkOk=x.lastChk&&x.lastChk.slice(0,7)===ym;const sv=x.svcLast||x.start||'';const sd=sv?xeAddM(sv,XE_SVC_M):'',sk=(toNum(x.svcLastKm)||0)+XE_SVC_KM,km=toNum(x.lastKm)||0;
+    const sl=sd?xeDays(t,sd):999,svcDue=sd&&(sl<=30||(km&&km>=sk-1000));
+    const s='Bảo dưỡng hãng '+(sd?dmy(sd):'—')+' hoặc '+xeKm(sk)+(km?' · đồng hồ '+xeKm(km):'');
+    if(w)return{lv:'wait',t:'Chờ duyệt',s,k:w.k};
+    if(svcDue)return{lv:sl<0||(km&&km>=sk)?'ov':'so',t:sl<0||(km&&km>=sk)?'Quá hạn bảo dưỡng':'Sắp bảo dưỡng hãng',s,k:'svc',due:sd};
+    if(!chkOk)return{lv:'so',t:'Chưa kiểm tra tháng '+(+t.slice(5,7)),s,k:'chk'};
+    return{lv:'ok',t:'Đã kiểm tra '+dmy(x.lastChk).slice(0,5),s,k:'chk'}}
+  if(!x.lastOil)return{lv:w?'wait':'na',t:w?'Chờ duyệt':'Chưa có ngày thay',s:'nhập ngày thay dầu gần nhất',k:'oil'};
+  const due=xeAddM(x.lastOil,1),d=xeDays(t,due),s='lần cuối '+dmy(x.lastOil).slice(0,5)+' · hạn '+dmy(due).slice(0,5)+(x.lastKm?' · '+xeKm(x.lastKm):'');
+  if(w)return{lv:'wait',t:'Chờ duyệt',s,due,k:'oil'};
+  return{lv:d<0?'ov':d<=7?'so':'ok',t:d<0?'Quá '+(-d)+' ngày':d===0?'Hôm nay':'Còn '+d+' ngày',s,due,d,k:'oil'}}
+const XE_CHIP={ov:'r',so:'w',ok:'g',wait:'b',off:'',na:'w'};
+/* Màn A: thẻ nhắc ở đầu "Cần giao" của ship (xe máy: từ 3 ngày trước hạn; EC Van: kiểm tra tháng, bảo dưỡng hãng) */
+function xeShipCard(){const my=xeAll().filter(x=>x.ship===R.uid&&x.on!==false);if(!my.length)return'';
+  return my.map(x=>{const st=xeStat(x),bk=xeBack(x);
+    if(st.lv==='wait')return `<div class="card" style="border-left:4px solid var(--blue);padding:10px 12px;margin-bottom:8px;font-size:14px">🛢️ <b>${esc(xeName(x))}</b> · đã báo ${st.k==='oil'?'thay dầu':'kiểm tra'}, <span style="color:var(--blue);font-weight:600">chờ kế toán duyệt</span></div>`;
+    const show=bk||st.lv==='ov'||st.lv==='na'||(x.kind==='ev'?st.lv==='so':(st.d!=null&&st.d<=3));if(!show)return'';
+    const red=st.lv==='ov'||bk;const ic=x.kind==='ev'?'🚗':'🛢️';
+    const msg=bk?'Kế toán trả lại'+(bk.why?': '+esc(bk.why):'')+' – báo lại':x.kind==='ev'?esc(st.t)+(st.k==='svc'?' · '+esc(st.s):' · tích kiểm tra + nhập km'):st.lv==='na'?'Chưa có ngày thay dầu – báo khi thay':'Đến hạn thay dầu '+dmy(st.due).slice(0,5)+' · <b>'+esc(st.t.toLowerCase())+'</b>';
+    const btn=x.kind==='ev'?(st.k==='svc'?'🔧 Báo đã bảo dưỡng':'✅ Kiểm tra xe tháng này'):'✅ Tôi đã thay dầu';
+    return `<div class="card" style="border:1.5px solid ${red?'var(--bad)':'var(--warn)'};background:${red?'var(--bad-soft)':'var(--warn-soft)'};padding:12px;margin-bottom:10px"><div style="display:flex;gap:10px;align-items:center"><span style="font-size:26px">${ic}</span><div style="flex:1;min-width:0"><div style="font-weight:700;font-size:16px">${esc(xeName(x))}</div><div style="font-size:13px;color:${red?'var(--bad)':'var(--warn)'}">${msg}</div></div></div><button class="btn block pri" data-xerep="${esc(x.id)}" data-xek="${x.kind==='ev'?st.k:'oil'}" style="margin-top:10px;font-size:16px;font-weight:700">${btn}</button></div>`}).join('')}
+function xeShipInject(v){try{const h=xeShipCard();if(!h)return;v.insertAdjacentHTML('afterbegin','<div id="xeCard">'+h+'</div>');$$('[data-xerep]',v).forEach(b=>b.onclick=()=>xeReport(R.xe[b.dataset.xerep],b.dataset.xek))}catch(e){}}
+/* Màn B / D: ship báo đã thay dầu · kiểm tra EC Van · bảo dưỡng hãng */
+function xeReport(x,k){if(!x)return;k=k||(x.kind==='ev'?'chk':'oil');const ev=x.kind==='ev';const st={date:today(),km:'',chk:[],note:'',ph:[]};
+  const ck=k==='svc'?[]:XE_CK[ev?'chk':'oil'];const kmReq=ev;
+  const title=k==='oil'?'Báo đã thay dầu':k==='svc'?'Báo đã bảo dưỡng hãng':'Kiểm tra EC Van tháng '+(+today().slice(5,7));
+  const draw=b=>{b.innerHTML=`<div class="tiny muted" style="font-size:13px;margin-bottom:6px">${esc(xeName(x))}</div>
+   ${k!=='chk'?`<label class="f">${k==='oil'?'Ngày thay':'Ngày bảo dưỡng'}<input type="date" id="xrD" value="${esc(st.date)}" max="${today()}" style="font-size:16px"></label>`:''}
+   ${ck.length?`<div class="sec">${ev?'Đã kiểm tra':'Kiểm tra cùng lúc thay dầu'}</div><div class="group">${ck.map((c,i)=>`<label class="row" style="gap:12px;min-height:44px;cursor:pointer"><input type="checkbox" data-xck="${i}" ${st.chk.includes(i)?'checked':''} style="width:22px;height:22px;min-height:0"><span style="font-size:15px">${esc(c)}</span></label>`).join('')}</div>`:''}
+   <label class="f">Số km trên đồng hồ ${kmReq?'<b style="color:var(--bad)">(bắt buộc)</b>':'(nếu có)'}<input id="xrK" inputmode="numeric" placeholder="VD: ${ev?'6.420':'18.250'}" value="${esc(st.km)}" style="font-size:16px"></label>
+   <div class="sec">Ảnh hoá đơn / đồng hồ (nếu có)</div>${photoStrip(st.ph,true,'xe')}
+   <label class="f">Ghi chú<input id="xrN" placeholder="${ev?'VD: lốp sau trái hơi non':'VD: thay ở tiệm Hùng, Mễ Trì'}" value="${esc(st.note)}" style="font-size:16px"></label>
+   <div id="xrMsg"></div><button class="btn block pri" id="xrGo" style="font-size:16px;font-weight:700;margin-top:6px">📤 Gửi Kế toán / Quản lý duyệt</button>
+   <div class="tiny muted" style="font-size:13px;margin-top:8px">${k==='oil'?'Duyệt xong app tự đặt hạn lần sau = ngày thay + 1 tháng.':k==='svc'?'Duyệt xong mốc sau = +1 năm hoặc +15.000 km.':'Mỗi tháng kiểm tra 1 lần. Bảo dưỡng tại xưởng VinFast: 1 năm hoặc 15.000 km.'}</div>`;
+   const d=b.querySelector('#xrD');if(d)d.onchange=e=>st.date=e.target.value;b.querySelector('#xrK').oninput=e=>st.km=e.target.value;b.querySelector('#xrN').oninput=e=>st.note=e.target.value;
+   $$('[data-xck]',b).forEach(c=>c.onchange=()=>{const i=+c.dataset.xck;st.chk=c.checked?[...new Set([...st.chk,i])]:st.chk.filter(j=>j!==i)});
+   bindPhotos(b,()=>st.ph,()=>draw(b));
+   b.querySelector('#xrGo').onclick=async e=>{const km=toNum(String(st.km).replace(/[.,\s]/g,''));const M=b.querySelector('#xrMsg');
+     if(kmReq&&!(km>0)){M.innerHTML='<div class="alert r">Nhập số km trên đồng hồ.</div>';return}if(!st.date||st.date>today()){M.innerHTML='<div class="alert r">Chọn ngày hợp lệ.</div>';return}
+     if(ev&&k==='chk'&&st.chk.length<ck.length){M.innerHTML='<div class="alert r">Tích đủ các mục đã kiểm tra.</div>';return}
+     e.target.disabled=true;const id='XL'+uidShort();try{const ph=await savePhotos(st.ph,id,'xe');const ap=xeCanAp()&&R.mode!=='ship';
+       const doc={id,xe:x.id,k,date:k==='chk'?today():st.date,km:km||'',chk:st.chk.map(i=>ck[i]),note:st.note.trim(),ph,by:R.uid,byName:staffName(R.uid),at:Date.now(),st:'wait'};
+       await R.db.doc('xelog/'+id).set(doc);R.xelog=Object.assign({},R.xelog||{},{[id]:doc});closeSheet();toast('✓ Đã gửi – chờ kế toán duyệt');render()}
+     catch(er){e.target.disabled=false;M.innerHTML='<div class="alert r">Lỗi lưu: '+esc(er&&er.message||er)+'</div>'}}};
+  openSheet(title,'',draw)}
+async function xeApprove(l,ok,why){const x=R.xe[l.xe];if(!x)return toast('Không tìm thấy xe');
+  const up={st:ok?'ok':'back',apBy:R.uid,apName:staffName(R.uid),apAt:Date.now(),why:ok?'':(why||'')};
+  try{await R.db.doc('xelog/'+l.id).update(up);R.xelog[l.id]=Object.assign({},l,up);
+    if(ok){const km=toNum(l.km)||0,u={};if(l.k==='oil'){if(!x.lastOil||l.date>=x.lastOil){u.lastOil=l.date;if(km)u.lastKm=km}}else if(l.k==='chk'){u.lastChk=l.date;if(km)u.lastKm=km}else if(l.k==='svc'){u.svcLast=l.date;u.svcLastKm=km;if(km)u.lastKm=km}
+      if(Object.keys(u).length){await R.db.doc('xe/'+x.id).update(u);R.xe[x.id]=Object.assign({},x,u)}}
+    toast(ok?'✓ Đã duyệt':'Đã trả lại cho ship');render()}catch(e){toast('Lỗi: '+(e&&e.message||e))}}
+/* Màn C: Kế toán / Quản lý – chờ duyệt + danh sách xe (mở từ Trang chủ › 🛵 Xe, quanly.html#t=xe) */
+function viewXeShip(v){const X=xeAll().filter(x=>x.ship===R.uid),O=xeAll().filter(x=>x.ship!==R.uid&&x.on!==false);const kl={oil:'Thay dầu',chk:'Kiểm tra',svc:'Bảo dưỡng'};
+  const one=x=>{const st=xeStat(x),H=xeLogs().filter(l=>l.xe===x.id).sort((a,b)=>toNum(b.at)-toNum(a.at)).slice(0,6),ev=x.kind==='ev';
+    return `<div class="card" style="padding:12px;margin-bottom:10px"><div style="display:flex;gap:8px;align-items:center"><div style="flex:1;min-width:0"><div style="font-weight:700;font-size:16px">${esc(xeName(x))}</div><div style="font-size:13px;color:var(--muted)">${esc(st.s)}</div></div><span class="chip ${XE_CHIP[st.lv]}">${esc(st.t)}</span></div>
+     ${st.lv!=='wait'&&x.on!==false?`<button class="btn block pri" data-xerep="${esc(x.id)}" data-xek="${ev?(st.k==='svc'?'svc':'chk'):'oil'}" style="margin-top:10px;font-weight:700">${ev?(st.k==='svc'?'🔧 Báo đã bảo dưỡng':'✅ Kiểm tra xe tháng này'):'✅ Tôi đã thay dầu'}</button>`:''}
+     ${H.length?`<div class="sec">Lịch sử</div><div class="group">${H.map(l=>`<div class="row" style="font-size:14px"><span style="flex:1">${kl[l.k]||''} ${dmy(l.date).slice(0,5)}${l.km?' · '+xeKm(l.km):''}${l.st==='back'&&l.why?' · '+esc(l.why):''}</span><span class="chip ${l.st==='ok'?'g':l.st==='back'?'r':'b'}">${l.st==='ok'?'Đã duyệt':l.st==='back'?'Trả lại':'Chờ duyệt'}</span></div>`).join('')}</div>`:''}</div>`};
+  v.innerHTML=`<h1 class="big">🛵 Phương tiện</h1><div class="tiny muted" style="font-size:13px;margin:-4px 0 10px">Xe công ty bạn đang dùng · nhắc thay dầu mỗi tháng</div>${X.length?X.map(one).join(''):'<div class="card muted">Bạn chưa được gán xe. Báo kế toán để gán xe cho bạn.</div>'}
+   ${O.length?`<div class="sec">Xe khác ở kho Hà Nội</div><div class="group">${O.map(x=>{const st=xeStat(x);return `<div class="row" style="min-height:48px"><div style="flex:1;min-width:0"><div style="font-size:15px">${esc(xeName(x))} · ${esc(x.ship?staffName(x.ship):'chưa gán')}</div><div style="font-size:13px;color:var(--muted)">${esc(st.s)}</div></div><span class="chip ${XE_CHIP[st.lv]}">${esc(st.t)}</span></div>`}).join('')}</div>`:''}`;
+  $$('[data-xerep]',v).forEach(b=>b.onclick=()=>xeReport(R.xe[b.dataset.xerep],b.dataset.xek))}
+function viewXe(v){if(R.mode==='ship')return viewXeShip(v);const W=xeLogs().filter(l=>l.st==='wait').sort((a,b)=>toNum(a.at)-toNum(b.at));const X=xeAll(),can=xeCanAp();
+  const kl={oil:'thay dầu',chk:'kiểm tra tháng',svc:'bảo dưỡng hãng'};
+  const wH=W.map(l=>{const x=R.xe[l.xe]||{};return `<div class="card" style="border-left:4px solid var(--blue);padding:12px;margin-bottom:8px"><div style="font-weight:700;font-size:16px">${esc(xeName(x))} · ${kl[l.k]||''}</div>
+   <div style="font-size:13px;color:var(--muted)">${esc(l.byName||staffName(l.by))} · ${dmy(l.date).slice(0,5)}${l.km?' · '+xeKm(l.km):''}${(l.ph||[]).length?' · có ảnh':''}</div>
+   ${(l.chk||[]).length?`<div style="font-size:13px;margin-top:4px">✓ ${l.chk.map(esc).join(' · ')}</div>`:''}${l.note?`<div style="font-size:14px;margin-top:4px">📝 ${esc(l.note)}</div>`:''}
+   ${(l.ph||[]).length?photoStrip(l.ph.map(id=>({id})),false,'xw'+l.id):''}
+   ${can?`<input id="xw_${esc(l.id)}" placeholder="Lý do trả lại (nếu trả lại)" style="font-size:16px;margin-top:8px"><div style="display:flex;gap:8px;margin-top:8px"><button class="btn" style="flex:1" data-xback="${esc(l.id)}">Trả lại</button><button class="btn pri" style="flex:1;font-weight:700" data-xok="${esc(l.id)}">Duyệt</button></div>`:''}</div>`}).join('');
+  const rows=X.map(x=>{const st=xeStat(x),sn=x.ship?staffName(x.ship):'(chưa gán ship)';return `<div class="row" data-xed="${esc(x.id)}" style="cursor:pointer;min-height:52px"><div style="flex:1;min-width:0"><div style="font-size:15px;font-weight:600">${esc(xeName(x))} · ${esc(x.on===false?'không dùng':sn)}</div><div style="font-size:13px;color:var(--muted)">${esc(st.s)}</div></div><span class="chip ${XE_CHIP[st.lv]}">${esc(st.t)}</span></div>`}).join('');
+  const nOv=X.filter(x=>xeStat(x).lv==='ov').length;
+  v.innerHTML=`<h1 class="big">🛵 Phương tiện</h1><div class="tiny muted" style="font-size:13px;margin:-4px 0 10px">Kho Hà Nội · ${X.length} xe${nOv?' · <b style="color:var(--bad)">'+nOv+' xe quá hạn</b>':''}</div>
+   ${W.length?`<div class="sec">Chờ duyệt (${W.length})</div>${wH}`:''}
+   <div class="sec">Danh sách xe</div><div class="group">${rows||'<div class="row muted">Chưa có xe.</div>'}</div>
+   ${can?'<button class="btn block" id="xeAdd" style="margin-top:10px">＋ Thêm xe</button>':''}
+   <div class="tiny muted" style="font-size:13px;margin-top:10px">Xe máy: thay dầu mỗi tháng, ship báo khi thay (kèm kiểm tra lốp, phanh, xích, đèn). EC Van: kiểm tra tháng + nhập km; bảo dưỡng hãng 1 năm hoặc 15.000 km. Kế toán / Quản lý duyệt.</div>`;
+  hydratePhotos(v);$$('.ph[data-pid]',v).forEach(el=>el.onclick=async()=>{const d=await loadPhoto(el.dataset.pid);if(d)showImg(d)});
+  $$('[data-xok]',v).forEach(b=>b.onclick=()=>{b.disabled=true;xeApprove(R.xelog[b.dataset.xok],true)});
+  $$('[data-xback]',v).forEach(b=>b.onclick=()=>{const i=$('#xw_'+CSS.escape(b.dataset.xback));b.disabled=true;xeApprove(R.xelog[b.dataset.xback],false,i?i.value.trim():'')});
+  $$('[data-xed]',v).forEach(r=>r.onclick=()=>xeEdit(R.xe[r.dataset.xed]));const a=$('#xeAdd');if(a)a.onclick=()=>xeEdit(null)}
+function xeEdit(x){const can=xeCanAp();const nw=!x;const d=Object.assign({kind:'xm',plate:'',name:'',ship:'',on:true,lastOil:'',lastKm:'',start:'',svcLast:'',svcLastKm:''},x||{});
+  const ships=[...R.staff.entries()].filter(([id,s])=>s&&s.role==='ship'&&s.active!==false).sort((a,b)=>String(a[1].name).localeCompare(String(b[1].name),'vi'));
+  const H=xeLogs().filter(l=>x&&l.xe===x.id).sort((a,b)=>toNum(b.at)-toNum(a.at)).slice(0,8);const kl={oil:'Thay dầu',chk:'Kiểm tra',svc:'Bảo dưỡng'};
+  const F=(id,l,val,t)=>`<label class="f">${l}<input id="${id}" ${t?'type="'+t+'"':''} value="${esc(val??'')}" ${can?'':'readonly'} style="font-size:16px"></label>`;
+  const draw=b=>{const ev=d.kind==='ev';b.innerHTML=`${can?`<label class="f">Loại xe<select id="xeK" style="font-size:16px"><option value="xm" ${!ev?'selected':''}>Xe máy (thay dầu mỗi tháng)</option><option value="ev" ${ev?'selected':''}>Ô tô điện EC Van</option></select></label>`:''}
+   ${F('xeP','Biển số',d.plate)}${ev?F('xeNm','Tên xe',d.name||'EC Van'):''}
+   <label class="f">Ship đang dùng<select id="xeS" ${can?'':'disabled'} style="font-size:16px"><option value="">(chưa gán)</option>${ships.map(([id,s])=>`<option value="${esc(id)}" ${d.ship===id?'selected':''}>${esc(s.name)}</option>`).join('')}</select></label>
+   ${ev?F('xeSt','Ngày bắt đầu chạy',d.start,'date')+F('xeSv','Bảo dưỡng hãng gần nhất (để trống nếu chưa)',d.svcLast,'date')+F('xeSk','Km lúc bảo dưỡng gần nhất',d.svcLastKm)+F('xeKm','Km đồng hồ hiện tại',d.lastKm):F('xeO','Ngày thay dầu gần nhất',d.lastOil,'date')+F('xeKm','Km lần thay gần nhất (nếu có)',d.lastKm)}
+   ${can?`<label class="row" style="gap:12px;min-height:44px"><input type="checkbox" id="xeOn" ${d.on!==false?'checked':''} style="width:22px;height:22px;min-height:0"><span>Đang dùng (bỏ tích = tạm dừng, không nhắc)</span></label>`:''}
+   <div id="xeM"></div>${can?'<button class="btn block pri" id="xeSave" style="font-weight:700">Lưu</button>':''}
+   ${x?`<button class="btn block" id="xeRep" style="margin-top:8px">${ev?'✅ Nhập kiểm tra / bảo dưỡng':'🛢️ Báo đã thay dầu'}</button>`:''}
+   ${H.length?`<div class="sec">Lịch sử</div><div class="group">${H.map(l=>`<div class="row" style="font-size:14px"><span style="flex:1">${kl[l.k]||''} ${dmy(l.date).slice(0,5)}${l.km?' · '+xeKm(l.km):''} · ${esc(l.byName||'')}</span><span class="chip ${l.st==='ok'?'g':l.st==='back'?'r':'b'}">${l.st==='ok'?'Đã duyệt':l.st==='back'?'Trả lại':'Chờ duyệt'}</span></div>`).join('')}</div>`:''}`;
+   const g=s=>b.querySelector(s);const kk=g('#xeK');if(kk)kk.onchange=()=>{rd();d.kind=kk.value;draw(b)};
+   const rd=()=>{const vv=s=>{const e=g(s);return e?e.value.trim():undefined};const P=vv('#xeP');if(P!==undefined)d.plate=P;const N=vv('#xeNm');if(N!==undefined)d.name=N;const S=vv('#xeS');if(S!==undefined)d.ship=S;
+     for(const [s,k] of [['#xeO','lastOil'],['#xeSt','start'],['#xeSv','svcLast']]){const z=vv(s);if(z!==undefined)d[k]=z}for(const [s,k] of [['#xeKm','lastKm'],['#xeSk','svcLastKm']]){const z=vv(s);if(z!==undefined)d[k]=z?toNum(z.replace(/[.,\s]/g,'')):''}const o=g('#xeOn');if(o)d.on=o.checked};
+   const r=g('#xeRep');if(r)r.onclick=()=>{closeSheet();xeReport(x,x.kind==='ev'?(xeStat(x).k==='svc'?'svc':'chk'):'oil')};
+   const sv=g('#xeSave');if(sv)sv.onclick=async()=>{rd();if(!d.plate&&d.kind!=='ev'){g('#xeM').innerHTML='<div class="alert r">Nhập biển số.</div>';return}
+     const id=d.id||((d.kind==='ev'?'ev':'xm')+String(d.plate||'ecvan').replace(/[^0-9A-Za-z]/g,'').slice(-8)+(R.xe&&R.xe[(d.kind==='ev'?'ev':'xm')+String(d.plate||'ecvan').replace(/[^0-9A-Za-z]/g,'').slice(-8)]&&nw?uidShort().slice(-3):''));
+     const doc=Object.assign({},d,{id,upBy:R.uid,upAt:Date.now()});sv.disabled=true;try{await R.db.doc('xe/'+id).set(doc);R.xe=Object.assign({},R.xe||{},{[id]:doc});closeSheet();toast('✓ Đã lưu xe');render()}catch(e){sv.disabled=false;g('#xeM').innerHTML='<div class="alert r">Lỗi lưu: '+esc(e&&e.message||e)+'</div>'}}};
+  openSheet(nw?'Thêm xe':xeName(d),'',draw)}
 const TABS={
   sale:[['new','Lên đơn','cart'],['orders','Đơn của tôi','list'],['cust','Khách','users']/* v163 */,['att','Chấm công','cam'],['report','Báo cáo','chart']],
   ship:[['todo','Cần giao','truck'],['new','Phát sinh','cart'],['done','Đã giao','check'],['report','Báo cáo','chart']],
@@ -2628,14 +2745,14 @@ const TABS={
   admin:[['dash','Tổng quan','home'],['orders','Đơn hàng','list'],['cust','Khách hàng','users'],['sales','Báo cáo','chart']]};
 /* v157 (14/12/2026, duyệt mẫu F1–F4 20:41): Quản lý chia theo phân hệ ERP – thanh dưới chỉ có mục của phân hệ đang mở.
    ban = Bán hàng · giao = Giao hàng (Vận đơn) · kho = Kho hàng (Tồn kho HN) · ht = Danh mục · Cài đặt · dh = Công việc / 8 chỉ số (vh2.js, mở từ Trang chủ: #m=dh) */
-const ADMOD={ban:TABS.admin,giao:[['vdon','Vận đơn','truck']],kho:[['stock','Tồn kho','box']],ht:[['catalog','Danh mục','book'],['settings','Cài đặt','gear']],dh:[['dash','Công việc','check'],['sales','Báo cáo','chart'],['settings','Cài đặt','gear']]};
+const ADMOD={ban:TABS.admin,giao:[['vdon','Vận đơn','truck'],['xe','Xe','truck']],kho:[['stock','Tồn kho','box']],ht:[['catalog','Danh mục','book'],['settings','Cài đặt','gear']],dh:[['dash','Công việc','check'],['sales','Báo cáo','chart'],['settings','Cài đặt','gear']]};
 function admMod(){if(R.amod==='dh'&&ADMOD.dh.some(t=>t[0]===R.tab))return 'dh';for(const k of ['ban','giao','kho','ht'])if(ADMOD[k].some(t=>t[0]===R.tab))return k;return 'ban'}
 function views(){return{
   sale:{new:viewSaleNew,orders:viewSaleOrders,cust:viewSaleCust,att:viewAttend2,report:v=>{if(!R._repIn){R._repIn=1;R.per={p:'ca',from:'',to:''}}const ru=R.repUid&&myRole()==='admin'?R.repUid:null;viewSaleReport(v,ru||R.uid);if(ru){v.insertAdjacentHTML('afterbegin',`<div class="alert b" style="font-size:14px;margin-bottom:10px">👁 Đang xem báo cáo của <b>${esc(staffName(ru))}</b> (Quản lý chỉ xem) · <a href="#" id="repBack" style="font-weight:700">‹ Về Báo cáo bán hàng</a></div>`);const b=$('#repBack');if(b)b.onclick=e=>{e.preventDefault();R.repUid=null;R.mode='admin';go('sales')}}}},
-  ship:{todo:viewShipTodo2,new:viewSaleNew,done:viewShipDone,report:v=>viewShipReport(v,R.uid)},
+  ship:{xe:viewXe,todo:v=>{viewShipTodo2(v);xeShipInject(v)},new:viewSaleNew,done:viewShipDone,report:v=>viewShipReport(v,R.uid)},
   kho:{vnew:viewKhoNew,vlist:viewKhoList,vdon:viewVanDon,stock:viewStock,byorder:viewKhoByOrder},
   view:{orders:v=>{orderListView(v,R.orders,{title:'Đơn hàng',who:'saleId'});viewBanner(v)},vdon:v=>{viewVanDon(v);viewBanner(v)},stock:v=>{viewStock(v);viewBanner(v)}},
-  admin:{dash:viewDash,sales:viewSalesRep,vdon:viewVanDon,orders:viewAllOrders,cust:v=>{if(!R._custIn){R._custIn=1;R.ui.catTab='customers';R.ui.catQ=''}viewCatalog(v)},stock:viewStock,catalog:viewCatalog,settings:viewSettings}, ketoan:{dash:v=>{v.innerHTML='<div class="muted" style="padding:24px;text-align:center">Đang tải công việc…</div>'},vdon:viewVanDon,stock:viewStock,vnew:viewKhoNew,vlist:viewKhoList,byorder:viewKhoByOrder}, ketoantt:{dash:v=>{v.innerHTML='<div class="muted" style="padding:24px;text-align:center">Đang tải công việc…</div>'},sales:viewSalesRep,stock:viewStock}}}
+  admin:{dash:viewDash,sales:viewSalesRep,vdon:viewVanDon,orders:viewAllOrders,cust:v=>{if(!R._custIn){R._custIn=1;R.ui.catTab='customers';R.ui.catQ=''}viewCatalog(v)},stock:viewStock,catalog:viewCatalog,settings:viewSettings,xe:viewXe}, ketoan:{xe:viewXe,dash:v=>{v.innerHTML='<div class="muted" style="padding:24px;text-align:center">Đang tải công việc…</div>'},vdon:viewVanDon,stock:viewStock,vnew:viewKhoNew,vlist:viewKhoList,byorder:viewKhoByOrder}, ketoantt:{xe:viewXe,dash:v=>{v.innerHTML='<div class="muted" style="padding:24px;text-align:center">Đang tải công việc…</div>'},sales:viewSalesRep,stock:viewStock}}}
 /* v113: tài khoản Chỉ xem (thực tập) – máy chủ chặn mọi thao tác ghi, chỉ đồng bộ đơn hàng, sản phẩm, phiếu kho */
 function viewBanner(v){v.insertAdjacentHTML('afterbegin','<div class="alert" style="margin-bottom:10px">👁 Tài khoản thực tập – <b>chỉ xem</b>, không nhập/sửa được dữ liệu.</div>')}
 function go(tab){if(tab!=='cust')R._custIn=0;if(tab!=='report'){R._repIn=0;R.repUid=null}if(tab!=='sales'&&tab!=='report')R._salIn=0;R.tab=tab;try{localStorage.setItem('viba.tab',R.mode+':'+tab)}catch(e){}render();window.scrollTo({top:0})}
@@ -2655,7 +2772,7 @@ function render(){const role=myRole();const who=$('#who');
   /* v115: tài khoản Sản xuất dùng trang riêng sanxuat.html */if(role==='sx'){location.replace('sanxuat.html');return}
   try{localStorage.setItem('viba.role',role)}catch(e){}hbPub();/* v154: nav.js biết vai trò để hiện đúng ô phân hệ */
   if(role!=='admin')R.mode=role;else if(!R.mode)R.mode='admin';
-  if(R.mode==='admin')R.amod=admMod();const tabs=R.mode==='admin'?ADMOD[R.amod]:TABS[R.mode];if(!tabs.some(t=>t[0]===R.tab))R.tab=tabs[0][0];
+  if(R.mode==='admin')R.amod=admMod();const tabs=R.mode==='admin'?ADMOD[R.amod]:TABS[R.mode];if(!tabs.some(t=>t[0]===R.tab)&&!(R.tab==='xe'&&views()[R.mode].xe))R.tab=tabs[0][0];
   who.innerHTML=`<span class="chip g">${ROLE_NAME[role]}</span><span>${esc(staffName(R.uid))}</span><a class="btn sm" href="viec.html">📋 Việc</a>${role==='admin'||role==='kho'||role==='ketoan'||role==='ketoantt'?'<a class="btn sm" href="erp.html">📦 ERP</a>':''}${window.vibaChangePw?'<button class="btn sm" onclick="vibaChangePw()">Đổi MK</button>':''}<button class="btn sm" onclick="vibaLogout()">Đăng xuất</button>`;
   /* v150 (12/12/2026): nút 📷 Chấm công cho kế toán, sale, kho, ship (chấm công Hà Nội – mở chamcong.html, quét mã QR tại Kho – VP Hà Nội) */
   if(role==='ship'&&!document.getElementById('s2Top')){const bb=document.querySelector('.brandbar');if(bb){bb.insertAdjacentHTML('beforeend','<style>.brandbar img{order:1}.brandbar #s2Top{order:2;margin-left:auto}.brandbar .ux-av{order:3;margin-left:0!important}</style><span id="s2Top" style="display:inline-flex;gap:6px"><a class="btn sm pri" href="chamcong.html" style="min-height:0;padding:7px 10px">📷 Chấm công</a><a class="btn sm" href="viec.html" style="min-height:0;padding:7px 9px" aria-label="Công việc">📋</a></span>')}}
@@ -2771,6 +2888,7 @@ async function init(){render();let c=window.claude;for(let i=0;i<40&&!(c&&c.use)
   sub('customers',s=>{R.custInd=new Map(s.docs.map(d=>[d.id,d.data()]).filter(x=>x[1]&&x[1].code));rebuildCustomers()});
   sub('custpack',s=>{R.custPacks=new Map(s.docs.map(d=>[d.id,(d.data()||{}).items||[]]));rebuildCustomers()});
   sub('sugnote',s=>{R.sugNote=Object.fromEntries(s.docs.map(d=>[d.id,d.data()]))});/* v165 gợi ý lên đơn */
+  sub('xe',s=>{R.xe=Object.fromEntries(s.docs.map(d=>[d.id,Object.assign({},d.data(),{id:d.id})]))});sub('xelog',s=>{R.xelog=Object.fromEntries(s.docs.map(d=>[d.id,Object.assign({},d.data(),{id:d.id})]))});/* v166 xe */
   sub('pgmemo',s=>{R.pgmemo=Object.fromEntries(s.docs.map(d=>[d.id,d.data()]))});
   sub('custLoc',s=>{R.custLoc=s.docs.map(d=>Object.assign({},d.data(),{_id:d.id})).filter(x=>x&&x.cust&&isFinite(x.lat)&&isFinite(x.lng))});
   sub('prices',s=>{R.prices=new Map(s.docs.map(d=>{const x=d.data();return [x.cust,x]}))});
@@ -2781,7 +2899,7 @@ async function init(){render();let c=window.claude;for(let i=0;i<40&&!(c&&c.use)
   render()}
 const _sheetObs=new MutationObserver(()=>{if($('#sheet').hidden)soon()});_sheetObs.observe($('#sheet'),{attributes:true,attributeFilter:['hidden']});
 /* v49: TỰ BÁO CÓ BẢN MỚI – so APP_BUILD với version.json trên máy chủ (lúc mở lại app và mỗi 5 phút); khác thì hiện thanh bấm để tải lại */
-const APP_BUILD='165';
+const APP_BUILD='166';
 async function chkUpdate(){try{const r=await fetch('version.json?'+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();
   if(j&&j.v&&String(j.v)!==APP_BUILD&&!document.getElementById('updBar')){const b=document.createElement('div');b.id='updBar';b.textContent='🔄 Có bản app mới – bấm để cập nhật';
     b.style.cssText='position:fixed;left:12px;right:12px;top:calc(env(safe-area-inset-top,0px) + 8px);z-index:9999;background:#1b6aa5;color:#fff;font-weight:700;text-align:center;padding:12px;border-radius:12px;box-shadow:0 4px 14px rgba(0,0,0,.2);cursor:pointer';
