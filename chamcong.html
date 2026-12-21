@@ -110,19 +110,39 @@ function ssTxt(r,adm){if(!r||!r.ss||!r.ss.length)return '';var vd=r.ss.some(func
   if(/from=sx/.test(location.search)){b.href='sanxuat.html';b.textContent='← Về Sản xuất';b.hidden=false}
   else if(r.indexOf(location.origin)===0&&!/chamcong\.html/.test(r)){b.href=r.split('#')[0];b.hidden=false}
   else if(tk){b.hidden=false}})();
-/* 14/12 12:00 (duyệt mẫu M9): nhân viên xem hôm nay cùng điểm ai đã đến / nghỉ / xin muộn – chỉ tên, không giờ vào, không lý do */
-function teamLoad(){var C=$('#team');if(!C)return;lvCall({fn:'team',dev:dev}).then(function(r){var t0=r.today,tm=new Date(Date.parse(t0)+864e5).toISOString().slice(0,10),by={};
+/* 14/12 12:00 (duyệt mẫu M9) → 21/12 (duyệt mẫu Mau_lich_vang_nhom 14:57): 👥 Lịch vắng – hôm nay + 7 ngày tới + tháng, cả NM/XC, gồm đơn chờ duyệt (viền đứt); chỉ tên và loại, không lý do, không giờ chấm */
+var TV={m:0,sel:null,r:null};
+function tvChip(t,k,pd){var st=k==='off'?'background:#fbe3e1;color:#c0362c':k==='tm'?'background:#fff1df;color:#b45d00':'background:#eef1f4;color:#13202e';if(pd)st='background:#fff;border:1.5px dashed #8a97a5;color:#5d6b7a';return '<span class="chip" style="font-size:14px;font-weight:600;padding:5px 10px;border-radius:999px;'+st+'">'+t+(pd?' · chờ duyệt':'')+'</span>'}
+function tvItems(r,d){var nm={};(r.list||[]).forEach(function(p){nm[p.id]=p.name});var L=[];(r.req||[]).forEach(function(q){if(q.d!==d||!nm[q.wid])return;var n=esc(nm[q.wid]),pd=q.st==='pend';
+  if(TMT[q.type])L.push(tvChip(n+' – '+(q.type==='mu'?'đến '+q.tt:q.type==='vs'?'về lúc '+q.tf:'ra ngoài '+q.tf+'–'+q.tt),'tm',pd));
+  else L.push(tvChip(n+(q.half&&q.half!=='d'?' ('+(q.half==='am'?'sáng':'chiều')+')':''),'off',pd))});return L}
+function teamLoad(){var C=$('#team');if(!C)return;lvCall({fn:'team',dev:dev}).then(function(r){TV.r=r;teamDraw()}).catch(function(e){C.innerHTML='<div class="mut">'+esc(e.message)+'</div>'})}
+function teamDraw(){var C=$('#team'),r=TV.r;if(!C||!r)return;var t0=r.today,add=function(n){return new Date(Date.parse(t0+'T00:00:00Z')+n*864e5).toISOString().slice(0,10)},by={};
   (r.req||[]).forEach(function(q){(by[q.d+'|'+q.wid]=by[q.d+'|'+q.wid]||[]).push(q)});
-  var G={in:[],off:[],tm:[],no:[]},nx=[];
-  (r.list||[]).forEach(function(p){var Q=by[t0+'|'+p.id]||[],lv=Q.filter(function(q){return !TMT[q.type]})[0],T=Q.filter(function(q){return TMT[q.type]});
-    if(lv)G.off.push(esc(p.name)+(lv.half&&lv.half!=='d'?' ('+(lv.half==='am'?'sáng':'chiều')+')':''));
-    T.forEach(function(q){G.tm.push(esc(p.name)+' – '+(q.type==='mu'?'đến '+q.tt:q.type==='vs'?'về lúc '+q.tf:'ra ngoài '+q.tf+'–'+q.tt))});
-    if(p['in'])G['in'].push(esc(p.name));else if(!lv||lv.half&&lv.half!=='d'){if(!lv&&!T.length)G.no.push(esc(p.name))}
-    var N=(by[tm+'|'+p.id]||[]).filter(function(q){return !TMT[q.type]})[0];if(N)nx.push(esc(p.name)+(N.half&&N.half!=='d'?' ('+(N.half==='am'?'sáng':'chiều')+')':''))});
-  var grp=function(t,c,L){return L.length?'<div style="margin-top:8px"><b style="color:'+c+'">'+t+' ('+L.length+')</b><div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:4px">'+L.map(function(n){return '<span class="chip" style="background:#f1f5f9;color:#13202e;font-weight:600">'+n+'</span>'}).join('')+'</div></div>':''};
-  C.innerHTML='<h2>👥 Hôm nay ở '+esc(r.pt||'')+'</h2><div class="mut">'+wdm(t0)+' · cập nhật '+hm(Date.now())+' <button class="btn" id="tmr" style="padding:2px 8px">↻</button></div>'+grp('✅ Đã đến','#1f8a52',G['in'])+grp('🏖 Nghỉ','#c0362c',G.off)+grp('⏰ Xin muộn / về sớm','#b45d00',G.tm)+grp('… Chưa đến','#5d6b7a',G.no)+
-   (nx.length?'<div class="note" style="margin-top:10px"><b>Ngày mai '+tm.slice(8,10)+'/'+tm.slice(5,7)+' nghỉ:</b> '+nx.join(', ')+'</div>':'')+'<div class="mut" style="margin-top:6px">Chỉ hiện tên và loại (nghỉ / muộn), không hiện lý do.</div>';
-  var b=$('#tmr');if(b)b.onclick=teamLoad}).catch(function(e){C.innerHTML='<div class="mut">'+esc(e.message)+'</div>'})}
+  var seg='<div style="display:flex;background:#eef1f4;border-radius:12px;padding:3px;margin-top:10px">'+[['Hôm nay · 7 ngày tới',0],['Tháng '+(+t0.slice(5,7)),1]].map(function(x){var on=TV.m===x[1];return '<button data-tv="'+x[1]+'" style="flex:1;border:0;border-radius:9px;padding:9px 0;min-height:40px;font:inherit;font-size:15px;font-weight:700;cursor:pointer;background:'+(on?'#fff':'transparent')+';color:'+(on?'#1b6aa5':'#5d6b7a')+'">'+x[0]+'</button>'}).join('')+'</div>';
+  var grp=function(t,c,L){return L.length?'<div style="margin-top:10px"><b style="color:'+c+';font-size:14px">'+t+' ('+L.length+')</b><div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:5px">'+L.join('')+'</div></div>':''};
+  var h='<h2>👥 Lịch vắng · '+esc(r.pt||'')+'</h2><div class="mut">'+wdm(t0)+' · cập nhật '+hm(Date.now())+' <button class="btn" id="tmr" style="padding:2px 8px">↻</button></div>'+seg;
+  if(!TV.m){var G={in:[],off:[],tm:[],no:[]};
+    (r.list||[]).forEach(function(p){var Q=by[t0+'|'+p.id]||[],lv=Q.filter(function(q){return !TMT[q.type]})[0],T=Q.filter(function(q){return TMT[q.type]}),n=esc(p.name);
+      if(lv)G.off.push(tvChip(n+(lv.half&&lv.half!=='d'?' ('+(lv.half==='am'?'sáng':'chiều')+')':''),'off',lv.st==='pend'));
+      T.forEach(function(q){G.tm.push(tvChip(n+' – '+(q.type==='mu'?'đến '+q.tt:q.type==='vs'?'về lúc '+q.tf:'ra ngoài '+q.tf+'–'+q.tt),'tm',q.st==='pend'))});
+      if(p['in'])G['in'].push(tvChip(n));else if(!lv&&!T.length)G.no.push(tvChip(n))});
+    h+=grp('✅ Đã đến','#1f8a52',G['in'])+grp('🏖 Nghỉ','#c0362c',G.off)+grp('⏰ Xin muộn / về sớm','#b45d00',G.tm)+grp('… Chưa đến','#5d6b7a',G.no);
+    h+='<div style="margin-top:14px;border-top:1px solid #dbe4ee;padding-top:8px"><b style="font-size:16px">📅 7 ngày tới</b>';
+    for(var i=1;i<=7;i++){var d=add(i),L=tvItems(r,d),we=new Date(d+'T00:00:00Z').getUTCDay()===0;
+      h+='<div style="display:flex;gap:10px;padding:9px 0;'+(i>1?'border-top:1px solid #eef1f4':'')+'"><div style="width:54px;flex:none;font-size:13px;color:#5d6b7a">'+WD[new Date(d+'T00:00:00Z').getUTCDay()]+'<b style="display:block;font-size:16px;color:'+(we?'#c0362c':'#13202e')+'">'+d.slice(8,10)+'/'+d.slice(5,7)+'</b></div>'+(L.length?'<div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center">'+L.join('')+'</div>':'<div style="font-size:14px;color:#1f8a52;padding-top:6px">✓ Đủ người</div>')+'</div>'}
+    h+='</div>'}
+  else{var y=+t0.slice(0,4),mo=+t0.slice(5,7),nd=new Date(Date.UTC(y,mo,0)).getUTCDate(),f=(new Date(Date.UTC(y,mo-1,1)).getUTCDay()+6)%7;
+    h+='<div style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:10px;text-align:center;font-size:12px;color:#5d6b7a">'+['T2','T3','T4','T5','T6','T7','CN'].map(function(x){return '<div>'+x+'</div>'}).join('');
+    for(var k=0;k<f;k++)h+='<div></div>';
+    for(var dn=1;dn<=nd;dn++){var dd=t0.slice(0,8)+(dn<10?'0':'')+dn,no=0,nm=0;(r.req||[]).forEach(function(q){if(q.d===dd){if(TMT[q.type])nm++;else no++}});
+      h+='<div data-tvd="'+dd+'" style="cursor:pointer;border-radius:8px;padding:5px 0;min-height:46px;color:#13202e;background:'+(dd===TV.sel?'#cfe2f5':dd===t0?'#e2edf7':'#f4f7fa')+'"><b style="font-size:14px">'+dn+'</b>'+(no?'<div style="color:#c0362c;font-size:11.5px;font-weight:700">'+no+' nghỉ</div>':'')+(nm?'<div style="color:#b45d00;font-size:11.5px;font-weight:700">'+nm+' muộn</div>':'')+'</div>'}
+    h+='</div>';if(TV.sel){var S=tvItems(r,TV.sel);h+='<div class="note" style="margin-top:10px"><b>'+wdm(TV.sel)+':</b> '+(S.length?'<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px">'+S.join('')+'</div>':'không ai nghỉ / xin muộn')+'</div>'}
+    else h+='<div class="mut" style="margin-top:8px">Bấm vào ngày để xem tên.</div>'}
+  h+='<div class="mut" style="margin-top:10px;background:#f4f7fa;border-radius:10px;padding:8px 10px">🏖 nghỉ · ⏰ xin muộn / về sớm · viền đứt = <b>chờ duyệt</b>. Chỉ hiện tên và loại – lý do nghỉ và giờ chấm chỉ quản lý trực tiếp, kế toán trưởng xem.</div>';
+  C.innerHTML=h;var b=$('#tmr');if(b)b.onclick=teamLoad;
+  [].forEach.call(C.querySelectorAll('[data-tv]'),function(x){x.onclick=function(){TV.m=+x.getAttribute('data-tv');teamDraw()}});
+  [].forEach.call(C.querySelectorAll('[data-tvd]'),function(x){x.onclick=function(){var v=x.getAttribute('data-tvd');TV.sel=TV.sel===v?null:v;teamDraw()}})}
 /* ---------- chế độ ---------- */
 var qs=new URLSearchParams(location.search),dev,pt=null;
 try{dev=localStorage['viba.ccdev'];if(!dev||dev.length<16){var b=new Uint8Array(18);crypto.getRandomValues(b);dev=Array.prototype.map.call(b,function(x){return ('0'+x.toString(16)).slice(-2)}).join('');localStorage['viba.ccdev']=dev}}catch(e){dev=''}
@@ -160,11 +180,11 @@ function wDraw(){var w=W.w,h='';
   var r=W.rec||{},isIn=!r['in']||!!r.out;/* v63: đã chấm ra hết → lượt mới là VÀO */
   h+='<div class="row" style="margin-top:8px"><span class="chip '+(r['in']?'c-ok':'c-gy')+'">Vào: '+hm(r['in']&&r['in'].t)+'</span><span class="chip '+(r.out?'c-ok':'c-gy')+'">Ra: '+hm(r.out&&r.out.t)+'</span>'+(!isIn&&r.open?'<span class="chip c-wn">Đang làm ở '+esc(PTN[r.open]||r.open)+'</span>':'')+'</div>'+ssTxt(r)+(!isIn&&r.open?'<div class="mut">Mỗi lúc chỉ làm ở 1 nơi: chấm RA ở '+esc(PTN[r.open]||r.open)+' rồi mới chấm VÀO được nơi khác.</div>':'');
   h+='<button class="big '+(isIn?'g':'rd')+'" id="pu">📷 QUÉT MÃ '+(isIn?'CHẤM VÀO':'CHẤM RA')+'</button><div class="mut" id="gs" style="text-align:center">Bấm nút → camera mở trong app → đưa mã QR dán ở xưởng vào khung. Giờ ghi theo máy chủ.</div></div>';
-  if(w.wh==='HN')h+='<div class="card" id="team"><h2>👥 Hôm nay ở '+esc(W.wname||'Kho – VP Hà Nội')+'</h2><div class="mut">Đang tải…</div></div>';
+  h+='<div class="card" id="team"><h2>👥 Lịch vắng</h2><div class="mut">Đang tải…</div></div>';
   h+='<div class="card"><h2>Công tháng này</h2><div id="my" class="mut">Đang tải…</div></div>';
   V.innerHTML=h;$('#pu').onclick=function(){geoStart();scan(function(q){punch(q,'scan')})};
   var cob=$('#cob');if(cob)cob.onclick=function(){var b=this,m0=W.missOut;b.disabled=true;call({fn:'claim',dev:dev,date:m0.date,time:$('#cot').value,note:$('#con').value}).then(function(){toast('Đã gửi tổ trưởng duyệt',6000);worker()}).catch(function(e){b.disabled=false;toast(e.message,7000)})};
-  geoStart();myLoad();segBind();if(w.wh==='HN')teamLoad();
+  geoStart();myLoad();segBind();teamLoad();
   if(fresh&&pt&&Date.now()-fresh<600000){var q0=pt;fresh=0;try{window.scrollTo(0,0)}catch(e){}lkAsk(q0,isIn)}}
 function segBind(){document.querySelectorAll('[data-wt]').forEach(function(b){b.onclick=function(){W.tab=b.dataset.wt;wDraw()}})}
 /* người có tài khoản app là người duyệt (tổ trưởng, KTT, anh Nghĩa…) → thêm mục Duyệt đơn */
