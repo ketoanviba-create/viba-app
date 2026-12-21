@@ -78,6 +78,8 @@ function plan(o){const P={};const D=datesOf(o);if(!D.length)return P;
     D.forEach((d,i)=>{const part=i===n-1?left:Math.floor(Math.round(q*dec)/n);left-=part;if(part>0)P[d][l.code]=part/dec})});return P}
 const W=()=>{const w=(S.cfg&&S.cfg.w)||{};return {c:(w.c??100)/100,h:(w.h??70)/100,d:(w.d??40)/100}};
 const live=()=>S.ords.filter(o=>o.st!=='cancel');
+/* v5 (21/12/2026, anh Thuận duyệt 14:48): sản phẩm đặt theo ĐVT khác kg (vd Chuối tiêu nải theo thùng 12 kg) – Lên đơn giao quy ra kg khi mã hàng bán theo kg */
+const qtyOut=(code,q)=>{const p=prodOf(code),m=S.prods.get(code);const mu=noAcc(m&&m.unit||''),pu=noAcc(p.unit||'');return nv(p.kg)>0&&nv(p.kg)!==1&&/kg/.test(mu)&&!/kg/.test(pu)?Math.round(q*nv(p.kg)*1000)/1000:q};
 const kgOf=(code,q)=>{const p=prodOf(code);return p.kg?q*p.kg:0};
 function deliveredOf(o){/* đơn bán đã lên từ đơn đặt trước này: {date:[orders]} */const m={};S.orders.forEach(x=>{if(x.tet&&x.tet.id===o.id&&x.status!=='cancel'){(m[x.tet.date]=m[x.tet.date]||[]).push(x)}});return m}
 /* ---------- khung ---------- */
@@ -272,7 +274,7 @@ function vDue(box){const L=live().filter(o=>isSale()?o.saleId===S.me.uid:true);c
   box.innerHTML=h;$('#dD').onchange=e=>{S.dd=e.target.value;render()};
   $$('[data-go]').forEach(b=>b.onclick=()=>{const o=S.ords.find(x=>x.id===b.dataset.go),p=plan(o)[dd];const rem=depOk(o)-depUsed(o),last=Object.keys(plan(o)).sort().filter(d=>!(deliveredOf(o)[d]||[]).length).pop()===dd;
     const dep=rem>0?{id:o.id,rem,last,ref:[o.dep.method,o.dep.ref].filter(Boolean).join(' ')}:null;
-    try{localStorage.setItem('viba.tetFill',JSON.stringify({id:o.id,date:dd,cust:o.cust,custName:o.custName,address:o.address||'',lines:Object.keys(p).map(k=>({code:k,name:prodOf(k).name,qty:p[k]})),note:'Đặt trước Tết '+o.id,dep,at:Date.now()}))}catch(e){}
+    try{localStorage.setItem('viba.tetFill',JSON.stringify({id:o.id,date:dd,cust:o.cust,custName:o.custName,address:o.address||'',lines:Object.keys(p).map(k=>({code:k,name:prodOf(k).name,qty:qtyOut(k,p[k])})),note:'Đặt trước Tết '+o.id+Object.keys(p).filter(k=>qtyOut(k,p[k])!==p[k]).map(k=>' · '+prodOf(k).name+' '+fm(p[k])+' '+(prodOf(k).unit||'')+' = '+fm(qtyOut(k,p[k]))+' kg').join(''),dep,at:Date.now()}))}catch(e){}
     location.href=(isMgr()?'quanly.html':'sale.html')+'#t=new&tet=1'});
   $$('[data-skip]').forEach(b=>b.onclick=async()=>{const o=S.ords.find(x=>x.id===b.dataset.skip);const r=prompt('Lý do không giao ngày '+dm(dd)+' (Khách huỷ / Dời ngày / Hết hàng…):');if(!r||!r.trim())return;
     const days=Object.assign({},plan(o));delete days[dd];await saveOrd(Object.assign({},o,{mode:'manual',days,hist:(o.hist||[]).concat({t:Date.now(),by:S.me.uid,a:'Không giao '+dm(dd)+': '+r.trim()})}),'Đã ghi không giao '+dm(dd))})}
