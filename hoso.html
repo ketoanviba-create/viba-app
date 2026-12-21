@@ -21,10 +21,18 @@
 .hs-sec{font:800 13px inherit;font-family:inherit;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin:14px 2px 6px}
 .hs-ver{border-left:3px solid var(--line);padding:2px 0 8px 10px;margin-left:4px;font-size:14px}.hs-ver.on{border-color:var(--accent)}
 .hs-log{font-size:13px;color:var(--muted);line-height:1.7}.hs-txt{width:100%;box-sizing:border-box;min-height:260px;font-size:15px;padding:10px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--fg)}
+.hs-bar{position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--card);border-top:1px solid var(--line);padding:10px 14px calc(10px + env(safe-area-inset-bottom));display:flex;gap:8px;align-items:center;max-width:900px;margin:0 auto;box-shadow:0 -4px 16px rgba(0,0,0,.08)}
+.lnk{border:0;background:none;color:var(--accent);font:600 13px inherit;font-family:inherit;padding:4px 0;min-height:32px;cursor:pointer}
+.hs-msg{background:var(--sunk);border-radius:12px;padding:10px 12px;font-size:14px;line-height:1.55;white-space:pre-line;color:var(--fg)}
+.hs-ch{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.35);display:flex;align-items:flex-end;justify-content:center}
+.hs-chp{background:var(--card);color:var(--fg);width:100%;max-width:560px;border-radius:22px 22px 0 0;padding:10px 16px calc(18px + env(safe-area-inset-bottom));max-height:88vh;overflow:auto;box-shadow:0 -6px 20px rgba(0,0,0,.15)}
+.hs-grab{width:40px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 10px}
+.hs-chi{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);padding:11px 2px;min-height:52px;color:var(--fg);font:inherit;cursor:pointer}
+.hs-chi>span:first-child{font-size:24px;width:30px;text-align:center}.hs-chi b{display:block;font-size:16px;font-weight:600}.hs-chi small{display:block;font-size:13px;color:var(--muted);line-height:1.4}
 </style></head><body>
 <div class="wrap" id="wrap" style="max-width:900px">
   <div class="brandbar"><a href="./" style="display:flex;align-items:center;gap:8px;text-decoration:none"><img src="logo2.png" alt="VIBA FOOD"></a><span class="tag">📁 Hồ sơ</span></div>
   <main id="view"><div class="chip">Đang kết nối…</div></main>
 </div>
 <div id="sheet" hidden></div><div id="toast" hidden></div>
-<script>window.APP_MODE="hoso";</script><script src="config.js?v=151"></script><script src="gas-shim.js?v=156"></script><script src="nav.js?v=9"></script><script src="hoso.js?v=2"></script></body></html>
+<script>window.APP_MODE="hoso";</script><script src="config.js?v=151"></script><script src="gas-shim.js?v=156"></script><script src="nav.js?v=9"></script><script src="hoso.js?v=3"></script></body></html>
