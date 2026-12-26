@@ -1,3 +1,4 @@
+/* nav.js v12 (26/12/2026): ô 🛵 Sale đi tuyến (tuyen.html) cho Quản lý, Kế toán trưởng */
 /* nav.js v11 (26/12/2026): ô 🚚 Lệnh điều xe (dieuxe.html) cho Quản lý, kế toán, sản xuất; vai trò Lái xe (laixe) */
 /* nav.js v7 (16/12/2026): giao diện máy tính kiểu ERP (≥1024 px) – menu trái mọi trang, Trang chủ chỉ số + việc chờ */
 /* nav.js v9 (19/12/2026): ô 📁 Hồ sơ · Giấy tờ (hoso.html) cho Quản lý, kế toán, sale */
@@ -24,10 +25,10 @@ function tiles(role){
     t(1,'📦','Nhập mua vật tư','erp.html#PNVT','pnvt');t(1,'🌾','Nhập mua nguyên liệu','erp.html#PMUA','pmua');t(1,'🏬','Kho hàng','khohang.html','kho');t(1,'📋','Phiếu đã nhập','erp.html#list','phieu');t(1,'📑','Phải trả',off);
     t(2,'🏭','Nhà máy','sanxuat.html?x=nm','nm');t(2,'🍌','Xưởng chuối','sanxuat.html?x=ch','ch');t(2,'🌱','Trang trại',off);t(2,'🧪','Giá thành','sanxuat.html?x=nm','gt');t(2,'🚚','Lệnh điều xe','dieuxe.html','dx');
     t(3,'💸','Đề nghị chi','erp.html#pay','chi');t(3,'🏦','Ngân quỹ',off);t(3,'📈','Dòng tiền',off);
-    t(0,'🛵','Phương tiện','quanly.html#t=xe','xe');t(4,'⏱️','Chấm công','chamcong.html?admin=1','cc');t(4,'🗓️','Nghỉ · muộn','chamcong.html?admin=1#lv','lv');t(4,'💰','Bảng lương',off);t(4,'👥','Nhân viên','quanly.html#t=settings','nv');
+    t(0,'🛵','Phương tiện','quanly.html#t=xe','xe');t(0,'🛵','Sale đi tuyến','tuyen.html','tuyen');t(4,'⏱️','Chấm công','chamcong.html?admin=1','cc');t(4,'🗓️','Nghỉ · muộn','chamcong.html?admin=1#lv','lv');t(4,'💰','Bảng lương',off);t(4,'👥','Nhân viên','quanly.html#t=settings','nv');
     t(5,'📊','Báo cáo','baocao.html','bc');t(5,'📁','Hồ sơ · Giấy tờ','hoso.html','hs');t(5,'✅','Công việc','quanly.html#t=dash&m=dh','viec');t(5,'🗂️','Danh mục','danhmuc.html','dm');t(5,'⚙️','Cài đặt','quanly.html#t=settings','pq');
   }else if(role==='ketoan'||role==='ketoantt'){
-    t(0,'🚚','Giao hàng','quanly.html#t=vdon','giao');t(0,'🛵','Phương tiện','quanly.html#t=xe','xe');if(role==='ketoantt')t(0,'🧾','Phải thu','quanly.html#t=sales','thu');t(0,'🧧','Đặt trước Tết','tet.html','tet');t(2,'🚚','Lệnh điều xe','dieuxe.html','dx');
+    t(0,'🚚','Giao hàng','quanly.html#t=vdon','giao');t(0,'🛵','Phương tiện','quanly.html#t=xe','xe');if(role==='ketoantt'){t(0,'🧾','Phải thu','quanly.html#t=sales','thu');t(0,'🛵','Sale đi tuyến','tuyen.html','tuyen');}t(0,'🧧','Đặt trước Tết','tet.html','tet');t(2,'🚚','Lệnh điều xe','dieuxe.html','dx');
     if(role==='ketoantt'){t(1,'📦','Nhập mua vật tư','erp.html#PNVT','pnvt');t(1,'🌾','Nhập mua nguyên liệu','erp.html#PMUA','pmua');}t(1,'🏬','Kho hàng','khohang.html','kho');t(1,'📋','Phiếu đã nhập','erp.html#list','phieu');t(1,'📑','Phải trả',off);
     t(3,'💸','Đề nghị chi','erp.html#pay','chi');t(3,'🏦','Ngân quỹ',off);t(3,'📈','Dòng tiền',off);
     t(4,'⏱️','Chấm công',CC[0],'cc');t(4,'🗓️','Nghỉ · muộn',CC[1],'lv');t(4,'💰','Bảng lương',off);
@@ -75,7 +76,7 @@ function cur(){var p=location.pathname.split('/').pop()||'index.html',h=location
   if(/quanly/.test(p))return['🛒','Bán hàng'];if(/sanxuat/.test(p))return ls('viba.xw')==='ch'?['🍌','Xưởng chuối']:['🏭','Nhà máy'];
   if(/chamcong/.test(p))return/lv/.test(h)?['🗓️','Nghỉ · muộn']:['⏱️','Chấm công'];
   if(/erp/.test(p))return/vt/.test(h)?['🧰','Vật tư']:/pay/.test(h)?['💸','Đề nghị chi']:['📑','Chứng từ ERP'];
-  if(/dieuxe/.test(p))return['🚚','Lệnh điều xe'];if(/hoso/.test(p))return['📁','Hồ sơ · Giấy tờ'];if(/viec/.test(p))return['✅','Công việc'];if(/danhmuc/.test(p))return['🗂️','Danh mục'];return['🏠','Trang chủ']}
+  if(/dieuxe/.test(p))return['🚚','Lệnh điều xe'];if(/tuyen/.test(p))return['🛵','Sale đi tuyến'];if(/hoso/.test(p))return['📁','Hồ sơ · Giấy tờ'];if(/viec/.test(p))return['✅','Công việc'];if(/danhmuc/.test(p))return['🗂️','Danh mục'];return['🏠','Trang chủ']}
 function role(){var r=ls('viba.role');return RN[r]?r:({sale:'sale',ship:'ship',kho:'kho',view:'view',sx:'sx'})[window.APP_MODE]||r||''}
 function sheet(){var T=tiles(role());if(!T.length){location.href='index.html';return}
   var d=document.createElement('div');d.innerHTML='<div class="vn-dim"></div><div class="vn-sh" role="dialog" aria-label="Chuyển phân hệ"><div class="hd"></div><h3>Chuyển phân hệ</h3>'+gridH(T)+'<div class="vn-note"><a href="index.html" style="color:var(--accent);font-weight:700;text-decoration:none">🏠 Về Trang chủ</a></div></div>';

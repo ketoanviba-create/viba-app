@@ -1,0 +1,24 @@
+<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1b6aa5"><title>VIBA – Sale đi tuyến</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="app.css?v=151"><link rel="icon" href="favicon.png"><link rel="apple-touch-icon" href="icon.png">
+<style>
+.tu-nav{display:flex;gap:6px;align-items:center}.tu-nav input{flex:1;font-size:16px;min-height:40px}
+.tu-kpi{display:flex;gap:8px;margin:10px 0}.tu-kpi>div{flex:1;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 10px;font-size:13px;color:var(--muted)}.tu-kpi b{display:block;font-size:19px;color:var(--fg)}
+.tu-card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:2px 12px}
+.tu-row{display:flex;gap:8px;align-items:center;padding:11px 0;border-bottom:1px solid var(--line);cursor:pointer;min-height:40px}.tu-row:last-child{border:0}
+.t{font-weight:700;font-size:15px}.s{color:var(--muted);font-size:13.5px;margin-top:2px}
+.tu-lk{color:var(--accent);font-weight:700;font-size:14px;white-space:nowrap}
+.tu-c{display:inline-block;font-size:12px;font-weight:800;border-radius:999px;padding:2px 8px;margin-top:4px;background:var(--sunk);color:var(--muted);white-space:nowrap}.tu-c.r{background:var(--bad-soft);color:var(--bad)}.tu-c.g{background:var(--good-soft);color:var(--good)}
+.tu-vi{display:flex;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}.tu-vi:last-child{border:0}
+.tu-th{flex:none;width:72px;height:72px;border-radius:10px;background:var(--sunk);display:flex;align-items:center;justify-content:center;font-size:22px;color:var(--muted);overflow:hidden;cursor:zoom-in}.tu-th img{width:100%;height:100%;object-fit:cover}
+.tu-gap{font-size:12px;color:var(--muted);text-align:center;margin:2px 0}
+.tu-btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.tu-btns .btn{flex:1;min-height:44px;text-align:center;text-decoration:none;display:flex;align-items:center;justify-content:center}
+#zoom{position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:60;display:flex;align-items:center;justify-content:center}#zoom img{max-width:100%;max-height:100%}
+</style></head><body>
+<div class="wrap" style="max-width:760px">
+  <div class="brandbar"><a href="./" style="display:flex;align-items:center;gap:8px;text-decoration:none"><img src="logo2.png" alt="VIBA FOOD"></a><span class="tag">🛵 Sale đi tuyến</span></div>
+  <main id="view"><div class="chip">Đang kết nối…</div></main>
+</div>
+<div id="zoom" hidden></div><div id="toast" hidden></div>
+<script>window.APP_MODE="tuyen";</script><script src="config.js?v=151"></script><script src="gas-shim.js?v=156"></script><script src="nav.js?v=12"></script><script src="tuyen.js?v=1"></script></body></html>
