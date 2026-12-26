@@ -1,0 +1,28 @@
+<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1b6aa5"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="VIBA Lệnh điều xe"><title>VIBA – Lệnh điều xe</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="app.css?v=151"><link rel="icon" href="favicon.png"><link rel="apple-touch-icon" href="icon.png">
+<style>
+.dx-tabs{display:flex;gap:6px;margin:4px 0 10px;overflow-x:auto}.dx-tabs button{border:1.5px solid var(--line);background:var(--card);color:var(--fg);border-radius:999px;padding:8px 14px;font:600 14px inherit;font-family:inherit;white-space:nowrap;min-height:40px}
+.dx-tabs button.on{background:var(--accent);border-color:var(--accent);color:var(--accent-fg,#fff)}
+.dx-nav{display:flex;gap:6px;align-items:center}.dx-nav input{flex:1;font-size:16px;min-height:40px}
+.dx-kpi{display:flex;gap:8px;margin:10px 0}.dx-kpi>div{flex:1;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 10px;font-size:13px;color:var(--muted)}.dx-kpi b{display:block;font-size:19px;color:var(--fg)}
+.dx-it{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:12px;padding:10px 12px;margin-bottom:8px;cursor:pointer}
+.dx-it.w{border-left-color:var(--warn)}.dx-it.x{border-left-color:var(--line);opacity:.72;cursor:default}
+.dx-h{display:flex;gap:8px;align-items:flex-start}.dx-it .t{font-weight:700;font-size:15px}.dx-it .s{color:var(--muted);font-size:13.5px;margin-top:2px}.dx-it .s2{color:var(--muted);font-size:12.5px;margin-top:3px}
+.dx-chip{font-size:12px;font-weight:800;border-radius:999px;padding:2px 8px;white-space:nowrap;display:inline-block}.dx-m{font-weight:800;margin-top:6px;white-space:nowrap}
+#sheet .dx-sh{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:50;display:flex;align-items:flex-end;justify-content:center}
+.dx-shc{background:var(--bg);width:100%;max-width:560px;max-height:92vh;overflow:auto;border-radius:16px 16px 0 0;padding:14px 16px 24px}
+.dx-shh{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;font-size:16px}
+.dx-btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.dx-btns .btn{flex:1;min-height:44px}
+.dx-box{background:var(--sunk);border-radius:10px;padding:8px 10px;font-size:14px;margin:8px 0}.dx-t{width:100%;margin-top:6px;font-size:14px}.dx-t td:last-child{text-align:right}
+.dx-tb{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:12px}.dx-tb table{width:100%;border-collapse:collapse;font-size:13.5px}.dx-tb th,.dx-tb td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:left}.dx-tb th{background:var(--sunk);color:var(--muted);font-size:12.5px}
+.dx-seg{display:flex;gap:6px;margin-top:4px}.dx-seg button{flex:1;border:1.5px solid var(--line);background:var(--card);color:var(--fg);border-radius:10px;min-height:44px;font:700 15px inherit;font-family:inherit}.dx-seg button.on{background:var(--accent);border-color:var(--accent);color:var(--accent-fg,#fff)}
+</style></head><body>
+<div class="wrap" id="wrap" style="max-width:760px">
+  <div class="brandbar"><a href="./" style="display:flex;align-items:center;gap:8px;text-decoration:none"><img src="logo2.png" alt="VIBA FOOD"></a><span class="tag">🚚 Lệnh điều xe</span></div>
+  <div class="dx-tabs" id="tabs"></div>
+  <main id="view"><div class="chip">Đang kết nối…</div></main>
+</div>
+<div id="sheet" hidden></div><div id="toast" hidden></div>
+<script>window.APP_MODE="dieuxe";</script><script src="config.js?v=151"></script><script src="gas-shim.js?v=156"></script><script src="nav.js?v=11"></script><script src="dx.js?v=1"></script></body></html>
