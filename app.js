@@ -1891,6 +1891,27 @@ function viewAttend2(v){if(R.ui.at2Old){viewAttend(v);v.insertAdjacentHTML('afte
   $$('[data-a2m]').forEach(b=>b.onclick=()=>{R.ui.at2Mode=b.dataset.a2m;render()});
   {const o=$('#a2Old');if(o)o.onclick=()=>{R.ui.at2Old=1;render()}}
   {const f=$('#a2Fv');if(f)f.onclick=()=>at2Photo()}}
+/* v168 (27/12/2026, người dùng 10:12 "ok làm đi" – theo bộ lời chào chấm công đã duyệt 10:03): sale đi thị trường – ảnh cửa hàng ĐẦU TIÊN trong ngày = chấm VÀO trên tuyến
+   → ô lời chào + đọc thành tiếng (giọng tiếng Việt của điện thoại). So giờ vào ca (ô a của nhóm; muộn quá 10 phút như trang Chấm công). Ảnh sau vẫn báo ngắn như cũ.
+   Xưng hô theo ô "Gọi là" (anh/chị) ở tab Tài khoản chấm công; chưa chọn thì "bạn". Chỉ hiển thị – giờ công vẫn theo giờ máy chủ. */
+const AT2G_CSS='<style id="at2gCss">#at2g{position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;z-index:90;padding:12px}#at2g>div{background:var(--card,#fff);color:var(--fg,#13202e);width:350px;max-width:100%;border-radius:20px;padding:20px 18px 16px;text-align:center}#at2g .em{width:76px;height:76px;border-radius:50%;margin:0 auto 10px;display:flex;align-items:center;justify-content:center;font-size:40px;background:var(--good-soft,#e1f2e9)}#at2g .em.w{background:var(--orange-soft,#fbf1d2)}#at2g h3{font-size:20px;margin:0 0 4px;line-height:1.3}#at2g .tm{font-size:44px;font-weight:900;letter-spacing:1px;line-height:1.15;margin:4px 0 2px;color:var(--good,#1f8a52)}#at2g .tm.w{color:var(--orange,#b45d00)}#at2g .ch{display:inline-block;font-size:13.5px;font-weight:700;border-radius:10px;padding:5px 12px;margin-bottom:12px;background:var(--good-soft,#e1f2e9);color:var(--good,#1f8a52)}#at2g .ch.w{background:var(--orange-soft,#fbf1d2);color:var(--orange,#9a6a00)}#at2g .ms{font-size:17px;line-height:1.5;background:var(--sunk,#f6f9fc);border-radius:14px;padding:12px 14px;margin:0 0 10px}#at2g .st{font-size:13px;color:var(--muted,#5d6b7a);margin:0 0 12px}#at2g .bt{display:flex;gap:8px}#at2g .bt button{flex:1;min-height:48px;border-radius:12px;font:inherit;font-size:16px;font-weight:800;cursor:pointer}#at2g .b1{border:1.5px solid var(--line,#cfdae6);background:var(--card,#fff);color:var(--accent,#1b6aa5)}#at2g .b2{border:0;background:var(--accent,#1b6aa5);color:#fff}</style>';
+function at2Speak(t){try{const S=window.speechSynthesis;if(!S||!window.SpeechSynthesisUtterance)return false;const V=S.getVoices().filter(v=>/^vi/i.test(v.lang));const u=new SpeechSynthesisUtterance(t);u.lang='vi-VN';if(V.length)u.voice=V[0];S.cancel();S.speak(u);return true}catch(e){return false}}
+function at2Greet(t,cn,dist,d){const w=(d&&d.w)||{},sh=(d&&d.sh)||{},nm=String(w.name||R.me&&R.me.name||'').trim().split(/\s+/).pop()||'',x=w.gt==='nam'?'anh':w.gt==='nu'?'chị':'bạn',X=x[0].toUpperCase()+x.slice(1),xn=x+(nm?' '+nm:'');
+  const dt=new Date(+t),n=dt.getHours()*60+dt.getMinutes(),hhmm=at2Hm(t),say=hhmm.slice(0,2).replace(/^0/,'')+' giờ'+(hhmm.slice(3)!=='00'?' '+hhmm.slice(3):'');
+  const dur=m=>{const h=Math.floor(m/60),r=m%60;return h?h+' giờ'+(r?' '+r+' phút':''):r+' phút'};
+  const hi=n<11*60?'Chào buổi sáng':n<13*60?'Chào buổi trưa':n<18*60?'Chào buổi chiều':'Chào buổi tối';
+  const a=/^\d\d:\d\d$/.test(sh.a||'')?(+sh.a.slice(0,2))*60+ +sh.a.slice(3):null,end='Chúc '+x+' đi tuyến thuận lợi, chốt thật nhiều đơn!';
+  let c='',e='🛵',h=hi+', '+xn+'!',ch='VÀO TRÊN TUYẾN',m='',sx='';
+  if(a!=null&&n>a+10){c='w';e='⏰';h='Chào '+xn+'!';ch+=' · muộn '+dur(n-a);sx=', muộn '+dur(n-a);m='Hôm nay '+x+' bắt đầu muộn một chút.<br>Lần sau '+x+' cố gắng đi làm đúng giờ nhé! '+end}
+  else if(a!=null&&a-n>=10){ch+=' · sớm '+dur(a-n);m=X+' bắt đầu sớm quá, tinh thần thật tuyệt vời! 💪<br>'+end}
+  else if(a!=null){ch+=' · đúng giờ';m=X+' luôn đúng giờ, rất đáng khen! 👍<br>'+end}
+  else m=end;
+  const talk=(h+' Đã chấm công trên tuyến lúc '+say+sx+'. '+m).replace(/<br>/g,' ').replace(/[\u{1F300}-\u{1FAFF}\u2600-\u27BF\uFE0F]/gu,'').replace(/\s+/g,' ').trim();
+  const st='📍 '+esc(cn)+(dist==null?' · cửa hàng chưa có tọa độ':dist>50?' · ⚠ cách cửa hàng '+dist+' m (quá 50 m)':' · cách cửa hàng '+dist+' m');
+  let o=document.getElementById('at2g');if(o)o.remove();if(!document.getElementById('at2gCss'))document.head.insertAdjacentHTML('beforeend',AT2G_CSS);
+  o=document.createElement('div');o.id='at2g';o.innerHTML=`<div><div class="em ${c}">${e}</div><h3>${esc(h)}</h3><div class="tm ${c}">${hhmm}</div><span class="ch ${c}">${ch}</span><div class="ms">${m}</div><div class="st">${st}</div><div class="bt"><button class="b1" id="at2gS">🔊 Nghe lại</button><button class="b2" id="at2gC">Đóng</button></div></div>`;
+  document.body.appendChild(o);const cl=()=>{try{window.speechSynthesis&&window.speechSynthesis.cancel()}catch(x){}o.remove()};
+  o.onclick=ev=>{if(ev.target===o)cl()};o.querySelector('#at2gC').onclick=cl;o.querySelector('#at2gS').onclick=()=>{if(!at2Speak(talk))toast('Điện thoại này chưa có giọng đọc tiếng Việt')};at2Speak(talk)}
 async function at2Photo(){if(!navigator.geolocation){permSheet('geo',at2Photo,true);return}
   if(R._geoSt&&R._geoSt.state==='denied'){permSheet('geo',at2Photo);return}
   pickCustomer(async(c,loc)=>{const cn=(loc&&String(loc).replace(/^\s*(\([^)]*\)\s*)+/,'').split(',')[0].trim())||c.name||'';
@@ -1898,8 +1919,9 @@ async function at2Photo(){if(!navigator.geolocation){permSheet('geo',at2Photo,tr
     let p;try{toast('Đang lấy vị trí…');p=await gp}catch(e){if(e&&e.code===1)permSheet('geo',at2Photo);else toast('Chưa lấy được vị trí – ra chỗ thoáng rồi chụp lại');return}
     const g=geoOf({address:loc,custName:c.name});const dist=g?Math.round(kmD([p.latitude,p.longitude],g)*1000):null;
     try{toast('Đang gửi ảnh…');const pid='fv-'+R.uid+'-'+today()+'-'+uidShort();await R.db.doc('photos/'+pid).set({data:ph,kind:'fv',by:R.uid,at:Date.now()});R.photoCache.set(pid,ph);
-      await window.vibaSb.rpc('cc_app',{fn:'fv',a:{lat:p.latitude,lng:p.longitude,acc:Math.round(p.accuracy||0),dist,photo:pid,cust:c.code||'',cn}});
-      R._at2=null;R.ui.at2Mode='tt';toast(dist==null?'✓ Đã ghi '+cn+' (cửa hàng chưa có tọa độ)':dist>50?'⚠ Đã ghi '+cn+' – cách cửa hàng '+dist+' m (quá 50 m)':'✓ Đã ghi '+cn+' · '+dist+' m');render()}
+      const d0=R._at2&&R._at2.d,res=await window.vibaSb.rpc('cc_app',{fn:'fv',a:{lat:p.latitude,lng:p.longitude,acc:Math.round(p.accuracy||0),dist,photo:pid,cust:c.code||'',cn}});
+      const fv1=res&&res.rec&&Array.isArray(res.rec.fv)&&res.rec.fv.length===1?res.rec.fv[0]:null;
+      R._at2=null;R.ui.at2Mode='tt';if(fv1){render();at2Greet(fv1.t||Date.now(),cn,dist,d0);return}toast(dist==null?'✓ Đã ghi '+cn+' (cửa hàng chưa có tọa độ)':dist>50?'⚠ Đã ghi '+cn+' – cách cửa hàng '+dist+' m (quá 50 m)':'✓ Đã ghi '+cn+' · '+dist+' m');render()}
     catch(e){toast('Chưa gửi được: '+(e.message||'lỗi mạng')+' – thử lại')}})}
 function viewAttend(v){v.innerHTML=`<h1 class="big">Chấm công</h1><div class="stack">${attendBlock(R.uid)}${attCal(R.uid)}</div>`;bindAttend()}
 function viewShipReport(v,uid){const [f,t]=periodRange();const all=doneIn(f,t);
@@ -2900,7 +2922,7 @@ async function init(){render();let c=window.claude;for(let i=0;i<40&&!(c&&c.use)
   render()}
 const _sheetObs=new MutationObserver(()=>{if($('#sheet').hidden)soon()});_sheetObs.observe($('#sheet'),{attributes:true,attributeFilter:['hidden']});
 /* v49: TỰ BÁO CÓ BẢN MỚI – so APP_BUILD với version.json trên máy chủ (lúc mở lại app và mỗi 5 phút); khác thì hiện thanh bấm để tải lại */
-const APP_BUILD='166';
+const APP_BUILD='168';
 async function chkUpdate(){try{const r=await fetch('version.json?'+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();
   if(j&&j.v&&String(j.v)!==APP_BUILD&&!document.getElementById('updBar')){const b=document.createElement('div');b.id='updBar';b.textContent='🔄 Có bản app mới – bấm để cập nhật';
     b.style.cssText='position:fixed;left:12px;right:12px;top:calc(env(safe-area-inset-top,0px) + 8px);z-index:9999;background:#1b6aa5;color:#fff;font-weight:700;text-align:center;padding:12px;border-radius:12px;box-shadow:0 4px 14px rgba(0,0,0,.2);cursor:pointer';
