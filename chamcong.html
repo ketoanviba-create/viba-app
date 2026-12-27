@@ -33,6 +33,19 @@ table{width:100%;border-collapse:collapse;font-size:13.5px}th{background:#eef3f8
 .pk{display:flex;flex-wrap:wrap;gap:8px}.pk button{border:1.5px solid #cfdae6;background:#fff;border-radius:20px;padding:9px 14px;font:inherit;font-size:15px;cursor:pointer;min-height:40px}.pk .on{border-color:#1f8a52;background:#e1f2e9;color:#1f8a52;font-weight:700}
 .lvr{border:1px solid #dbe4ee;border-left:4px solid #1b6aa5;border-radius:12px;padding:10px 12px;margin-top:8px}.lvr.pd{border-left-color:#e0a800}.lvr.no{border-left-color:#c0362c}.lvr.hy{border-left-color:#b9c3cf}
 .t-om{background:#fbe3e1;color:#c0362c}.t-vr{background:#efe4fb;color:#7a3fc0}.t-khac{background:#eef1f4;color:#4c5b6b}.t-p{background:#e2edf7;color:#1b6aa5}
+/* 27/12/2026 (người dùng duyệt mẫu 10:03): ô lời chào sau khi chấm vào / ra */
+#modal>div.gr{width:350px;max-width:94vw;padding:20px 18px 16px;text-align:center;border-radius:20px}
+.gr .em{width:76px;height:76px;border-radius:50%;margin:0 auto 10px;display:flex;align-items:center;justify-content:center;font-size:40px}
+.gr .em.k-g{background:#e1f2e9}.gr .em.k-w{background:#fbf1d2}.gr .em.k-b{background:#e2edf7}.gr .em.k-y{background:#eef1f4}
+.gr h3{font-size:20px;margin:0 0 4px;line-height:1.3}
+.gr .gtm{font-size:44px;font-weight:900;letter-spacing:1px;margin:4px 0 2px;line-height:1.15}
+.gr .gtm{background:none}.gr .gtm.k-g{color:#1f8a52}.gr .gtm.k-w{color:#b45d00}.gr .gtm.k-b,.gr .gtm.k-y{color:#1b6aa5}
+.gr .chip{font-size:13.5px;padding:5px 12px;margin-bottom:12px;white-space:normal}
+.gr .gms{font-size:17px;line-height:1.5;background:#f6f9fc;border-radius:14px;padding:12px 14px;margin:0 0 10px}
+.gr .gms.k-w{background:#fff6e5}
+.gr .gst{font-size:13px;color:#5d6b7a;margin:0 0 12px}
+.gr .gbt{display:flex;gap:8px}.gr .gbt button{flex:1;min-height:48px;border-radius:12px;font:inherit;font-size:16px;font-weight:800;cursor:pointer}
+.gr .gb1{border:1.5px solid #cfdae6;background:#fff;color:#1b6aa5}.gr .gb2{border:0;background:#1b6aa5;color:#fff}
 </style></head><body>
 <div class="wrap" id="wrap"><div class="bb"><a class="back" id="back" href="index.html" hidden>← Về app</a><img src="logo2.png" alt="VIBA FOOD"><b>Chấm công</b><span class="r" id="clock"></span></div><div id="view"><div class="card mut">Đang tải…</div></div></div>
 <div id="toast" hidden></div><div id="modal" hidden></div>
@@ -356,9 +369,55 @@ function punch(q,src,oc){var g=$('#gs'),b=$('#pu');var why=oc?'':ocNeed(q);
   if(why){ask2('<h2 style="margin:0 0 6px">⚠ Đang là '+why+'</h2><div class="wn" style="border-radius:10px;padding:10px">Bây giờ là <b>'+hm(Date.now())+'</b>, ngoài giờ ca. Nếu chấm VÀO bây giờ, phần giờ ngoài ca <b>không được tính công</b> trừ khi tổ trưởng duyệt làm thêm.</div>','Vẫn chấm VÀO (làm thêm)','Không chấm','rd').then(function(y){if(y)punch(q,src,1);else if(g)g.innerHTML='Đã không chấm.'});return}
   if(b)b.disabled=true;if(g)g.innerHTML='Đã đọc mã. Đang lấy vị trí và gửi…';
   getPos().then(function(x){var c=x.coords;return call({fn:'punch',p:q.p,k:q.k,dev:dev,lat:c.latitude,lng:c.longitude,acc:c.accuracy,src:src||'scan',oc:oc?1:0})})
-  .then(function(r){W.rec=r.rec;toast((r.autoOut?'✓ Đã tự chấm RA ở '+r.autoOut.name+' lúc '+hm(r.autoOut.t)+' · ':'')+'✓ Đã chấm '+(r.kind==='in'?'VÀO':'RA')+' lúc '+hm(r.t),8000);wDraw();$('#gs').innerHTML='<span class="ok">✓ Đã chấm '+(r.kind==='in'?'vào':'ra')+' lúc '+hm(r.t)+' · cách điểm '+r.dist+' m</span>'})
+  .then(function(r){W.rec=r.rec;toast((r.autoOut?'✓ Đã tự chấm RA ở '+r.autoOut.name+' lúc '+hm(r.autoOut.t)+' · ':'')+'✓ Đã chấm '+(r.kind==='in'?'VÀO':'RA')+' lúc '+hm(r.t),8000);wDraw();$('#gs').innerHTML='<span class="ok">✓ Đã chấm '+(r.kind==='in'?'vào':'ra')+' lúc '+hm(r.t)+' · cách điểm '+r.dist+' m</span>';greet(r,r.dist)})
   .catch(function(e){if(b)b.disabled=false;if(g)g.innerHTML='<span class="bad">'+esc(e.message)+'</span>';toast(e.message,7000)})}
-function myLoad(){call({fn:'my',dev:dev}).then(function(r){var L=(r.list||[]).sort(function(a,b){return a.date<b.date?-1:1}),sh=r.sh,T={h:0,ot:0};
+/* 27/12/2026 (người dùng duyệt mẫu Mau_loi_chao_cham_cong.png 10:03): lời chào + đọc thành tiếng sau khi chấm.
+   Mốc theo đúng quy tắc tính công: vào ca sáng theo các khung (a−2h, a−1h, a – riêng NM/XC), ca chiều ô c; muộn quá LG phút (như lateInfo);
+   ra: nghỉ trưa (từ ô b − LG đến trước ô c), về sớm (trước ô d − LG), đúng giờ (đến ô d + châm chước), sau đó = làm thêm / ở lại muộn.
+   Xưng hô theo ô "Gọi là" (anh / chị) quản lý chọn ở tab Tài khoản; chưa chọn thì "bạn". Lời chào chỉ hiển thị – giờ công vẫn theo giờ máy chủ. */
+function gDur(m){m=Math.round(m);var h=Math.floor(m/60),x=m%60;return h?(h+' giờ'+(x?' '+x+' phút':'')):x+' phút'}
+function gSay(t){var h=+t.slice(0,2),m=+t.slice(3,5);return h+' giờ'+(m?' '+('0'+m).slice(-2):'')}
+function gName(){var w=W.w||{},n=String(w.name||'').trim().split(/\s+/).pop()||'',x=w.gt==='nam'?'anh':w.gt==='nu'?'chị':'bạn';return {x:x,X:x.charAt(0).toUpperCase()+x.slice(1),n:n,xn:x+(n?' '+n:'')}}
+function gStreak(sh){var L=W.myL;if(!L||!sh||!sh.a)return 0;var td=W.today||'',n=0,ok=true;L.forEach(function(x){if(x.date===td||!x['in'])return;n++;if(lateInfo(x,sh).late)ok=false});return ok?n:0}
+function gBuild(r){var sh=W.wsh,N=gName(),t=hm(r.t),n=minOfDay(r.t),o={k:r.kind,t:t},isIn=r.kind==='in',G=sh&&sh.g!=null&&sh.g!==''?+sh.g:10;
+  var hi=n<11*60?'Chào buổi sáng':n<13*60?'Chào buổi trưa':n<18*60?'Chào buổi chiều':'Chào buổi tối';
+  var w=W.w||{},fr=!!(sh&&sh.a&&!w.grp&&(w.wh==='NM'||w.wh==='XC'));
+  if(isIn){o.say='Đã chấm công vào lúc '+gSay(t);
+    if(!sh||!sh.a){o.c='g';o.e='☀️';o.h=hi+', '+N.xn+'!';o.chip=['c-in','VÀO'];o.m='Chúc '+N.x+' một ngày làm việc vui vẻ.';return o}
+    if(sh.d&&n>=mins(sh.d)){o.c='b';o.e='🌙';o.h=hi+', '+N.xn+'!';o.chip=['c-in','VÀO · làm thêm'];o.m='Cảm ơn '+N.x+' đã đến làm thêm! Chúc '+N.x+' làm việc an toàn.';return o}
+    var pm=!!(sh.b&&sh.c&&n>=mins(sh.b)),a=mins(sh.a);if(pm&&n<18*60)hi='Chào buổi chiều';var F=pm?[mins(sh.c)]:(fr?[a-120,a-60,a]:[a]),f=null;
+    for(var i=0;i<F.length;i++)if(n<=F[i]+LG){f=F[i];break}
+    if(f===null){var lt=n-F[F.length-1];o.c='w';o.e='⏰';o.h='Chào '+N.xn+'!';o.chip=['c-wn','VÀO · muộn '+gDur(lt)];o.say+=', muộn '+gDur(lt);
+      o.m='Hôm nay '+N.x+' đến muộn một chút.<br>Lần sau '+N.x+' cố gắng đi làm đúng giờ nhé! Chúc '+N.x+' làm việc vui vẻ.';return o}
+    var tail=pm?'Chúc '+N.x+' buổi chiều làm việc thật tốt!':'Chúc '+N.x+' một ngày làm việc '+(f-n>=10?'hiệu quả.':'vui vẻ.');
+    if(f-n>=10){o.c='g';o.e=pm?'🌤️':'☀️';o.chip=['c-ok','VÀO · sớm '+gDur(f-n)];o.m=N.X+' đến sớm quá, tinh thần thật tuyệt vời! 💪<br>Cảm ơn '+N.x+', '+tail.charAt(0).toLowerCase()+tail.slice(1)}
+    else{o.c='g';o.e='🌟';o.chip=['c-ok','VÀO · đúng giờ'];o.m=N.X+' luôn đúng giờ, rất đáng khen! 👍<br>'+tail}
+    o.h=hi+', '+N.xn+'!';if(!pm){var k=gStreak(sh);if(k>=2){o.st2='Tháng này đúng giờ '+(k+1)+'/'+(k+1)+' ngày';o.m2='Tháng này '+N.x+' đi làm đúng giờ '+(k+1)+' trên '+(k+1)+' ngày. Tuyệt vời, '+N.x+' cứ giữ vững phong độ nhé!'}}return o}
+  o.say='Đã chấm công ra lúc '+gSay(t);var hr=hrs(W.rec,sh),tot=hr&&!hr.miss&&hr.tot>0?gDur(hr.tot*60):'';
+  var sat=new Date(r.t+7*36e5).getUTCDay()===6,bye=sat?'Cảm ơn '+N.x+' đã hoàn thành một tuần làm việc! Chúc '+N.x+' cuối tuần vui vẻ bên gia đình.':null;
+  var doneTxt=function(extra,end){return extra+(tot?'<br>Hôm nay '+N.x+' làm '+tot+'.':'')+' '+(bye||end)};
+  if(sh&&sh.b&&sh.c&&n>=mins(sh.b)-LG&&n<mins(sh.c)){o.c='b';o.e='🍚';o.h='Chúc '+N.xn+' nghỉ trưa ngon miệng!';o.chip=['c-in','RA · nghỉ trưa'];o.m='Chiều gặp lại '+N.x+' nhé!';return o}
+  if(sh&&sh.d){var e=mins(sh.d);
+    if(n<e-LG){o.c='y';o.e='👋';o.h='Tạm biệt '+N.xn+'!';o.chip=['c-gy','RA · sớm '+gDur(e-n)];o.say+=', sớm hơn giờ tan ca '+gDur(e-n);o.m='Cảm ơn '+N.x+', hẹn gặp lại '+N.x+' ngày mai.';return o}
+    if(n<=e+G){o.c='g';o.e='🌟';o.h='Cảm ơn '+N.xn+'!';o.chip=['c-ok','RA · đúng giờ'];o.m=doneTxt('Một ngày làm việc trọn vẹn, '+N.x+' đã vất vả rồi!','Chúc '+N.x+' buổi tối vui vẻ bên gia đình.');return o}
+    o.c='b';o.e='🌙';o.h='Cảm ơn '+N.xn+'!';
+    if(hr&&hr.otm>0){o.chip=['c-in','RA · làm thêm '+gDur(hr.otm)];o.say+=', làm thêm '+gDur(hr.otm);o.m=doneTxt(N.X+' đã ở lại làm thêm, rất đáng khen! 👏',N.X+' nghỉ ngơi và về nhà an toàn nhé.')}
+    else{o.chip=['c-in','RA · sau giờ tan ca '+gDur(n-e)];o.m=doneTxt(N.X+' đã ở lại muộn, cảm ơn '+N.x+' rất nhiều! 👏',N.X+' nghỉ ngơi và về nhà an toàn nhé.')}
+    return o}
+  o.c='g';o.e='🌟';o.h='Cảm ơn '+N.xn+'!';o.chip=['c-ok','RA'];o.m=doneTxt(N.X+' đã vất vả rồi!','Chúc '+N.x+' buổi tối vui vẻ.');return o}
+function gSpeak(txt){try{var S=window.speechSynthesis;if(!S||!window.SpeechSynthesisUtterance)return false;var V=S.getVoices().filter(function(v){return /^vi/i.test(v.lang)});
+  var u=new SpeechSynthesisUtterance(txt);u.lang='vi-VN';if(V.length)u.voice=V[0];u.rate=1;S.cancel();S.speak(u);return true}catch(e){return false}}
+function greet(r,dist){var o;try{o=gBuild(r)}catch(e){return}
+  var plain=function(h){return String(h).replace(/<br>/g,' ').replace(/<[^>]+>/g,'').replace(/[\u{1F300}-\u{1FAFF}\u2600-\u27BF\uFE0F]/gu,'').replace(/\s+/g,' ').trim()};
+  var talk=plain(o.h)+' '+o.say+'. '+plain(o.m)+(o.m2?' '+o.m2:'');
+  var pt=PTN[(W.rec&&W.rec.open)||'']||W.wname||'';
+  var m=$('#modal');m.innerHTML='<div class="gr"><div class="em k-'+o.c+'">'+o.e+'</div><h3>'+esc(o.h)+'</h3><div class="gtm k-'+o.c+'">'+o.t+'</div><span class="chip '+o.chip[0]+'">'+o.chip[1]+'</span>'+
+   '<div class="gms'+(o.c==='w'?' k-w':'')+'">'+o.m+'</div><div class="gst">📍 '+esc(pt)+(dist!=null?' · cách điểm '+dist+' m':'')+(o.st2?' · '+o.st2:'')+'</div>'+
+   '<div class="gbt"><button class="gb1" id="gsp">🔊 Nghe lại</button><button class="gb2" id="gcl">Đóng</button></div></div>';m.hidden=false;
+  var close=function(){try{window.speechSynthesis&&window.speechSynthesis.cancel()}catch(e){}m.hidden=true;m.innerHTML=''};
+  $('#gcl').onclick=close;m.onclick=function(e){if(e.target===m)close()};$('#gsp').onclick=function(){if(!gSpeak(talk))toast('Điện thoại này chưa có giọng đọc tiếng Việt')};
+  gSpeak(talk);W._gTalk=talk}
+function myLoad(){call({fn:'my',dev:dev}).then(function(r){var L=(r.list||[]).sort(function(a,b){return a.date<b.date?-1:1}),sh=r.sh,T={h:0,ot:0};W.myL=L;
   if(!L.length){$('#my').innerHTML='Chưa có ngày công nào trong tháng.';return}
   var h='<table><tr><th>Ngày</th><th>Vào</th><th>Ra</th><th class=n>Giờ</th><th class=n>TC</th></tr>'+L.map(function(x){var o=hrs(x,sh);T.h+=o.h;T.ot+=o.ot;return '<tr><td>'+dmy(x.date)+'</td><td>'+hm(x['in']&&x['in'].t)+'</td><td>'+hm(x.out&&x.out.t)+'</td><td class=n>'+(o.miss?'–':f1(o.h))+'</td><td class=n>'+(o.miss?'–':hmd(o.ot))+'</td></tr>'}).join('')+
   '<tr><td colspan=3><b>Cộng</b></td><td class=n><b>'+f1(T.h)+'</b></td><td class=n><b>'+hmd(T.ot)+'</b></td></tr></table>'+(sh?'<div class="mut" style="margin-top:6px">= '+f1(T.h*60/shLen(sh))+' công · tăng ca '+hmd(T.ot)+'. Quên chấm → báo tổ trưởng/quản lý.</div>':'');$('#my').innerHTML=h}).catch(function(e){$('#my').textContent=e.message})}
@@ -425,12 +484,13 @@ function aMonth(whSel){var d=A.data,y=+A.ym.slice(0,4),m=+A.ym.slice(5,7),n=new 
   (ws.length?'<div class="sc"><table class="mini">'+hd+body+'</table></div>':'<div class="mut">Chưa có dữ liệu.</div>')+'</div>'}
 function aWork(){var d=A.data,D=d.ro?[]:d.workers.filter(function(w){return w.devNew}),O=d.workers.filter(function(w){return inWh(w)}).sort(function(a,b){return a.wh===b.wh?(a.name<b.name?-1:1):(a.wh<b.wh?-1:1)});
   var whOpt=function(w){if(d.ro)return esc((d.cfg.pts[w.wh]||{}).name||w.wh);return '<select data-wh="'+w.id+'" style="width:auto;padding:5px">'+Object.keys(d.cfg.pts).map(function(k){return '<option value="'+k+'"'+(w.wh===k?' selected':'')+'>'+esc(d.cfg.pts[k].name)+'</option>'}).join('')+'</select>'};
+  var gtOpt=function(w){var L={nam:'Anh',nu:'Chị'};if(d.ro)return L[w.gt]||'–';return '<select data-gt="'+w.id+'" style="width:auto;padding:5px"><option value="">–</option><option value="nam"'+(w.gt==='nam'?' selected':'')+'>Anh</option><option value="nu"'+(w.gt==='nu'?' selected':'')+'>Chị</option></select>'};/* 27/12: xưng hô trong lời chào chấm công */
   var h='<div class="card"><h2>Tạo tài khoản chấm công</h2><div class="mut">Mỗi dòng 1 người: <b>số điện thoại</b> rồi <b>họ và tên</b> (dán được nhiều dòng từ Excel/Zalo). Công nhân đăng nhập bằng đúng SĐT + họ tên này, lần đầu trên điện thoại nào thì gắn với điện thoại đó.</div>'+
    '<div class="row" style="margin:8px 0"><span>Điểm chấm:</span><select id="aw" style="width:auto">'+Object.keys(d.cfg.pts).map(function(k){return '<option value="'+k+'"'+(A.wh===k?' selected':'')+'>'+esc(d.cfg.pts[k].name)+'</option>'}).join('')+'</select></div>'+
    '<textarea id="al" rows="5" style="width:100%;font:inherit;font-size:15px;padding:10px;border:1.5px solid #cfdae6;border-radius:10px" placeholder="0912345678 Nguyễn Văn An&#10;0987654321 Trần Thị Bình"></textarea><div class="mut" id="ap"></div><p><button class="btn p" id="ab">Tạo tài khoản</button></p></div>';
   if(D.length)h+='<div class="card"><h2>Xin dùng điện thoại khác ('+D.length+')</h2><table>'+D.map(function(w){return '<tr><td><b>'+esc(w.name)+'</b><div class="mut">'+esc(w.phone)+' · '+new Date(w.devAt).toLocaleString('vi-VN')+'</div></td><td><button class="btn p" data-act="dev" data-id="'+w.id+'">Cho dùng máy mới</button> <button class="btn d" data-act="devNo" data-id="'+w.id+'">Từ chối</button></td></tr>'}).join('')+'</table><div class="mut">Duyệt máy mới thì máy cũ không chấm được nữa.</div></div>';
   h+='<div class="card"><div class="row" style="margin-bottom:8px"><h2 class="grow" style="margin:0">Tài khoản chấm công ('+O.length+')</h2><select id="wh" style="width:auto">'+[['all','Tất cả điểm']].concat(Object.keys(d.cfg.pts).map(function(k){return [k,d.cfg.pts[k].name]})).map(function(o){return '<option value="'+o[0]+'"'+(A.wh===o[0]?' selected':'')+'>'+esc(o[1])+'</option>'}).join('')+'</select></div>'+
-   (O.length?'<div class="sc"><table><tr><th>Họ tên</th><th>SĐT</th><th>Điểm</th><th>Điện thoại</th><th>Trạng thái</th><th></th></tr>'+O.map(function(w){return '<tr><td><b>'+esc(w.name)+'</b></td><td>'+esc(w.phone)+'</td><td>'+whOpt(w)+'</td><td>'+(w.hasDev?'<span class="chip c-ok">Đã đăng nhập</span>':'<span class="chip c-gy">Chưa đăng nhập</span>')+'</td><td>'+(w.st==='off'?'<span class="chip c-gy">Ngừng</span>':w.st==='pend'?'<span class="chip c-wn">Chờ duyệt</span>':'<span class="chip c-ok">Đang dùng</span>')+'</td><td style="white-space:nowrap">'+(d.ro?'':
+   (O.length?'<div class="sc"><table><tr><th>Họ tên</th><th>SĐT</th><th>Gọi là</th><th>Điểm</th><th>Điện thoại</th><th>Trạng thái</th><th></th></tr>'+O.map(function(w){return '<tr><td><b>'+esc(w.name)+'</b></td><td>'+esc(w.phone)+'</td><td>'+gtOpt(w)+'</td><td>'+whOpt(w)+'</td><td>'+(w.hasDev?'<span class="chip c-ok">Đã đăng nhập</span>':'<span class="chip c-gy">Chưa đăng nhập</span>')+'</td><td>'+(w.st==='off'?'<span class="chip c-gy">Ngừng</span>':w.st==='pend'?'<span class="chip c-wn">Chờ duyệt</span>':'<span class="chip c-ok">Đang dùng</span>')+'</td><td style="white-space:nowrap">'+(d.ro?'':
     (w.st==='pend'?'<button class="btn p" data-act="ok" data-id="'+w.id+'">Duyệt</button> ':'')+(w.hasDev?'<button class="btn" data-act="reset" data-id="'+w.id+'" title="Xoá điện thoại đã gắn – người này đăng nhập lại trên máy khác">Cho đăng nhập lại</button> ':'')+
     (w.st==='off'?'<button class="btn" data-act="ok" data-id="'+w.id+'">Dùng lại</button>':'<button class="btn d" data-act="off" data-id="'+w.id+'">Ngừng</button>'))+'</td></tr>'}).join('')+'</table></div>':'<div class="mut">Chưa có tài khoản nào.</div>')+'</div>';
   return h}
@@ -473,6 +533,7 @@ function aBind(){var d=A.data;
       call({fn:'wAdd',wh:$('#aw').value,list:r.ok}).then(function(o){toast('Đã tạo '+o.add+' · cập nhật '+o.upd+(o.err.length?' · không tạo: '+o.err.join('; '):''),9000);aLoad()}).catch(function(e){b.disabled=false;toast(e.message,6000)})}}
   document.querySelectorAll('[data-act]').forEach(function(b){b.onclick=function(){var a={fn:'wSet',id:b.dataset.id,act:b.dataset.act},sel=document.querySelector('[data-wh="'+b.dataset.id+'"]');if(sel)a.wh=sel.value;
     if((a.act==='off'||a.act==='reset')&&!confirm(a.act==='off'?'Ngừng chấm công người này?':'Xoá điện thoại đã gắn? Người này phải đăng nhập lại (máy nào đăng nhập trước thì gắn máy đó).'))return;b.disabled=true;call(a).then(function(){toast('Đã lưu');aLoad()}).catch(function(e){b.disabled=false;toast(e.message,6000)})}});
+  document.querySelectorAll('[data-gt]').forEach(function(s){s.onchange=function(){call({fn:'wSet',id:s.dataset.gt,gt:s.value}).then(function(){toast('Đã lưu cách gọi');var w=A.data.workers.find(function(x){return x.id===s.dataset.gt});if(w)w.gt=s.value}).catch(function(e){toast(e.message)})}});
   document.querySelectorAll('[data-wh]').forEach(function(s){s.onchange=function(){call({fn:'wSet',id:s.dataset.wh,wh:s.value}).then(function(){toast('Đã đổi điểm');aLoad()}).catch(function(e){toast(e.message)})}});
   document.querySelectorAll('[data-save]').forEach(function(b){b.onclick=function(){var p=b.dataset.save,q=function(s){return document.querySelector(s)};var a={fn:'cfgSet',p:p,name:q('[data-f="name"][data-p="'+p+'"]').value,r:q('[data-f="r"][data-p="'+p+'"]').value,sh:{}};var o0=(A.data.cfg.sh||{})[p]||{};['a','b','c','d','g'].forEach(function(k){var e=q('[data-sh="'+k+'"][data-p="'+p+'"]');a.sh[k]=e?e.value:(o0[k]!=null?o0[k]:'')});
     b.disabled=true;call(a).then(function(r){A.data.cfg=r.cfg;toast('Đã lưu');aDraw()}).catch(function(e){b.disabled=false;toast(e.message,6000)})}});
