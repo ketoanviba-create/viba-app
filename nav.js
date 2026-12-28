@@ -1,3 +1,4 @@
+/* nav.js v13 (28/12/2026): ô 📊 Kho HN · Nhập – xuất – tồn (nxt.html) trong Kho hàng + Báo cáo cho Quản lý, kế toán, KTT, thủ kho */
 /* nav.js v12 (26/12/2026): ô 🛵 Sale đi tuyến (tuyen.html) cho Quản lý, Kế toán trưởng */
 /* nav.js v11 (26/12/2026): ô 🚚 Lệnh điều xe (dieuxe.html) cho Quản lý, kế toán, sản xuất; vai trò Lái xe (laixe) */
 /* nav.js v7 (16/12/2026): giao diện máy tính kiểu ERP (≥1024 px) – menu trái mọi trang, Trang chủ chỉ số + việc chờ */
@@ -208,6 +209,7 @@ function srchRun(){var box=document.getElementById('vnQr'),qi=document.getElemen
 function khoList(r){var hb={};try{hb=JSON.parse(ls('viba.hb')||'{}')||{}}catch(e){}var low=hb.low!=null&&Date.now()-hb.t<864e5?hb.low:null,xw=ls('viba.xw')==='ch'?'ch':'nm',L=[];
   var hn={admin:'quanly.html#t=stock',ketoan:'quanly.html#t=stock',ketoantt:'quanly.html#t=stock',kho:'kho.html#t=stock',view:'xem.html#t=stock'}[r];
   if(hn)L.push({id:'hn',ic:'🏙️',n:'Kho Hà Nội',s:'Hàng hoá bán · TK 156'+(low&&hb.lowN&&hb.lowN.length?' · sắp hết: '+hb.lowN.join(', '):''),u:hn,b:low,bt:'sắp hết'});
+  if(['admin','ketoan','ketoantt','kho'].indexOf(r)>=0)L.push({id:'nxt',ic:'📊',n:'Kho HN · Nhập – xuất – tồn',s:'Theo mã chuẩn · chuối theo kg · xưởng gửi, giao thẳng · kiểm kê thứ Sáu',u:'nxt.html'});
   if(r==='admin'||(r==='sx'&&xw==='nm')){L.push({id:'nm',ic:'🏭',n:'Kho Nhà máy',s:'Thành phẩm 155 · bán thành phẩm 154 · nguyên liệu',u:'sanxuat.html?x=nm#t=stock&k=nm'});L.push({id:'kt',ic:'❄️',n:'Kho thuê GHL',s:'Thành phẩm, BTP gửi kho lạnh · tuổi hàng',u:'sanxuat.html?x=nm#t=stock&k=t:kdt'})}
   if(r==='admin'||(r==='sx'&&xw==='ch'))L.push({id:'xc',ic:'🍌',n:'Kho Xưởng chuối',s:'Chuối nguyên liệu, thành phẩm',u:'sanxuat.html?x=ch#t=stock'});
   if(['admin','ketoan','ketoantt','kho','sx'].indexOf(r)>=0)L.push({id:'vt',ic:'🧰',n:'Vật tư Nhà máy · Xưởng chuối',s:'Bao bì, tem, thùng · TK 152/153',u:r==='sx'?'sanxuat.html#t=stock&k=vt':'erp.html#vt'});
@@ -222,7 +224,7 @@ window.vibaKho=function(el,r){css();r=r||role();var L=khoList(r),sel=ls('viba.kh
 function bcList(r){var A=r==='admin',KT=r==='ketoan'||r==='ketoantt',G=[];function g(t,L){L=L.filter(Boolean);if(L.length)G.push([t,L])}
   g('🛒 Bán hàng',[(A||r==='ketoantt')&&['Báo cáo bán hàng','Doanh thu theo ngày giao, theo sale, ca 17h, Excel','quanly.html#t=sales'],A&&['8 chỉ số điều hành','Doanh thu, thu tiền, công nợ, giao hàng…','quanly.html#t=sales&m=dh'],A&&['Tất cả đơn hàng','3 tháng gần nhất','quanly.html#t=orders']]);
   g('🚚 Giao hàng',[(A||KT)&&['Vận đơn','Đơn đã giao, đang giao, không giao được','quanly.html#t=vdon']]);
-  g('🏬 Kho hàng',[(A||KT)&&['Tồn kho Hà Nội','Nhập – xuất – tồn, hàng sắp hết','quanly.html#t=stock'],A&&['Kho Nhà máy · kho thuê','Tồn theo lô, tuổi hàng kho thuê','sanxuat.html?x=nm#t=stock&k=t:kdt'],(A||KT)&&['Vật tư','Tồn, dùng 30 ngày, sắp hết','erp.html#vt']]);
+  g('🏬 Kho hàng',[(A||KT)&&['Tồn kho Hà Nội','Nhập – xuất – tồn, hàng sắp hết','quanly.html#t=stock'],(A||KT||r==='kho')&&['Nhập – xuất – tồn kho HN (mã chuẩn)','Chuối theo kg, xưởng gửi, giao thẳng, kiểm kê thứ Sáu','nxt.html'],A&&['Kho Nhà máy · kho thuê','Tồn theo lô, tuổi hàng kho thuê','sanxuat.html?x=nm#t=stock&k=t:kdt'],(A||KT)&&['Vật tư','Tồn, dùng 30 ngày, sắp hết','erp.html#vt']]);
   g('🏭 Sản xuất',[A&&['Báo cáo sản xuất ngày','Nhập NVL, sản xuất, đóng gói, xuất hàng','sanxuat.html?x=nm#t=list'],A&&['Giá thành','Theo mặt hàng, theo ngày','sanxuat.html?x=nm#t=gt']]);
   g('💰 Tài chính',[(A||KT)&&['Lệnh chi · chứng từ ERP','Đã duyệt, chờ kiểm, sang MISA','erp.html#pay']]);
   g('👥 Nhân sự',[(A||r==='ketoantt')&&['Bảng công tháng','Ngày công, tăng ca, Excel','chamcong.html?admin=1'],(A||r==='ketoantt')&&['Nghỉ · đi muộn','Lịch, danh sách theo người','chamcong.html?admin=1#lv']]);

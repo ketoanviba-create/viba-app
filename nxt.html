@@ -1,0 +1,36 @@
+<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1b6aa5"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="VIBA Kho HN"><title>VIBA – Nhập xuất tồn kho HN</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="app.css?v=151"><link rel="icon" href="favicon.png"><link rel="apple-touch-icon" href="icon.png">
+<style>
+.nx-h1{font-size:21px;margin:8px 2px 2px}.nx-lab{font-size:13px;color:var(--muted);margin:0 2px 8px;line-height:1.45}
+.nx-per,.nx-tabs{display:flex;gap:6px;overflow-x:auto;margin-bottom:8px;scrollbar-width:none}.nx-per::-webkit-scrollbar,.nx-tabs::-webkit-scrollbar{display:none}
+.nx-per button,.nx-tabs button{flex:none;border:1.5px solid var(--line);border-radius:999px;background:var(--card);color:var(--fg);padding:8px 13px;min-height:40px;font:700 14px inherit;font-family:inherit;cursor:pointer;white-space:nowrap}
+.nx-per button.on,.nx-tabs button.on{background:var(--accent);border-color:var(--accent);color:#fff}.nx-tabs b{margin-left:4px}
+.nx-per button{font-weight:600;font-size:13.5px;padding:6px 11px;min-height:36px}.nx-per button.on{background:var(--accent-soft);color:var(--accent)}
+.nx-dt{display:flex;gap:8px;align-items:center;margin-bottom:8px}.nx-dt input{flex:1;min-width:0;font-size:16px;min-height:42px}
+.nx-c{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--good);border-radius:12px;padding:10px 12px;margin-bottom:10px}.nx-c.bad{border-left-color:var(--bad)}
+.nx-l1{display:flex;align-items:center;gap:8px}.nx-l1 b{font-size:16px;flex:1;min-width:0}
+.nx-st{font-size:12.5px;font-weight:700;padding:3px 9px;border-radius:999px;white-space:nowrap}.nx-st.r{background:var(--bad-soft);color:var(--bad)}.nx-st.g{background:var(--good-soft);color:var(--good)}
+.nx-wf{width:100%;border-collapse:collapse;font-size:15px;margin-top:6px}.nx-wf td{padding:7px 2px;border-top:1px solid var(--line)}.nx-wf td.n{text-align:right;font-weight:700;white-space:nowrap}.nx-wf tr.tot td{font-weight:800;border-top:2px solid var(--fg)}
+.m,.nx-wf .m{color:var(--muted);font-size:12.5px;font-weight:500}
+.nx-two{display:flex;gap:8px;margin-top:8px}.nx-two>div{flex:1;background:var(--sunk);border-radius:10px;padding:7px 9px}.nx-two span{display:block;font-size:12px;color:var(--muted)}.nx-two b{font-size:16px}
+.nx-wn{background:var(--bad-soft);color:var(--bad);border-radius:10px;padding:9px 11px;font-size:13.5px;line-height:1.45;margin-top:8px}
+.nx-note{font-size:12.5px;color:var(--muted);margin:8px 2px 4px;line-height:1.45}.nx-gh{font-weight:800;font-size:15px;margin:14px 2px 6px}
+.nx-t{width:100%;border-collapse:collapse;font-size:12.5px}.nx-t th{font-size:10.5px;color:var(--muted);font-weight:600;text-align:right;padding:4px 2px;text-transform:uppercase}.nx-t th:first-child{text-align:left}
+.nx-t td{padding:7px 2px;border-top:1px solid var(--line);text-align:right;white-space:nowrap}.nx-t td:first-child{text-align:left;white-space:normal}.nx-t tr[data-card]{cursor:pointer}
+.nx-t td.r{color:var(--bad);font-weight:800}.nx-t td.w{color:var(--warn);font-weight:800}.nx-t td.g{color:var(--good);font-weight:700}.nx-t td b{font-size:13.5px}
+.nx-t .nx-sub{text-align:left;font-weight:800;color:var(--muted);background:var(--sunk)}
+.nx-in{width:76px;text-align:right;font-size:16px;font-weight:700;border:1.5px solid var(--line);border-radius:9px;padding:6px 7px;background:var(--bg);color:var(--fg);box-sizing:border-box}.nx-in.bad{border-color:var(--bad);color:var(--bad)}.nx-in::placeholder{font-size:13px;font-weight:500;color:var(--muted)}
+.nx-btn,.nx-btn2{display:block;width:100%;min-height:48px;border:0;border-radius:12px;background:var(--accent);color:#fff;font:700 16px inherit;font-family:inherit;cursor:pointer;margin:6px 0}.nx-btn2{background:var(--accent-soft);color:var(--accent);min-height:42px;font-size:15px}
+.nx-inf{background:var(--blue-soft);color:var(--blue);border-radius:12px;padding:10px 12px;font-size:13.5px;line-height:1.5;margin:8px 0}
+.nx-iss{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--bad);border-radius:12px;padding:10px 12px;margin-bottom:8px}.nx-iss.w{border-left-color:var(--warn)}.nx-iss b{font-size:15px}.nx-iss div{font-size:13.5px;color:var(--muted);margin-top:4px;line-height:1.45}
+.nx-sh{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:70;display:flex;align-items:flex-end;justify-content:center}.nx-sb{background:var(--bg);width:100%;max-width:560px;max-height:90vh;overflow:auto;border-radius:18px 18px 0 0;padding:14px 14px calc(18px + env(safe-area-inset-bottom,0px))}
+.nx-x{width:40px;height:40px;border:0;border-radius:10px;background:var(--sunk);color:var(--fg);font-size:16px;cursor:pointer}
+</style></head><body>
+<div class="wrap" id="wrap" style="max-width:760px">
+  <div class="brandbar"><a href="./" style="display:flex;align-items:center;gap:8px;text-decoration:none"><img src="logo2.png" alt="VIBA FOOD"></a><span class="tag">📊 Kho HN · Nhập – xuất – tồn</span></div>
+  <main id="nxv"><div class="chip">Đang kết nối…</div></main>
+</div>
+<div id="toast" hidden></div>
+<script>window.APP_MODE="nxt";</script><script src="config.js?v=151"></script><script src="gas-shim.js?v=156"></script><script src="nav.js?v=13"></script><script src="nxt.js?v=1"></script></body></html>
