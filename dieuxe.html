@@ -18,6 +18,15 @@
 .dx-box{background:var(--sunk);border-radius:10px;padding:8px 10px;font-size:14px;margin:8px 0}.dx-t{width:100%;margin-top:6px;font-size:14px}.dx-t td:last-child{text-align:right}
 .dx-tb{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:12px}.dx-tb table{width:100%;border-collapse:collapse;font-size:13.5px}.dx-tb th,.dx-tb td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:left}.dx-tb th{background:var(--sunk);color:var(--muted);font-size:12.5px}
 .dx-seg{display:flex;gap:6px;margin-top:4px}.dx-seg button{flex:1;border:1.5px solid var(--line);background:var(--card);color:var(--fg);border-radius:10px;min-height:44px;font:700 15px inherit;font-family:inherit}.dx-seg button.on{background:var(--accent);border-color:var(--accent);color:var(--accent-fg,#fff)}
+.dx-it.g{border-left-color:var(--good)}.dx-it.r{border-left-color:var(--bad)}
+.ck-dots{display:flex;gap:3px;margin-top:8px}.ck-dots i{flex:1;height:5px;border-radius:3px;background:var(--line)}.ck-dots i.g{background:var(--good)}.ck-dots i.r{background:var(--bad)}
+.ck-steps{display:flex;align-items:flex-start;margin:6px 0 12px}.ck-stp{flex:1;text-align:center;position:relative;font-size:12px;line-height:1.25}
+.ck-stp .c{width:28px;height:28px;border-radius:50%;margin:0 auto 5px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:13px;background:var(--sunk);color:var(--muted);border:2px solid var(--line);position:relative;z-index:1;box-sizing:border-box}
+.ck-stp::before{content:'';position:absolute;top:13px;left:-50%;width:100%;height:3px;background:var(--line);z-index:0}.ck-stp:first-child::before{display:none}
+.ck-stp.d .c{background:var(--good);border-color:var(--good);color:#fff}.ck-stp.d::before{background:var(--good)}
+.ck-stp.a .c{background:var(--blue);border-color:var(--blue);color:#fff;box-shadow:0 0 0 4px var(--blue-soft)}.ck-stp.a .n{color:var(--blue)}
+.ck-stp.r .c{background:var(--bad);border-color:var(--bad);color:#fff;box-shadow:0 0 0 4px var(--bad-soft)}.ck-stp.r .n{color:var(--bad)}
+.ck-stp .n{font-weight:700}.ck-stp .t{color:var(--muted);font-size:11px;margin-top:2px;word-break:break-word}
 </style></head><body>
 <div class="wrap" id="wrap" style="max-width:760px">
   <div class="brandbar"><a href="./" style="display:flex;align-items:center;gap:8px;text-decoration:none"><img src="logo2.png" alt="VIBA FOOD"></a><span class="tag">🚚 Lệnh điều xe</span></div>
@@ -25,4 +34,4 @@
   <main id="view"><div class="chip">Đang kết nối…</div></main>
 </div>
 <div id="sheet" hidden></div><div id="toast" hidden></div>
-<script>window.APP_MODE="dieuxe";</script><script src="config.js?v=151"></script><script src="gas-shim.js?v=156"></script><script src="nav.js?v=11"></script><script src="dx.js?v=2"></script></body></html>
+<script>window.APP_MODE="dieuxe";</script><script src="config.js?v=151"></script><script src="gas-shim.js?v=156"></script><script src="nav.js?v=11"></script><script src="dx.js?v=3"></script></body></html>

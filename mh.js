@@ -1,4 +1,4 @@
-/* mh.js v1 (28/12/2026) – Danh mục mã chuẩn kho (bước 2 đồng bộ xưởng → kho HN → bán)
+/* mh.js v2 (28/12/2026): bỏ phiếu Sản xuất đã xoá (deleted) khi cộng xưởng xuất. v1 (28/12/2026) – Danh mục mã chuẩn kho (bước 2 đồng bộ xưởng → kho HN → bán)
    - Một mã kho = mã MISA. Chuối: tồn theo KG, kiểm soát theo nhóm (tiêu / tây); hàng Nhà máy: theo gói.
    - Đơn siêu thị giữ mã theo PO (kg) – không đổi mã; app quy đổi kg ở kho.
    - Mã phụ (hỗ trợ / khuyến mại / đổi trả) trỏ về mã gốc, không có tồn riêng.
@@ -63,7 +63,7 @@ function calc(C){const ym=S.ym,inM=d=>String(d||'').slice(0,7)===ym,sub=new Map(
   for(const[c,it]of C)for(const s of it.subs||[])sub.set(U(s),c);
   const xcMap=new Map(),nmMap=new Map();for(const[c,it]of C){for(const p of it.xc||[])xcMap.set(p,c);for(const[i,g]of it.nm||[])if(!nmMap.has(i+'|'+g))nmMap.set(i+'|'+g,c)}
   const R=new Map(),r=c=>{if(!R.has(c))R.set(c,{x:0,xt:0,h:0,b:0,bo:0});return R.get(c)};const odd=new Map();
-  for(const m of S.L){if(!inM(m.date)||m.huy||m.dest==='huy')continue;
+  for(const m of S.L){if(!inM(m.date)||m.huy||m.dest==='huy'||m.deleted)continue;
     if(m.kind==='cxuat')for(const l of m.lines||[]){const c=xcMap.get(l.p);if(!c)continue;/* q = số đơn vị của mã xưởng; kg = l.kg nếu có, không thì q × kg/đv trong danh mục xưởng */const kg=num(l.kg)>0?num(l.kg):num(l.q)*(S.PK[l.p]!=null?S.PK[l.p]:1);if(l.g==='ck'||l.g==='win')r(c).xt+=kg;else if(l.g==='hn'||l.g==='bep')r(c).x+=kg}
     if(m.kind==='xuat'&&m.dest==='hn')for(const l of m.lines||[]){const c=nmMap.get(l.item+'|'+num(l.g));if(c)r(c).x+=num(l.q)}}
   for(const v of S.V){if(v.type!=='N'||!inM(v.date)||!/nội bộ/i.test(v.reason||''))continue;for(const l of v.lines||[]){let c=U(l.code);c=sub.get(c)||c;if(!C.has(c))continue;const it=C.get(c);r(c).h+=it.iu==='kg'&&it.su!=='kg'?num(l.qty)*it.k:num(l.qty)}}
