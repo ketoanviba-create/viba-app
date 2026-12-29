@@ -76,7 +76,9 @@ function findProd(code){code=String(code||'').trim();if(!code)return null;for(co
 /* v135: KHÁCH LẺ chung – 1 mã, ghi chú tên/SĐT/địa chỉ trên từng đơn */
 const KL_CODE='TTL20260998';const isKL=c=>String((c&&c.code)||c||'')===KL_CODE;const klOld=c=>!isKL(c)&&/^khach le\b/.test(noAcc(c&&c.name));
 const klCust=()=>findCust(KL_CODE)||{code:KL_CODE,name:'Khách lẻ',address:'',phone:''};
-const klPhone=s=>{const m=String(s||'').match(/(?<![\d])(?:\+?84|0)[\s.-]?[235789](?:[\s.-]?\d){8}(?!\d)/);return m?m[0].replace(/[^\d]/g,'').replace(/^84/,'0'):''};
+/* v170 29/12/2026: bỏ regex lookbehind – Safari < 16.4 (iPhone đời cũ) không đọc được cả tệp app.js. lbM = khớp có điều kiện ký tự trước không phải số, trả kết quả như match() */
+const lbM=(re,s)=>{const m=re.exec(s);if(!m)return null;const r=[m[2]];r.index=m.index+m[1].length;r.input=s;return r};
+const klPhone=s=>{const m=lbM(/(^|[^\d])((?:\+?84|0)[\s.-]?[235789](?:[\s.-]?\d){8})(?!\d)/,String(s||''));return m?m[0].replace(/[^\d]/g,'').replace(/^84/,'0'):''};
 const klPhTxt=p=>p?'✓ Nhận SĐT: '+esc(p)+' – tìm lại đơn bằng tên hoặc SĐT':'';
 function klBox(d){const ph=klPhone(d.klNote);const sh=R.mode==='ship'&&!d.id;const my=sh?(myRoutes()[0]||''):'';const rs=RT().filter(r=>(r.codes||[]).length);
   return `<div class="card stack" style="gap:8px;border:1.5px solid var(--accent)"><div style="font-weight:700;color:var(--accent)">👤 Khách lẻ</div>
@@ -923,7 +925,7 @@ async function shareOrderImage(o){if(qrOk(o)&&qrSync(o)&&dueAmt(o)>0)return qrSh
 
 /* v91: PHIẾU GỬI HÀNG khách tỉnh (A4 ngang) – tự điền từ đơn: người nhận, sale phụ trách + SĐT, ngày in, nhà xe, hàng hoá; nhập số kiện → in N tờ 1/N…N/N; sửa được trên bản xem trước */
 const isProv=o=>/^\s*\(\s*20\s*\./.test(String(o&&(o.address||o.custName)||''))||/^\s*\([^)]*t[iỉ]nh/i.test(String(o&&(o.address||o.custName)||''));
-const PG_PH=[/(?<!\d)0\d{9}(?!\d)/,/(?<!\d)(?:\+?84)\d{9}(?!\d)/,/(?<!\d)0\d{10}(?!\d)/,/(?<!\d)0\d{2,3}(?:[\s.]\d{3,4}){2}(?![\s.]?\d)/];const pgPhM=s=>{s=String(s||'');for(const re of PG_PH){const m=s.match(re);if(m)return m}const rg=/(?<!\d)(?:\+?84|0)\d[\d .]{7,13}\d(?!\d)/g;let x;while((x=rg.exec(s))){const d=x[0].replace(/\D/g,'').replace(/^84/,'0');if(d.length===10)return x}return null};
+const PG_PH=[/(^|\D)(0\d{9})(?!\d)/,/(^|\D)((?:\+?84)\d{9})(?!\d)/,/(^|\D)(0\d{10})(?!\d)/,/(^|\D)(0\d{2,3}(?:[\s.]\d{3,4}){2})(?![\s.]?\d)/];const pgPhM=s=>{s=String(s||'');for(const re of PG_PH){const m=lbM(re,s);if(m)return m}const rg=/(^|\D)((?:\+?84|0)\d[\d .]{7,13}\d)(?!\d)/g;let x;while((x=lbM(rg,s))){const d=x[0].replace(/\D/g,'').replace(/^84/,'0');if(d.length===10)return x}return null};
 /* v95: nhớ SĐT / địa chỉ / nhà xe đã sửa trên phiếu theo khách + điểm giao (collection pgmemo) */
 const pgKey=o=>{const k=String(o.cust||'')+'|'+noAcc(String(o.address||o.custName||'').split('\n')[0].replace(/^(\s*\([^)]*\)\s*)+/,'').replace(/(?:\+?84|0)\d[\d .]{7,13}\d/g,'')).replace(/[^a-z0-9]+/g,' ').trim().slice(0,80);return 'm'+[...new TextEncoder().encode(k)].reduce((h,c)=>(h*31+c)>>>0,7).toString(36)+k.length.toString(36)};
 const pgPhone=s=>{const m=pgPhM(s);return m?m[0].replace(/\D/g,'').replace(/^84/,'0'):''};
