@@ -76,7 +76,7 @@ function sbJwt(need){var tok=null,c=null;try{tok=localStorage['viba.token']||nul
 var CC_WORKER={info:1,login:1,punch:1,my:1,claim:1};
 function call(a){if(a.fn==='photo')return gasCall(a);
   var t0=Date.now();
-  return Promise.all([sbPub(),sbJwt(!CC_WORKER[a.fn]||a.fn==='login')]).then(function(v){var S=v[0],jwt=v[1];
+  return Promise.all([sbPub(),sbJwt(!CC_WORKER[a.fn]||a.fn==='login'||a.fn==='info')]).then(function(v){var S=v[0],jwt=v[1];
     return fetch(S.url+'/rest/v1/rpc/cc_api',{method:'POST',headers:{'Content-Type':'application/json',apikey:S.key,Authorization:'Bearer '+(jwt||S.key)},body:JSON.stringify({fn:a.fn,a:a})})
      .then(function(r){return r.json().then(function(j){if(!r.ok){if(r.status===401&&jwt){try{localStorage.removeItem('viba.sbjwt')}catch(e){}}throw new Error(String((j&&(j.message||j.hint))||'Lỗi máy chủ').replace(/^invalid_argument:\s*/,''))}window.CC_MS=Date.now()-t0;return j})})})}
 /* 14/12/2026: Xin nghỉ – hàm public.cc_leave (công nhân gửi bằng điện thoại đã đăng nhập chấm công; người duyệt bằng tài khoản app) */
@@ -171,6 +171,9 @@ function worker(){if(!dev){V.innerHTML='<div class="card bad">Trình duyệt nà
   V.innerHTML='<div class="card mut">Đang kiểm tra…</div>';
   call({fn:'info',dev:dev}).then(function(r){var tb=W.tab,ap=W.ap,apN=W.apN;W=r;W.tab=tb;W.ap=ap;W.apN=apN;wDraw();apCheck()}).catch(function(e){V.innerHTML='<div class="card"><div class="bad">'+esc(e.message)+'</div><p><button class="btn" id="rt">Thử lại</button></p></div>';$('#rt').onclick=worker})}
 function inApp(){return /Zalo|FBAN|FBAV|Instagram/i.test(navigator.userAgent)}
+function accBox(){return '<div style="background:var(--blue-soft,#e6f0fa);color:var(--blue,#1b69a3);border-radius:12px;padding:11px 12px;margin:8px 0;line-height:1.5">📱 Bạn đang mở chấm công ở trình duyệt khác. Nếu bạn có tài khoản app VIBA: <b>đăng nhập 1 lần là chấm được, không cần chờ duyệt</b>.</div><button class="big bl" id="acl">🔑 Đăng nhập để chấm</button><div class="mut" style="text-align:center">Đăng nhập xong bấm ⏱ Chấm công. Lần sau mở từ biểu tượng app ở màn hình chính cho nhanh.</div>'}
+function accBind(){var b=$('#acl');if(b)b.onclick=function(){location.href='index.html'}}
+/* 29/12/2026: người có tài khoản app nhận theo tài khoản, không theo máy (cc_api info gửi kèm vé đăng nhập) */
 function wDraw(){var w=W.w,h='';
   if(inApp())h+='<div class="card wn">Bạn đang mở trong Zalo/Facebook: camera hoặc vị trí có thể không chạy. Bấm ⋮ → "Mở bằng trình duyệt".</div>';
   if(!w){
@@ -178,9 +181,10 @@ function wDraw(){var w=W.w,h='';
       $('#sc').onclick=function(){scan(function(q){pt=q;try{localStorage['viba.ccpt']=JSON.stringify(q)}catch(e){}wDraw()})};return}
     h+='<div class="card"><h2>Đăng nhập chấm công</h2><div class="mut">Nhập số điện thoại và họ tên đúng như quản lý đã tạo. Chỉ đăng nhập 1 lần. Mỗi người dùng 1 điện thoại.</div>'+
     '<label><span>Số điện thoại</span><input id="rp" type="tel" inputmode="numeric" autocomplete="tel" placeholder="09xxxxxxxx"></label><label><span>Họ và tên</span><input id="rn" autocomplete="name" placeholder="Nguyễn Văn A"></label>'+
-    '<button class="big bl" id="rg">ĐĂNG NHẬP</button></div>';V.innerHTML=h;
+    '<button class="big bl" id="rg">ĐĂNG NHẬP</button>'+(hasTok?'':accBox())+'</div>';V.innerHTML=h;accBind();
     $('#rg').onclick=function(){var b=this;b.disabled=true;call({fn:'login',p:pt.p,k:pt.k,dev:dev,name:$('#rn').value,phone:$('#rp').value}).then(function(r){toast(r.devNew?'Đã gửi xin dùng điện thoại mới, chờ quản lý duyệt':'Đăng nhập thành công. Hãy "Thêm vào màn hình chính" để lần sau mở nhanh.',7000);worker()}).catch(function(e){b.disabled=false;toast(e.message,7000);if(/Mã QR/.test(e.message)){pt=null;try{delete localStorage['viba.ccpt']}catch(x){}wDraw()}})};return}
   h+='<div class="card"><h2>'+esc(w.name)+'</h2><div class="mut">📍 '+esc(W.wname||'')+(W.wsh?(W.wsh.d?' · Ca '+W.wsh.a+'–'+W.wsh.b+', '+W.wsh.c+'–'+W.wsh.d:' · Vào '+W.wsh.a+' · không quy định giờ ra'):'')+'</div>';
+  if(w.devNew&&W.acc&&!hasTok){h+=accBox()+'</div>';V.innerHTML=h;accBind();return}
   if(w.st==='pend'||w.devNew){h+='<p class="wn">⏳ '+(w.devNew?'Bạn đang đăng nhập trên điện thoại mới. Chờ quản lý duyệt':'Chờ quản lý duyệt')+' rồi bấm kiểm tra lại.</p><button class="btn" id="rf">↻ Kiểm tra lại</button></div>';V.innerHTML=h;$('#rf').onclick=worker;return}
   if(w.st==='off'){h+='<p class="bad">Tài khoản chấm công đã ngừng. Liên hệ quản lý.</p></div>';V.innerHTML=h;return}
   /* v66 (người dùng duyệt 05/12): quên chấm RA → công nhân khai giờ ra, tổ trưởng duyệt */
@@ -192,6 +196,7 @@ function wDraw(){var w=W.w,h='';
   h=h.replace('<div class="card"><h2>'+esc(w.name),segH+'<div class="card"><h2>'+esc(w.name));
   var r=W.rec||{},isIn=!r['in']||!!r.out;/* v63: đã chấm ra hết → lượt mới là VÀO */
   h+='<div class="row" style="margin-top:8px"><span class="chip '+(r['in']?'c-ok':'c-gy')+'">Vào: '+hm(r['in']&&r['in'].t)+'</span><span class="chip '+(r.out?'c-ok':'c-gy')+'">Ra: '+hm(r.out&&r.out.t)+'</span>'+(!isIn&&r.open?'<span class="chip c-wn">Đang làm ở '+esc(PTN[r.open]||r.open)+'</span>':'')+'</div>'+ssTxt(r)+(!isIn&&r.open?'<div class="mut">Mỗi lúc chỉ làm ở 1 nơi: chấm RA ở '+esc(PTN[r.open]||r.open)+' rồi mới chấm VÀO được nơi khác.</div>':'');
+  if(hasTok)h+='<div style="background:var(--good-soft,#e3f4ea);color:var(--good,#1f8a52);border-radius:10px;padding:8px 10px;margin:8px 0;font-weight:700">✓ Nhận theo tài khoản app – không cần duyệt máy</div>';
   h+='<button class="big '+(isIn?'g':'rd')+'" id="pu">📷 QUÉT MÃ '+(isIn?'CHẤM VÀO':'CHẤM RA')+'</button><div class="mut" id="gs" style="text-align:center">Bấm nút → camera mở trong app → đưa mã QR dán ở xưởng vào khung. Giờ ghi theo máy chủ.</div></div>';
   h+='<div class="card" id="team"><h2>👥 Lịch vắng</h2><div class="mut">Đang tải…</div></div>';
   h+='<div class="card"><h2>Công tháng này</h2><div id="my" class="mut">Đang tải…</div></div>';
