@@ -1,4 +1,4 @@
-/* VIBA – Lệnh điều xe (dx.js v3 28/12/2026: bước 3 – hàng trên xe theo mã chuẩn, tab 🚚 Chuyển kho đối chiếu phiếu nhập MISA, điền sẵn xe/lái xe, nút Giao lệnh; v2 26/12/2026: chốt lương chỉ khi tháng có lệnh, đã xác nhận hết và từ ngày cuối tháng – duyệt 14:25). v1 26/12/2026.
+/* VIBA – Lệnh điều xe (dx.js v4 29/12/2026: điểm đi / giao nhập tay – tuyến mẫu khi lập lệnh tay, quản lý + lái xe thêm điểm đến khi xác nhận, phụ cấp từng điểm thêm do quản lý tự điền, cộng vào tiền chuyến, khoá khi Đã xác nhận – duyệt 15:10; v3 28/12/2026: bước 3 – hàng trên xe theo mã chuẩn, tab 🚚 Chuyển kho đối chiếu phiếu nhập MISA, điền sẵn xe/lái xe, nút Giao lệnh; v2 26/12/2026: chốt lương chỉ khi tháng có lệnh, đã xác nhận hết và từ ngày cuối tháng – duyệt 14:25). v1 26/12/2026.
    Người dùng duyệt mẫu Mau_lenh_dieu_xe.png 10:50 và quy tắc tự lập lệnh (Mau_lenh_dieu_xe_tu_lap.png) 11:47.
    Dữ liệu: dx/cfg (đơn giá chuyến, xe, lái xe, NCC Lào Cai, ngày bắt đầu) · dx/<id> lệnh {type:'ldx'} · dx/lock-YYYY-MM chốt lương.
    Lệnh tự lập từ phiếu Sản xuất (mlog): ① nhập mía/dứa (không có tiền vận chuyển), nhập chuối xanh, ④ xuất NM, ③ lấy kho thuê về đóng gói, ④ Xưởng chuối.
@@ -67,6 +67,17 @@ function sugOf(d){const L=S.logs.filter(l=>!l.deleted&&l.date===d),M=new Map();
    if([...G].some(g=>g!=='win'&&g!=='huy'))add('hn_diem','','cx',Object.assign({},sid,{t:'Xưởng chuối ④ – '+(K.filter(k=>!/winmart/i.test(k)).slice(0,6).join(', ')||'Kho HN')}))}}
  return {S:[...M.values()],skip}}
 const amtPlan=r=>num(r.p)+num(r.ht);
+/* ---------- Điểm đi / giao (v4) ---------- */
+const STQ=['Nhà máy','Xưởng chuối','Kho thuê GHL','Kho Vân Hồ','Kho HN','Giao Aeon','Lấy thùng giấy','Lấy xốp','Lấy vật tư','Giao đơn xuất khẩu'];
+const TUYEN=[['Nhà máy → Kho Vân Hồ',[['Nhà máy','lay'],['Kho Vân Hồ','giao']]],['GHL → Vân Hồ',[['Kho thuê GHL','lay'],['Kho Vân Hồ','giao']]],['Nhà máy → Vân Hồ → Kho HN',[['Nhà máy','lay'],['Kho Vân Hồ','giao'],['Kho HN','giao']]],['Nhà máy → GHL → Vân Hồ',[['Nhà máy','lay'],['Kho thuê GHL','giao'],['Kho Vân Hồ','giao']]]];
+const stOf=o=>Array.isArray(o&&o.stops)?o.stops:[];
+const pcSum=o=>stOf(o).reduce((t,x)=>t+(x.add&&x.pc!=null?num(x.pc):0),0);
+const pcMiss=o=>stOf(o).filter(x=>x.add&&(x.pc==null||x.pc==='')).length;
+const stEdit=o=>['new','run','back','wait'].includes(o.st)&&!locked(o.date);
+const actN=a=>a==='lay'?'Lấy':'Giao';
+function stRow(x,i,o,mg){const pc=x.add?(x.pc==null||x.pc===''?`<div class="dx-pc e">chưa điền</div>`:`<div class="dx-pc">+${fm(x.pc)}</div>`):'';
+ return `<div class="dx-st"${mg?` data-si="${i}"`:''}><div class="dx-dot ${o&&['wait','ok'].includes(o.st)?'g':x.add?'o':''}">${i+1}</div><div style="flex:1;min-width:0"><div class="dx-sn">${esc(x.n)}${x.add?'<span class="dx-tg">Thêm</span>':''}</div><div class="dx-sm">${actN(x.act)}${x.note?' · '+esc(x.note):''}${x.drv?' · lái xe thêm':''}</div></div>${mg?pc:''}</div>`}
+const stLine=o=>stOf(o).length?'📍 '+stOf(o).map(x=>x.n).join(' → '):'';
 /* v3 (28/12/2026) – Bước 3 chuyển kho: hàng trên xe theo mã chuẩn kho (itemstd), đối chiếu phiếu nhập kho nội bộ MISA (ck_api). Chưa tự nhập kho HN (chờ bước 5). */
 const CKK=['x_hn','ghl_hn','hn_diem'];
 function ckMaps(){const xc=new Map(),nm=new Map();for(const[c,it]of S.I){for(const p of it.xc||[])xc.set(p,c);for(const[i,g]of it.nm||[])if(!nm.has(i+'|'+num(g)))nm.set(i+'|'+num(g),c)}
@@ -101,11 +112,11 @@ async function put(o,patch,act){if(TEST){toast('Chạy thử – không ghi');re
  const x=Object.assign({},strip(o),patch,{hist:(o.hist||[]).concat([{t:Date.now(),by:S.me.uid,a:act}])});try{await S.db.doc('dx/'+o.id).set(x);toast('✓ '+act)}catch(e){toast('Lỗi: '+(e.message||e))}}
 /* ---------- Giao diện Quản lý ---------- */
 const chip=(st)=>{const s=ST[st]||[st,'b'];const c={b:'var(--accent-soft);color:var(--accent)',w:'var(--warn-soft);color:var(--warn)',r:'var(--bad-soft);color:var(--bad)',g:'var(--good-soft);color:var(--good)',x:'var(--sunk);color:var(--muted)'}[s[1]];return `<span class="dx-chip" style="background:${c}">${s[0]}</span>`};
-const amtOf=o=>o.amt&&o.amt.tot!=null?num(o.amt.tot):num(o.plan);
+const amtOf=o=>(o.amt&&o.amt.tot!=null?num(o.amt.tot):num(o.plan))+pcSum(o);
 function lxCard(o){const drv=o.drv?(o.drvName||(drvOf(o.drv)||{}).name||o.drv):'';const miss=!o.xe||!o.drv;
  return `<div class="dx-it ${o.st==='cancel'?'x':miss&&o.st==='new'?'w':''}" data-o="${esc(o.id)}"><div class="dx-h"><div style="flex:1;min-width:0"><div class="t">${esc(o.no||o.id)} · ${esc(o.kn||rateOf(o.k).n)}${o.ps?' <span class="dx-chip" style="background:var(--orange-soft);color:var(--orange)">Phát sinh</span>':''}</div>
  <div class="s">${o.xe?esc(xeName(o.xe)):'<b style="color:var(--bad)">chưa có xe</b>'} · ${drv?esc(drv):'<b style="color:var(--bad)">chưa gán lái xe</b>'}</div>
- ${gOf(o).length?`<div class="s2">📦 ${esc(gSum(gOf(o)))}</div>`:''}<div class="s2">${(o.src||[]).map(s=>esc(s.t||s.kind)).filter((v,i,a)=>a.indexOf(v)===i).join(' · ')||esc(o.why||'')}${o.note?'<br>'+esc(o.note):''}${o.st==='cancel'&&o.why?'<br>Lý do: '+esc(o.why):''}</div></div>
+ ${gOf(o).length?`<div class="s2">📦 ${esc(gSum(gOf(o)))}</div>`:''}${stLine(o)?`<div class="s2">${esc(stLine(o))}</div>`:''}<div class="s2">${(o.src||[]).map(s=>esc(s.t||s.kind)).filter((v,i,a)=>a.indexOf(v)===i).join(' · ')||esc(o.why||'')}${o.note?'<br>'+esc(o.note):''}${o.st==='cancel'&&o.why?'<br>Lý do: '+esc(o.why):''}</div></div>
  <div style="text-align:right">${chip(o.st)}<div class="dx-m">${o.st==='cancel'?'—':fm(amtOf(o))}</div>${o.amt&&o.amt.tot!=null?'<div class="tiny muted">lái xe báo</div>':'<div class="tiny muted">dự kiến</div>'}</div></div></div>`}
 function viewDay(v){const d=S.date,G=sugOf(d),O=[...S.dx.values()].filter(o=>o.type==='ldx'&&o.date===d).sort((a,b)=>String(a.no).localeCompare(String(b.no)));
  const live=d>=cfg().from;const shown=live?O:G.S.map(s=>({id:s.id,no:'(xem trước)',k:s.k,kn:rateOf(s.k).n,xe:s.xe,src:s.src,note:s.note.join(' · '),st:'new',plan:amtPlan(rateOf(s.k)),pv:1}));
@@ -134,31 +145,69 @@ function openLx(o){const r=rateOf(o.k),dn=o.done||{},a=o.amt||{};const ed=['new'
  <label class="f"><span class="lab">Lái xe</span><select id="xDr" ${ed?'':'disabled'}>${drvOpts(dr0)}</select></label>${lp?`<div class="tiny muted" style="margin:-4px 0 6px">Điền sẵn theo chuyến ${esc(lp.no||'')} (${dm(lp.date)}) – đổi nếu cần</div>`:''}
  <label class="f"><span class="lab">Giờ đi dự kiến · ghi chú cho lái xe</span><input id="xNt" value="${esc(o.msg||'')}" ${ed?'':'disabled'} placeholder="vd 04:30, lấy sọt ở Vin"></label>
  <div class="s2" style="margin:6px 0">Nguồn: ${(o.src||[]).map(s=>esc(s.t||s.kind)).join(' · ')||esc(o.why||'—')}</div>${gOf(o).length?`<div class="dx-box"><b>📦 Hàng trên xe</b>${gTbl(gOf(o))}</div>`:''}
+ <div class="dx-box"><b>📍 Điểm đi / giao (${stOf(o).length})</b>${stOf(o).map((x,i)=>stRow(x,i,o,1)).join('')||'<div class="tiny muted" style="margin-top:4px">Chưa có điểm.</div>'}${stEdit(o)?`<button class="dx-add" id="xSt">＋ Thêm điểm</button>`:''}${o.st==='ok'?`<div class="dx-lk">🔒 Lệnh đã xác nhận, tiền đã chốt – không thêm điểm. Cần thêm: bấm <b>Trả lại lái xe</b>, thêm điểm, rồi xác nhận lại.</div>`:''}</div>
  ${o.done?`<div class="dx-box"><b>Lái xe báo hoàn thành</b><div>Đi ${esc(dn.t1)} – về ${esc(dn.t2)}${dn.km1!=null?' · km '+fm(dn.km1)+' → '+fm(dn.km2):''}</div><div>Bốc ${dn.ton||0} tấn · tiền ăn ${dn.an||0} lần${dn.sot?' · lấy sọt':''}${dn.aeon?' · '+dn.aeon+' điểm Aeon':''}</div>${dn.note?'<div>'+esc(dn.note)+'</div>':''}
-  <table class="dx-t"><tr><td>Đơn giá chuyến + phụ cấp</td><td>${fm(a.base)}</td></tr><tr><td>Bốc</td><td>${fm(a.boc)}</td></tr><tr><td>Tiền ăn</td><td>${fm(a.an)}</td></tr>${a.sot?`<tr><td>Lấy sọt</td><td>${fm(a.sot)}</td></tr>`:''}${a.aeon?`<tr><td>Điểm Aeon</td><td>${fm(a.aeon)}</td></tr>`:''}<tr><td><b>Tổng</b></td><td><b>${fm(a.tot)}</b></td></tr></table></div>`:`<div class="s">Tiền dự kiến: <b>${fm(o.plan)}</b> (chưa gồm bốc, tiền ăn)</div>`}
- <div class="dx-btns">${ed?`<button class="btn pri" id="xSv">${o.drv?'Lưu xe / lái xe':'Giao lệnh'}</button>`:''}${o.st==='wait'&&!locked(o.date)?`<button class="btn pri" id="xOk">✓ Xác nhận</button><button class="btn" id="xBk">Trả lại lái xe</button>`:''}${['new','run','back'].includes(o.st)&&!locked(o.date)?`<button class="btn" id="xCx">Không cần chuyến</button>`:''}${o.st==='cancel'&&!o.gone&&!locked(o.date)?`<button class="btn" id="xRo">Mở lại lệnh</button>`:''}<button class="btn" id="xPr">🖨 In lệnh A5</button></div>
+  <table class="dx-t"><tr><td>Đơn giá chuyến + phụ cấp</td><td>${fm(a.base)}</td></tr><tr><td>Bốc</td><td>${fm(a.boc)}</td></tr><tr><td>Tiền ăn</td><td>${fm(a.an)}</td></tr>${a.sot?`<tr><td>Lấy sọt</td><td>${fm(a.sot)}</td></tr>`:''}${a.aeon?`<tr><td>Điểm Aeon</td><td>${fm(a.aeon)}</td></tr>`:''}${stOf(o).some(x=>x.add)?`<tr><td>Phụ cấp điểm thêm (${stOf(o).filter(x=>x.add).length} điểm${pcMiss(o)?', '+pcMiss(o)+' chưa điền':''})</td><td>${fm(pcSum(o))}</td></tr>`:''}<tr><td><b>Tổng</b></td><td><b>${fm(amtOf(o))}</b></td></tr></table></div>`:`<div class="s">Tiền dự kiến: <b>${fm(amtOf(o))}</b> (chưa gồm bốc, tiền ăn${pcSum(o)?'; có '+fm(pcSum(o))+' phụ cấp điểm':''})</div>`}${o.st==='wait'&&pcMiss(o)?`<div class="alert" style="margin-top:8px">Còn ${pcMiss(o)} điểm thêm chưa điền phụ cấp → chưa xác nhận được. Điền 0 nếu không tính tiền.</div>`:''}
+ <div class="dx-btns">${ed?`<button class="btn pri" id="xSv">${o.drv?'Lưu xe / lái xe':'Giao lệnh'}</button>`:''}${o.st==='wait'&&!locked(o.date)?`<button class="btn pri" id="xOk" ${pcMiss(o)?'disabled':''}>✓ Xác nhận</button><button class="btn" id="xBk">Trả lại lái xe</button>`:''}${['new','run','back'].includes(o.st)&&!locked(o.date)?`<button class="btn" id="xCx">Không cần chuyến</button>`:''}${o.st==='cancel'&&!o.gone&&!locked(o.date)?`<button class="btn" id="xRo">Mở lại lệnh</button>`:''}<button class="btn" id="xPr">🖨 In lệnh A5</button></div>
  <details style="margin-top:8px"><summary class="tiny muted">Lịch sử</summary>${(o.hist||[]).map(h=>`<div class="tiny muted">${new Date(h.t+7*36e5).toISOString().slice(5,16).replace('T',' ')} · ${esc(h.a)}</div>`).join('')}</details>`);
  $('#xC').onclick=close;
  const sv=$('#xSv');if(sv)sv.onclick=async()=>{const xe=$('#xXe').value,ph=$('#xDr').value,dv=drvOf(ph);if(ph&&busy(o,ph)){if(!confirm('Lái xe này đã có lệnh khác chưa xong trong ngày. Vẫn giao?'))return}await put(o,{xe,drv:ph,drvName:dv?dv.name:'',msg:$('#xNt').value.trim(),man:1},(o.drv?'Gán xe ':'Giao lệnh – xe ')+(xe||'–')+' · lái xe '+(dv?dv.name:'–'));close()};
- const ok=$('#xOk');if(ok)ok.onclick=async()=>{await put(o,{st:'ok',okBy:S.me.uid,okAt:Date.now()},'Xác nhận ('+((S.st&&S.st.name)||'Quản lý')+') – '+fm(a.tot)+' đ');close()};
+ const ok=$('#xOk');if(ok)ok.onclick=async()=>{if(pcMiss(o))return toast('Điền phụ cấp cho các điểm thêm trước');await put(o,{st:'ok',okBy:S.me.uid,okAt:Date.now()},'Xác nhận ('+((S.st&&S.st.name)||'Quản lý')+') – '+fm(amtOf(o))+' đ'+(pcSum(o)?' (gồm phụ cấp điểm '+fm(pcSum(o))+')':''));close()};
+ const xs=$('#xSt');if(xs)xs.onclick=()=>stForm({o,mg:1});
+ if(stEdit(o))$$('[data-si]').forEach(el=>el.onclick=()=>stForm({o,mg:1,i:+el.dataset.si}));
  const bk=$('#xBk');if(bk)bk.onclick=async()=>{const w=prompt('Lý do trả lại (lái xe sẽ thấy):');if(!w||w.trim().length<3)return toast('Ghi lý do (ít nhất 3 ký tự)');await put(o,{st:'back',backWhy:w.trim()},'Trả lại: '+w.trim());close()};
  const cx=$('#xCx');if(cx)cx.onclick=async()=>{if(o.st!=='new'&&!confirm('Lái xe đã nhận lệnh. Vẫn huỷ?'))return;const w=prompt('Lý do không cần chuyến (vd khách tự chở, gộp xe khác):');if(!w||w.trim().length<3)return toast('Ghi lý do (ít nhất 3 ký tự)');await put(o,{st:'cancel',why:w.trim(),gone:0},'Không cần chuyến: '+w.trim());close()};
  const ro=$('#xRo');if(ro)ro.onclick=async()=>{await put(o,{st:'new',why:''},'Mở lại lệnh');close()};
  $('#xPr').onclick=()=>printLx(o)}
 function busy(o,ph){return [...S.dx.values()].some(x=>x.type==='ldx'&&x.id!==o.id&&x.date===o.date&&digits(x.drv)===digits(ph)&&['new','run'].includes(x.st))}
-function openNew(d){sheet(`<div class="dx-shh"><b>Lập lệnh tay · ${dm(d)}</b><button class="btn sm" id="xC">✕</button></div>
- <label class="f"><span class="lab">Loại chuyến (đơn giá)</span><select id="nK">${cfg().rates.map(r=>`<option value="${esc(r.k)}">${esc(r.n)} · ${fm(amtPlan(r))}</option>`).join('')}</select></label>
- <label class="f"><span class="lab">Xe</span><select id="nXe">${xeOpts('')}</select></label>
- <label class="f"><span class="lab">Lái xe</span><select id="nDr">${drvOpts('')}</select></label>
- <label class="f"><span class="lab">Lý do / hàng chở (bắt buộc)</span><input id="nW" placeholder="vd lấy sắn A Châu, xe công ty đi"></label>
+function openNew(d,dr){dr=dr||{k:cfg().rates[0]&&cfg().rates[0].k,xe:'',drv:'',w:'',stops:[],tu:-1};
+ sheet(`<div class="dx-shh"><b>Lập lệnh tay · ${dm(d)}</b><button class="btn sm" id="xC">✕</button></div>
+ <div class="lab">Tuyến mẫu (bấm để điền sẵn các điểm)</div><div>${TUYEN.map((t,i)=>`<span class="dx-cp${dr.tu===i?' on':''}" data-tu="${i}">${esc(t[0])}</span>`).join('')}</div>
+ <div style="margin-top:6px">${dr.stops.map((x,i)=>stRow(x,i,null,0).replace('class="dx-st"',`class="dx-st" data-ni="${i}"`)).join('')}</div>
+ <button class="dx-add" id="nSt">＋ Thêm điểm</button>
+ <label class="f"><span class="lab">Loại chuyến (đơn giá)</span><select id="nK">${cfg().rates.map(r=>`<option value="${esc(r.k)}"${r.k===dr.k?' selected':''}>${esc(r.n)} · ${fm(amtPlan(r))}</option>`).join('')}</select></label>
+ <label class="f"><span class="lab">Xe</span><select id="nXe">${xeOpts(dr.xe)}</select></label>
+ <label class="f"><span class="lab">Lái xe</span><select id="nDr">${drvOpts(dr.drv)}</select></label>
+ <label class="f"><span class="lab">Lý do / hàng chở (bắt buộc)</span><input id="nW" value="${esc(dr.w)}" placeholder="vd lấy thùng giấy, giao đơn xuất khẩu"></label>
  <div class="dx-btns"><button class="btn pri" id="nOk">Lập lệnh</button></div>`);
- $('#xC').onclick=close;$('#nOk').onclick=async()=>{const k=$('#nK').value,r=rateOf(k),w=$('#nW').value.trim(),ph=$('#nDr').value,dv=drvOf(ph);if(w.length<3)return toast('Ghi lý do / hàng chở');if(TEST)return toast('Chạy thử – không ghi');
+ const keep=()=>Object.assign(dr,{k:$('#nK').value,xe:$('#nXe').value,drv:$('#nDr').value,w:$('#nW').value});
+ $('#xC').onclick=close;
+ $$('[data-tu]').forEach(el=>el.onclick=()=>{keep();const t=TUYEN[+el.dataset.tu];dr.tu=+el.dataset.tu;dr.stops=t[1].map(([n,act])=>({n,act,note:''}));if(!dr.w.trim())dr.w=t[0];openNew(d,dr)});
+ $('#nSt').onclick=()=>{keep();stForm({dr,d})};
+ $$('[data-ni]').forEach(el=>el.onclick=()=>{keep();stForm({dr,d,i:+el.dataset.ni})});
+ $('#nOk').onclick=async()=>{keep();const k=dr.k,r=rateOf(k),w=dr.w.trim(),ph=dr.drv,dv=drvOf(ph);if(w.length<3)return toast('Ghi lý do / hàng chở');if(TEST)return toast('Chạy thử – không ghi');
   const n=[...S.dx.values()].filter(x=>x.type==='ldx'&&x.date===d).length+1,id='M'+d.replace(/-/g,'')+'-'+Date.now().toString(36);
-  await S.db.doc('dx/'+id).set({type:'ldx',man:1,no:'LDX-'+d.slice(2,4)+d.slice(5,7)+d.slice(8,10)+'-'+String(n).padStart(2,'0'),date:d,k,kn:r.n,acc:r.acc||'',xe:$('#nXe').value,drv:ph,drvName:dv?dv.name:'',src:[],why:w,note:'',st:'new',plan:amtPlan(r),at:Date.now(),by:S.me.uid,hist:[{t:Date.now(),by:S.me.uid,a:'Lập lệnh tay: '+w}]});toast('✓ Đã lập lệnh');close()}}
+  const stops=dr.stops.map(x=>({n:x.n,act:x.act,note:x.note||'',add:0,by:S.me.uid,at:Date.now()}));
+  await S.db.doc('dx/'+id).set({type:'ldx',man:1,no:'LDX-'+d.slice(2,4)+d.slice(5,7)+d.slice(8,10)+'-'+String(n).padStart(2,'0'),date:d,k,kn:r.n,acc:r.acc||'',xe:dr.xe,drv:ph,drvName:dv?dv.name:'',src:[],why:w,note:'',stops,st:'new',plan:amtPlan(r),at:Date.now(),by:S.me.uid,hist:[{t:Date.now(),by:S.me.uid,a:'Lập lệnh tay: '+w+(stops.length?' · '+stops.map(x=>x.n).join(' → '):'')}]});toast('✓ Đã lập lệnh');close()}}
+/* Form điểm: {o,mg,i} sửa lệnh (quản lý) · {dr,d,i} nháp lập lệnh tay · {drv:o} lái xe */
+function stForm(F){const L=F.dr?F.dr.stops:stOf(F.o||F.drv),ed=F.i!=null,x0=ed?L[F.i]:{n:'',act:'giao',note:''},pcOn=!!F.mg&&(!ed||x0.add);let act=x0.act||'giao';
+ const no=F.dr?'Lập lệnh tay':(F.o||F.drv).no;
+ sheet(`<div class="dx-shh"><b>${ed?'Sửa điểm':'Thêm điểm'} · ${esc(no)}</b><button class="btn sm" id="xC">✕</button></div>
+ <div class="lab">Chọn nhanh</div><div>${STQ.map(c=>`<span class="dx-cp${c===x0.n?' on':''}" data-q="${esc(c)}">${esc(c)}</span>`).join('')}</div>
+ <label class="f"><span class="lab">Tên điểm (gõ nếu không có trong danh sách)</span><input id="sN" value="${esc(x0.n)}" maxlength="60"></label>
+ <div class="lab">Việc</div><div class="dx-seg" id="sA"><button data-a="lay" class="${act==='lay'?'on':''}">Lấy</button><button data-a="giao" class="${act==='giao'?'on':''}">Giao</button></div>
+ <label class="f" style="margin-top:8px"><span class="lab">Ghi chú (địa chỉ, hàng, số lượng)</span><input id="sT" value="${esc(x0.note||'')}" maxlength="200"></label>
+ ${pcOn?`<label class="f"><span class="lab">Phụ cấp điểm (đ) – quản lý tự điền</span><input id="sP" inputmode="numeric" value="${x0.pc!=null&&x0.pc!==''?fm(x0.pc):''}" placeholder="để trống = chưa điền"></label>`:''}
+ ${F.drv?`<div class="alert" style="margin-top:8px">Phụ cấp điểm do quản lý điền khi xác nhận.</div>`:''}
+ <div class="dx-btns">${ed&&!F.drv?`<button class="btn" id="sDel">Xoá điểm</button>`:''}<button class="btn pri" id="sOk">Lưu điểm</button></div>`);
+ const back=()=>{if(F.dr)openNew(F.d,F.dr);else if(F.o){const o=S.dx.get(F.o.id);o?openLx(o):close()}else close()};
+ $('#xC').onclick=back;
+ $$('[data-q]').forEach(el=>el.onclick=()=>{$('#sN').value=el.dataset.q;$$('[data-q]').forEach(y=>y.classList.toggle('on',y===el));if(/^Lấy/.test(el.dataset.q)){act='lay'}else if(/^Giao/.test(el.dataset.q)){act='giao'}$$('#sA [data-a]').forEach(b=>b.classList.toggle('on',b.dataset.a===act))});
+ $$('#sA [data-a]').forEach(b=>b.onclick=()=>{act=b.dataset.a;$$('#sA [data-a]').forEach(y=>y.classList.toggle('on',y===b))});
+ const del=$('#sDel');if(del)del.onclick=async()=>{if(F.dr){F.dr.stops.splice(F.i,1);F.dr.tu=-1;return back()}const o=S.dx.get(F.o.id)||F.o;if(!stEdit(o))return toast('Lệnh đã xác nhận – không sửa điểm');const st=stOf(o).slice();const g=st.splice(F.i,1)[0];await put(o,{stops:st},'Xoá điểm: '+g.n);back()};
+ $('#sOk').onclick=async()=>{const n=$('#sN').value.trim(),note=$('#sT').value.trim();if(n.length<2)return toast('Ghi tên điểm');
+  if(F.dr){const y={n,act,note};if(ed)F.dr.stops[F.i]=y;else F.dr.stops.push(y);F.dr.tu=-1;return back()}
+  if(F.drv){if(TEST)return toast('Chạy thử – không ghi');$('#sOk').disabled=true;try{await vibaSb.rpc('dx_api',{fn:'stop',a:{id:F.drv.id,n,act,note}});toast('✓ Đã thêm điểm');close();drvLoad()}catch(e){$('#sOk').disabled=false;toast(String(e.message||e).replace(/^.*invalid_argument:\s*/,''))}return}
+  const o=S.dx.get(F.o.id)||F.o;if(!stEdit(o))return toast('Lệnh đã xác nhận – bấm Trả lại lái xe để thêm điểm');
+  let pc=null;if(pcOn){const v=$('#sP').value.trim();if(v!==''){pc=num(v);if(pc<0||pc>5000000)return toast('Phụ cấp không hợp lệ')}}
+  const st=stOf(o).slice();const nm=(S.st&&S.st.name)||'Quản lý';
+  if(ed){st[F.i]=Object.assign({},st[F.i],{n,act,note},pcOn?{pc}:{});await put(o,{stops:st},'Sửa điểm: '+n+(pcOn?' · phụ cấp '+(pc==null?'chưa điền':fm(pc)):''))}
+  else{st.push({n,act,note,add:1,pc,by:S.me.uid,at:Date.now()});await put(o,{stops:st},'Thêm điểm: '+n+' ('+nm+')'+(pc!=null?' · phụ cấp '+fm(pc):''))}
+  back()}}
 function printLx(o){const dv=drvOf(o.drv)||{};const w=window.open('','_blank');if(!w)return toast('Trình duyệt chặn cửa sổ in');
  w.document.write(`<html><head><meta charset="utf-8"><title>${esc(o.no)}</title><style>@page{size:A5;margin:10mm}body{font-family:Arial,sans-serif;font-size:13px}h2{text-align:center;margin:4px 0 10px}table{width:100%;border-collapse:collapse}td{border:1px solid #333;padding:6px;vertical-align:top}.sg td{border:0;text-align:center;height:70px}</style></head><body>
  <div style="font-weight:700">CÔNG TY TNHH NÔNG NGHIỆP VIBA</div><h2>LỆNH ĐIỀU XE</h2><div style="text-align:center;margin-bottom:8px">Số: ${esc(o.no)} · Ngày ${dm(o.date)}/${o.date.slice(0,4)}</div>
- <table><tr><td width="35%">Lái xe</td><td>${esc(o.drvName||dv.name||'')} ${dv.phone?'· '+esc(dv.phone):''}</td></tr><tr><td>Xe</td><td>${esc(xeName(o.xe||''))}</td></tr><tr><td>Tuyến / loại chuyến</td><td>${esc(o.kn||'')}</td></tr><tr><td>Giờ đi dự kiến · ghi chú</td><td>${esc(o.msg||'')}</td></tr><tr><td>Hàng chở / phiếu</td><td>${(o.src||[]).map(s=>esc(s.t||'')).join('<br>')||esc(o.why||'')}</td></tr>
+ <table><tr><td width="35%">Lái xe</td><td>${esc(o.drvName||dv.name||'')} ${dv.phone?'· '+esc(dv.phone):''}</td></tr><tr><td>Xe</td><td>${esc(xeName(o.xe||''))}</td></tr><tr><td>Tuyến / loại chuyến</td><td>${esc(o.kn||'')}</td></tr><tr><td>Giờ đi dự kiến · ghi chú</td><td>${esc(o.msg||'')}</td></tr><tr><td>Hàng chở / phiếu</td><td>${(o.src||[]).map(s=>esc(s.t||'')).join('<br>')||esc(o.why||'')}</td></tr>${stOf(o).length?`<tr><td>Điểm đi / giao</td><td>${stOf(o).map((x,i)=>(i+1)+'. '+esc(x.n)+' ('+actN(x.act)+(x.note?' – '+esc(x.note):'')+')').join('<br>')}</td></tr>`:''}
  <tr><td>Giờ đi / giờ về thực tế</td><td>&nbsp;</td></tr><tr><td>Km đầu / km cuối</td><td>&nbsp;</td></tr><tr><td>Nơi nhận ký, ghi giờ nhận</td><td style="height:50px">&nbsp;</td></tr></table>
  <table class="sg"><tr><td><b>Người lập</b></td><td><b>Lái xe</b></td><td><b>Nơi nhận hàng</b></td></tr></table><script>print()<\/script></body></html>`);w.document.close()}
 function viewMonth(v){const m=S.ui.m||today().slice(0,7);const O=[...S.dx.values()].filter(o=>o.type==='ldx'&&String(o.date).startsWith(m)&&o.st!=='cancel');const lk=S.dx.get('lock-'+m);
@@ -186,15 +235,17 @@ function viewCfg(v){const c=cfg();v.innerHTML=`<div class="sec">Đơn giá chuy�
 async function drvLoad(){try{S.mine=await vibaSb.rpc('dx_api',{fn:'mine',a:{}})}catch(e){S.mineErr=String(e.message||e)}render()}
 function viewDrv(v){if(S.mineErr)return v.innerHTML=`<div class="alert r">${esc(S.mineErr)}</div>`;if(!S.mine)return v.innerHTML='<div class="empty">Đang tải lệnh…</div>';
  const M=S.mine,R=(M.rows||[]).map(r=>Object.assign({id:r.p.replace(/^dx\//,'')},r.j)),c=M.cfg||{};const td=M.today;
+ const LK=new Set((M.locks||[]).map(x=>String(x).replace(/^lock-/,''))),dEd=o=>['new','run','back','wait'].includes(o.st)&&!o.ps&&!LK.has(String(o.date).slice(0,7));
  const open=R.filter(o=>['new','run','back'].includes(o.st)),rest=R.filter(o=>!['new','run','back'].includes(o.st)).slice(0,30);
- const card=o=>`<div class="dx-it ${o.st==='back'?'w':''}"><div class="dx-h"><div style="flex:1"><div class="t">${esc(o.kn)} · ${dm(o.date)}</div><div class="s">${esc(o.xe||'')} · ${esc(o.no)}</div>${o.msg?`<div class="s2">📌 ${esc(o.msg)}</div>`:''}${(o.goods||[]).length?`<div class="dx-box" style="margin-top:6px"><b>📦 Hàng trên xe</b>${gTbl(o.goods)}</div>`:(o.src||[]).length?`<div class="s2">${o.src.map(s=>esc(s.t||'')).join(' · ')}</div>`:''}${o.st==='back'?`<div class="s2" style="color:var(--bad)">Trả lại: ${esc(o.backWhy||'')}</div>`:''}</div><div style="text-align:right">${chip(o.st)}${o.amt?`<div class="dx-m">${fm(o.amt.tot)}</div>`:''}</div></div>
+ const card=o=>`<div class="dx-it ${o.st==='back'?'w':''}"><div class="dx-h"><div style="flex:1"><div class="t">${esc(o.kn)} · ${dm(o.date)}</div><div class="s">${esc(o.xe||'')} · ${esc(o.no)}</div>${o.msg?`<div class="s2">📌 ${esc(o.msg)}</div>`:''}${(o.goods||[]).length?`<div class="dx-box" style="margin-top:6px"><b>📦 Hàng trên xe</b>${gTbl(o.goods)}</div>`:(o.src||[]).length?`<div class="s2">${o.src.map(s=>esc(s.t||'')).join(' · ')}</div>`:''}${o.st==='back'?`<div class="s2" style="color:var(--bad)">Trả lại: ${esc(o.backWhy||'')}</div>`:''}</div><div style="text-align:right">${chip(o.st)}${o.amt?`<div class="dx-m">${fm(amtOf(o))}</div>`:''}</div></div>
+  ${stOf(o).length||dEd(o)?`<div class="dx-box"><b>📍 Điểm đi / giao (${stOf(o).length})</b>${stOf(o).map((x,i)=>stRow(x,i,o,0)).join('')}${dEd(o)?`<button class="dx-add" data-ds="${esc(o.id)}">＋ Thêm điểm</button>`:''}</div>`:''}
   ${o.st==='new'?`<button class="btn pri" data-rv="${esc(o.id)}" style="width:100%;margin-top:8px">Nhận lệnh</button>`:''}${['run','back'].includes(o.st)?`<button class="btn pri" data-dn="${esc(o.id)}" style="width:100%;margin-top:8px">Báo hoàn thành</button>`:''}</div>`;
  v.innerHTML=`<h1 class="big" style="margin-bottom:6px">Lệnh của tôi</h1><div class="s" style="margin-bottom:10px">${esc((M.me||{}).name||'')} · hôm nay ${dm(td)}</div>
  <div class="sec">Cần làm (${open.length})</div>${open.map(card).join('')||'<div class="empty">Chưa có lệnh mới.</div>'}
  <button class="btn" id="psB" style="width:100%;margin:6px 0 12px">＋ Báo chuyến phát sinh (không có lệnh)</button>
  <div class="sec">Đã báo</div>${rest.map(card).join('')||'<div class="empty">—</div>'}`;
  $$('[data-rv]').forEach(b=>b.onclick=async()=>{b.disabled=true;try{await vibaSb.rpc('dx_api',{fn:'recv',a:{id:b.dataset.rv}});toast('✓ Đã nhận lệnh')}catch(e){toast(String(e.message||e).replace(/^.*invalid_argument:\s*/,''))}drvLoad()});
- $$('[data-dn]').forEach(b=>b.onclick=()=>doneForm(R.find(o=>o.id===b.dataset.dn),c));$('#psB').onclick=()=>doneForm(null,c)}
+ $$('[data-dn]').forEach(b=>b.onclick=()=>doneForm(R.find(o=>o.id===b.dataset.dn),c));$$('[data-ds]').forEach(b=>b.onclick=()=>{const o=R.find(o=>o.id===b.dataset.ds);if(o)stForm({drv:o})});$('#psB').onclick=()=>doneForm(null,c)}
 function doneForm(o,c){const rates=c.rates||[],r=o?rates.find(x=>x.k===o.k)||{}:null,dn=(o&&o.done)||{};
  sheet(`<div class="dx-shh"><b>${o?'Báo hoàn thành · '+esc(o.kn):'Chuyến phát sinh'}</b><button class="btn sm" id="xC">✕</button></div>
  ${o?'':`<label class="f"><span class="lab">Loại chuyến</span><select id="fK">${rates.map(x=>`<option value="${esc(x.k)}">${esc(x.n)}</option>`).join('')}</select></label><label class="f"><span class="lab">Ngày</span><input type="date" id="fD" value="${S.mine.today}"></label><label class="f"><span class="lab">Xe</span><input id="fX" placeholder="biển số"></label><label class="f"><span class="lab">Lý do không có lệnh</span><input id="fW"></label>`}
