@@ -1,3 +1,4 @@
+/* nav.js v14 (30/12/2026): bỏ ô 🌾 Nhập mua nguyên liệu (mua NVL nhập ở app Sản xuất ①, tự lập phiếu nhập mua ERP) */
 /* nav.js v13 (28/12/2026): ô 📊 Kho HN · Nhập – xuất – tồn (nxt.html) trong Kho hàng + Báo cáo cho Quản lý, kế toán, KTT, thủ kho */
 /* nav.js v12 (26/12/2026): ô 🛵 Sale đi tuyến (tuyen.html) cho Quản lý, Kế toán trưởng */
 /* nav.js v11 (26/12/2026): ô 🚚 Lệnh điều xe (dieuxe.html) cho Quản lý, kế toán, sản xuất; vai trò Lái xe (laixe) */
@@ -23,14 +24,14 @@ function tiles(role){
   var CC=['chamcong.html','chamcong.html#lv'];
   if(role==='admin'){
     t(0,'🛒','Bán hàng','quanly.html#t=dash','ban');t(0,'🚚','Giao hàng','quanly.html#t=vdon','giao');t(0,'🧾','Phải thu','quanly.html#t=sales','thu');t(0,'🧧','Đặt trước Tết','tet.html','tet');
-    t(1,'📦','Nhập mua vật tư','erp.html#PNVT','pnvt');t(1,'🌾','Nhập mua nguyên liệu','erp.html#PMUA','pmua');t(1,'🏬','Kho hàng','khohang.html','kho');t(1,'📋','Phiếu đã nhập','erp.html#list','phieu');t(1,'📑','Phải trả',off);
+    t(1,'📦','Nhập mua vật tư','erp.html#PNVT','pnvt');t(1,'🏬','Kho hàng','khohang.html','kho');t(1,'📋','Phiếu đã nhập','erp.html#list','phieu');t(1,'📑','Phải trả',off);
     t(2,'🏭','Nhà máy','sanxuat.html?x=nm','nm');t(2,'🍌','Xưởng chuối','sanxuat.html?x=ch','ch');t(2,'🌱','Trang trại',off);t(2,'🧪','Giá thành','sanxuat.html?x=nm','gt');t(2,'🚚','Lệnh điều xe','dieuxe.html','dx');
     t(3,'💸','Đề nghị chi','erp.html#pay','chi');t(3,'🏦','Ngân quỹ',off);t(3,'📈','Dòng tiền',off);
     t(0,'🛵','Phương tiện','quanly.html#t=xe','xe');t(0,'🛵','Sale đi tuyến','tuyen.html','tuyen');t(4,'⏱️','Chấm công','chamcong.html?admin=1','cc');t(4,'🗓️','Nghỉ · muộn','chamcong.html?admin=1#lv','lv');t(4,'💰','Bảng lương',off);t(4,'👥','Nhân viên','quanly.html#t=settings','nv');
     t(5,'📊','Báo cáo','baocao.html','bc');t(5,'📁','Hồ sơ · Giấy tờ','hoso.html','hs');t(5,'✅','Công việc','quanly.html#t=dash&m=dh','viec');t(5,'🗂️','Danh mục','danhmuc.html','dm');t(5,'⚙️','Cài đặt','quanly.html#t=settings','pq');
   }else if(role==='ketoan'||role==='ketoantt'){
     t(0,'🚚','Giao hàng','quanly.html#t=vdon','giao');t(0,'🛵','Phương tiện','quanly.html#t=xe','xe');if(role==='ketoantt'){t(0,'🧾','Phải thu','quanly.html#t=sales','thu');t(0,'🛵','Sale đi tuyến','tuyen.html','tuyen');}t(0,'🧧','Đặt trước Tết','tet.html','tet');t(2,'🚚','Lệnh điều xe','dieuxe.html','dx');
-    if(role==='ketoantt'){t(1,'📦','Nhập mua vật tư','erp.html#PNVT','pnvt');t(1,'🌾','Nhập mua nguyên liệu','erp.html#PMUA','pmua');}t(1,'🏬','Kho hàng','khohang.html','kho');t(1,'📋','Phiếu đã nhập','erp.html#list','phieu');t(1,'📑','Phải trả',off);
+    if(role==='ketoantt'){t(1,'📦','Nhập mua vật tư','erp.html#PNVT','pnvt');}t(1,'🏬','Kho hàng','khohang.html','kho');t(1,'📋','Phiếu đã nhập','erp.html#list','phieu');t(1,'📑','Phải trả',off);
     t(3,'💸','Đề nghị chi','erp.html#pay','chi');t(3,'🏦','Ngân quỹ',off);t(3,'📈','Dòng tiền',off);
     t(4,'⏱️','Chấm công',CC[0],'cc');t(4,'🗓️','Nghỉ · muộn',CC[1],'lv');t(4,'💰','Bảng lương',off);
     t(5,'📊','Báo cáo','baocao.html','bc');t(5,'📁','Hồ sơ · Giấy tờ','hoso.html','hs');t(5,'✅','Công việc','viec.html','viec');t(5,'🗂️','Danh mục','danhmuc.html','dm');
@@ -41,10 +42,10 @@ function tiles(role){
     t(0,'🚚','Giao hàng','ship.html','giao');t(0,'📝','Phát sinh','ship.html#t=new','ps');t(0,'🛵','Phương tiện','ship.html#t=xe','xe');t(3,'💸','Đề nghị chi',off);
     t(4,'⏱️','Chấm công',CC[0],'cc');t(4,'🗓️','Nghỉ · muộn',CC[1],'lv');t(4,'💰','Bảng lương',off);t(5,'✅','Công việc','viec.html','viec');
   }else if(role==='kho'){
-    t(0,'🚚','Vận đơn','kho.html#t=vdon','giao');t(1,'📦','Nhập mua vật tư','erp.html#PNVT','pnvt');t(1,'🌾','Nhập mua nguyên liệu','erp.html#PMUA','pmua');t(1,'🏬','Kho hàng','khohang.html','kho');t(1,'📋','Phiếu đã nhập','erp.html#list','phieu');t(3,'💸','Lệnh chi','erp.html#pay','chi');
+    t(0,'🚚','Vận đơn','kho.html#t=vdon','giao');t(1,'📦','Nhập mua vật tư','erp.html#PNVT','pnvt');t(1,'🏬','Kho hàng','khohang.html','kho');t(1,'📋','Phiếu đã nhập','erp.html#list','phieu');t(3,'💸','Lệnh chi','erp.html#pay','chi');
     t(4,'⏱️','Chấm công',CC[0],'cc');t(4,'🗓️','Nghỉ · muộn',CC[1],'lv');t(4,'💰','Bảng lương',off);t(5,'✅','Công việc','viec.html','viec');
   }else if(role==='sx'){
-    t(1,'📦','Nhập mua vật tư','erp.html#PNVT','pnvt');t(1,'🌾','Nhập mua nguyên liệu','erp.html#PMUA','pmua');t(1,'🏬','Kho hàng','khohang.html','kho');t(1,'📋','Phiếu đã nhập','erp.html#list','phieu');
+    t(1,'📦','Nhập mua vật tư','erp.html#PNVT','pnvt');t(1,'🏬','Kho hàng','khohang.html','kho');t(1,'📋','Phiếu đã nhập','erp.html#list','phieu');
     t(2,'🧧','Đặt trước Tết','tet.html','tet');if(xw==='ch')t(2,'🍌','Xưởng chuối','sanxuat.html','ch');else t(2,'🏭','Nhà máy','sanxuat.html','nm');t(2,'🚚','Lệnh điều xe','dieuxe.html','dx');
     t(3,'💸','Lệnh chi','erp.html#pay','chi');t(4,'⏱️','Chấm công',CC[0],'cc');t(4,'🗓️','Nghỉ · muộn',CC[1],'lv');t(4,'💰','Bảng lương',off);t(5,'✅','Công việc','viec.html','viec');
   }else if(role==='laixe'){
