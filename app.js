@@ -1860,7 +1860,7 @@ function attCal(uid){const ym=today().slice(0,7);const [f,,n]=ymRange(ym);const 
 /* v152 (12/12/2026, người dùng duyệt mẫu "gộp chấm công sale" v2 16:12): tab Chấm công của sale = 1 chỗ duy nhất.
    Ở văn phòng: quét mã QR (mở chamcong.html). Đi thị trường: sale tự đăng ký trong ngày, mỗi cửa hàng chỉ chụp 1 ảnh mặt tiền
    (giờ + định vị, so tọa độ cửa hàng ≤ 50 m), giờ làm = ảnh đầu → ảnh cuối. Dữ liệu: Supabase cc_app (ngày công ccl như QR). Ảnh cũ: viewAttend. */
-const AT2_CSS='<style id="at2Css">.a2c{background:var(--card,#fff);border:1px solid var(--line,#e3e8ef);border-radius:14px;padding:12px;margin-bottom:10px}.a2h{font-weight:800;font-size:15px}.a2m{color:var(--muted);font-size:12.5px}.a2tl{display:flex;gap:8px;margin-top:8px}.a2tl div{flex:1;background:var(--sunk,#f1f4f8);border-radius:10px;padding:8px 4px;text-align:center;font-size:12px;color:var(--muted)}.a2tl b{display:block;font-size:18px;color:var(--accent,#1b6aa5)}.a2big{display:block;width:100%;border:0;border-radius:12px;padding:14px;text-align:center;font:inherit;font-weight:800;font-size:16px;margin-top:10px;background:#1b6aa5;color:#fff;text-decoration:none;cursor:pointer}.a2big.g{background:#1e9a5c}.a2big.o{background:#fff;color:#1b6aa5;border:1.5px solid #1b6aa5;font-size:14px;padding:11px}.a2st{display:flex;justify-content:space-between;gap:8px;border-bottom:1px solid var(--line,#eef1f5);padding:7px 0;font-size:13px}.a2st:last-child{border-bottom:0}.a2ch{display:inline-block;font-size:11.5px;font-weight:700;border-radius:6px;padding:1px 7px;white-space:nowrap}.a2ch.g{background:#e3f4e8;color:#1d7a3a}.a2ch.r{background:#fdecec;color:#c5221f}.a2ch.b{background:#e3edf9;color:#0b4f8a}.a2cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:8px;text-align:center;font-size:12px}.a2cal div{border-radius:7px;padding:6px 0}.a2cal .d{background:var(--sunk,#f1f4f8)}.a2cal .q{background:#e3f4e8;color:#1d7a3a;font-weight:700}.a2cal .m{background:#e3edf9;color:#0b4f8a;font-weight:700}.a2cal .x{background:#fdecec;color:#c5221f;font-weight:700}.a2cal .t{outline:2px solid #1b6aa5}</style>';
+const AT2_CSS='<style id="at2Css">.a2c{background:var(--card,#fff);border:1px solid var(--line,#e3e8ef);border-radius:14px;padding:12px;margin-bottom:10px}.a2h{font-weight:800;font-size:15px}.a2m{color:var(--muted);font-size:12.5px}.a2tl{display:flex;gap:8px;margin-top:8px}.a2tl div{flex:1;background:var(--sunk,#f1f4f8);border-radius:10px;padding:8px 4px;text-align:center;font-size:12px;color:var(--muted)}.a2tl b{display:block;font-size:18px;color:var(--accent,#1b6aa5)}.a2big{display:block;width:100%;border:0;border-radius:12px;padding:14px;text-align:center;font:inherit;font-weight:800;font-size:16px;margin-top:10px;background:#1b6aa5;color:#fff;text-decoration:none;cursor:pointer}.a2big.g{background:#1e9a5c}.a2big.o{background:#fff;color:#1b6aa5;border:1.5px solid #1b6aa5;font-size:14px;padding:11px}.a2st{display:flex;justify-content:space-between;gap:8px;border-bottom:1px solid var(--line,#eef1f5);padding:7px 0;font-size:13px}.a2st:last-child{border-bottom:0}.a2ch{display:inline-block;font-size:11.5px;font-weight:700;border-radius:6px;padding:1px 7px;white-space:nowrap}.a2ch.g{background:#e3f4e8;color:#1d7a3a}.a2ch.r{background:#fdecec;color:#c5221f}.a2ch.b{background:#e3edf9;color:#0b4f8a}.a2ch.o{background:var(--orange-soft,#fbf1d2);color:var(--orange,#9a6a00)}.a2q{display:flex;gap:8px;align-items:center;justify-content:space-between;margin-top:10px;padding:10px 12px;border-radius:12px;background:var(--orange-soft,#fbf1d2);color:var(--orange,#7a5000);font-size:14px;line-height:1.4}.a2q.r{background:var(--bad-soft,#fdecec);color:var(--bad,#c5221f)}.a2q .btn{flex:0 0 auto}.a2cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:8px;text-align:center;font-size:12px}.a2cal div{border-radius:7px;padding:6px 0}.a2cal .d{background:var(--sunk,#f1f4f8)}.a2cal .q{background:#e3f4e8;color:#1d7a3a;font-weight:700}.a2cal .m{background:#e3edf9;color:#0b4f8a;font-weight:700}.a2cal .x{background:#fdecec;color:#c5221f;font-weight:700}.a2cal .t{outline:2px solid #1b6aa5}</style>';
 const at2Hm=t=>{const d=new Date(+t);return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};
 function at2Day(r,sh){/* giờ làm, công của 1 ngày (ước tính trên app; bảng công chính thức ở trang Chấm công) */if(!r||!Array.isArray(r.ss))return{min:0,cong:0,open:false,inT:null,outT:null};
   let m=0,open=false,inT=null,outT=null;const b=sh&&sh.b||'12:00',c=sh&&sh.c||'13:00';
@@ -1883,7 +1883,8 @@ function viewAttend2(v){if(R.ui.at2Old){viewAttend(v);v.insertAdjacentHTML('afte
       ${tt?'':'<div class="a2m" style="margin-top:8px">Hôm nay bạn đi thị trường? Bấm chụp ảnh cửa hàng đầu tiên là app tự ghi nhận ngày đi thị trường.</div>'}
       <button class="a2big g" id="a2Fv">📷 CHỤP ẢNH MẶT TIỀN CỬA HÀNG</button><a class="a2big o" href="chamcong.html">📷 Quét mã ở VP (nếu ghé văn phòng)</a>
       <div class="a2m" style="margin-top:6px">Mỗi cửa hàng chỉ chụp 1 ảnh (app tự ghi giờ + định vị, kiểm trong 50 m) · không bấm vào/ra · giờ làm = ảnh đầu tiên → ảnh cuối cùng</div>`;
-  const list=mode==='tt'?`<div class="a2c"><div class="a2h">Điểm bán hôm nay</div>${fv.length?fv.map(x=>`<div class="a2st"><span>📷 ${esc(x.cn||'Cửa hàng')}</span><span class="a2ch ${x.far?'r':'g'}">${at2Hm(x.t)}${x.dist!=null?' · '+x.dist+' m':' · chưa có tọa độ'}</span></div>`).join(''):'<div class="a2m" style="margin-top:6px">Chưa chụp cửa hàng nào hôm nay.</div>'}</div>`:'';
+  const aq=at2QGet(),aqW=aq.filter(x=>!x.rec&&!x.old&&x.day===day).map(x=>({t:x.a.tc,cn:x.a.cn,q:1})),aqP=new Set(aq.filter(x=>!x.up).map(x=>x.pid)),fvL=fv.concat(aqW).sort((a,b)=>a.t-b.t);
+  const list=mode==='tt'?`<div class="a2c"><div class="a2h">Điểm bán hôm nay</div>${fvL.length?fvL.map(x=>`<div class="a2st"><span>📷 ${esc(x.cn||'Cửa hàng')}</span><span class="a2ch ${x.q||aqP.has(x.ph)?'o':x.far?'r':'g'}">${at2Hm(x.t)}${x.q?' · chờ ghi chấm công':aqP.has(x.ph)?' · ảnh đang chờ gửi':x.man?' · bổ sung, không GPS':x.dist!=null?' · '+x.dist+' m':' · chưa có tọa độ'}</span></div>`).join(''):'<div class="a2m" style="margin-top:6px">Chưa chụp cửa hàng nào hôm nay.</div>'}${at2QBanner()}</div>`:'';
   /* lịch tháng */const ym=day.slice(0,7),[y,mo]=ym.split('-').map(Number),nd=new Date(y,mo,0).getDate(),w0=(new Date(y,mo-1,1).getDay()+6)%7,by={};(d.list||[]).forEach(r=>{if(r&&r.date)by[r.date]=r});
   let tc=0,tm=0,ntt=0;const cells=[];for(let k=0;k<w0;k++)cells.push('<div></div>');for(let k=1;k<=nd;k++){const ds=ym+'-'+String(k).padStart(2,'0'),r=by[ds];let cl='d';if(r){const x=at2Day(r,sh);tc+=x.cong;tm+=Math.max(0,x.min-480);if(r.tt){ntt++;cl='m'}else if(x.inT)cl='q';if(ds<day&&x.open)cl='x'}cells.push(`<div class="${cl}${ds===day?' t':''}">${k}</div>`)}
   const cal=`<div class="a2c"><div class="a2h">📅 Tháng ${mo}/${y}: ${String(Math.round(tc*100)/100).replace('.',',')} công${tm?' · TC '+hhmm(tm):''}${ntt?' · '+ntt+' ngày TT':''}</div><div class="a2cal">${['T2','T3','T4','T5','T6','T7','CN'].map(x=>'<div style="color:var(--muted)">'+x+'</div>').join('')}${cells.join('')}</div>
@@ -1892,7 +1893,8 @@ function viewAttend2(v){if(R.ui.at2Old){viewAttend(v);v.insertAdjacentHTML('afte
   v.innerHTML=AT2_CSS+`<h1 class="big">Chấm công</h1><div class="a2c"><div class="a2h">Hôm nay · ${wdName(day)} ${dmy(day)}</div><div class="a2m">Ca ${esc(sh.a||'08:00')} – ${esc(sh.d||'17:00')} · nghỉ trưa trừ 1 giờ${tt&&rec.tt.at?' · đã đăng ký đi thị trường lúc '+at2Hm(rec.tt.at):''}</div>${seg}${body}</div>${list}${cal}`;
   $$('[data-a2m]').forEach(b=>b.onclick=()=>{R.ui.at2Mode=b.dataset.a2m;render()});
   {const o=$('#a2Old');if(o)o.onclick=()=>{R.ui.at2Old=1;render()}}
-  {const f=$('#a2Fv');if(f)f.onclick=()=>at2Photo()}}
+  {const f=$('#a2Fv');if(f)f.onclick=()=>at2Photo()}
+  {const q=$('#a2QGo');if(q)q.onclick=()=>{toast('Đang gửi lại…');at2QFlush(true)}}$$('[data-a2qx]').forEach(b=>b.onclick=()=>{at2QDel(b.dataset.a2qx);render()});at2QKick()}
 /* v168 (27/12/2026, người dùng 10:12 "ok làm đi" – theo bộ lời chào chấm công đã duyệt 10:03): sale đi thị trường – ảnh cửa hàng ĐẦU TIÊN trong ngày = chấm VÀO trên tuyến
    → ô lời chào + đọc thành tiếng (giọng tiếng Việt của điện thoại). So giờ vào ca (ô a của nhóm; muộn quá 10 phút như trang Chấm công). Ảnh sau vẫn báo ngắn như cũ.
    Xưng hô theo ô "Gọi là" (anh/chị) ở tab Tài khoản chấm công; chưa chọn thì "bạn". Chỉ hiển thị – giờ công vẫn theo giờ máy chủ. */
@@ -1914,17 +1916,61 @@ function at2Greet(t,cn,dist,d){const w=(d&&d.w)||{},sh=(d&&d.sh)||{},nm=String(w
   o=document.createElement('div');o.id='at2g';o.innerHTML=`<div><div class="em ${c}">${e}</div><h3>${esc(h)}</h3><div class="tm ${c}">${hhmm}</div><span class="ch ${c}">${ch}</span><div class="ms">${m}</div><div class="st">${st}</div><div class="bt"><button class="b1" id="at2gS">🔊 Nghe lại</button><button class="b2" id="at2gC">Đóng</button></div></div>`;
   document.body.appendChild(o);const cl=()=>{try{window.speechSynthesis&&window.speechSynthesis.cancel()}catch(x){}o.remove()};
   o.onclick=ev=>{if(ev.target===o)cl()};o.querySelector('#at2gC').onclick=cl;o.querySelector('#at2gS').onclick=()=>{if(!at2Speak(talk))toast('Điện thoại này chưa có giọng đọc tiếng Việt')};at2Speak(talk)}
+/* v171 (30/12/2026, người dùng duyệt mẫu 11:54 "Duyệt. Đúng"): sửa lỗi sale chụp ảnh đi tuyến mất lượt (29/12 Lê Thanh Hằng – ảnh lên Drive nhưng không ghi chấm công).
+   Thứ tự mới: có ảnh + định vị → lưu vào hàng chờ trong máy (localStorage viba.fvq) → GHI CHẤM CÔNG NGAY (cc_app fv, kèm giờ chụp tc) → gửi ảnh sau.
+   Mạng lỗi: giữ trong máy, tự gửi lại khi mở app / có mạng / mỗi 60 giây; máy chủ dùng giờ chụp (cùng ngày, ≤ 12 giờ) và bỏ qua nếu ảnh đã ghi (không trùng).
+   Màn chờ hiện từng bước, không tự tắt; lỗi báo rõ (Thử lại / Để app tự gửi). Ảnh của ngày cũ chưa ghi được: chỉ gửi ảnh, báo Quản lý bổ sung. */
+const AT2Q='viba.fvq';
+function at2QGet(){try{const a=JSON.parse(localStorage.getItem(AT2Q)||'[]');return Array.isArray(a)?a.filter(x=>x&&x.uid===R.uid):[]}catch(e){return []}}
+function at2QSave(L){try{let all=[];try{all=JSON.parse(localStorage.getItem(AT2Q)||'[]')}catch(e){}if(!Array.isArray(all))all=[];all=all.filter(x=>x&&x.uid!==R.uid).concat(L);localStorage.setItem(AT2Q,JSON.stringify(all));return true}catch(e){return false}}
+function at2QPut(it){const L=at2QGet().filter(x=>x.pid!==it.pid);L.push(it);if(!at2QSave(L)){const lite=Object.assign({},it,{ph:null,noPh:1});at2QSave(at2QGet().filter(x=>x.pid!==it.pid).concat([lite]))}}
+function at2QDel(pid){at2QSave(at2QGet().filter(x=>x.pid!==pid))}
+const at2TO=(p,ms)=>Promise.race([p,new Promise((_,rj)=>setTimeout(()=>rj(new Error('máy chủ chưa trả lời sau '+Math.round(ms/1000)+' giây')),ms))]);
+async function at2Rec(it){if(it.rec)return {ok:1};const res=await at2TO(window.vibaSb.rpc('cc_app',{fn:'fv',a:it.a}),30000);
+  if(!res||res.none)throw new Error('số điện thoại chưa có tài khoản chấm công – báo Quản lý');
+  it.rec=1;it.err='';const L=res.rec&&Array.isArray(res.rec.fv)?res.rec.fv:[];const mine=L.find(e=>e&&e.ph===it.pid);it.t=(mine&&mine.t)||it.a.tc;at2QPut(it);
+  return {ok:1,first:!res.dup&&L.length===1&&!!mine,t:it.t}}
+async function at2Up(it){if(it.up)return;if(!it.ph){it.up=1;return}await at2TO(R.db.doc('photos/'+it.pid).set({data:it.ph,kind:'fv',by:R.uid,at:it.a.tc}),90000);R.photoCache.set(it.pid,it.ph);it.up=1}
+let at2QBusy=false,at2QT=null;
+async function at2QFlush(force){if(at2QBusy)return;const L=at2QGet();if(!L.length)return;at2QBusy=true;let ch=false;
+  try{for(const it of L){if(it.busy&&!force&&Date.now()-it.busy<120000)continue;
+    try{if(!it.rec&&!it.old){if(it.day!==today()){it.old=1;it.err='Ảnh ngày '+dmy(it.day).slice(0,5)+' chưa ghi được chấm công – báo Quản lý bổ sung';at2QPut(it);ch=true}else{await at2Rec(it);ch=true}}
+      if(!it.up){await at2Up(it);ch=true}
+      if(it.up&&(it.rec||it.old)){if(it.old)at2QPut(Object.assign(it,{ph:null}));else at2QDel(it.pid);ch=true}}
+    catch(e){it.err=e.message||String(e);at2QPut(it);ch=true}}}
+  finally{at2QBusy=false;if(ch&&R.ui&&R.tab==='att'){R._at2=null;render()}}}
+function at2QKick(){clearTimeout(at2QT);if(at2QGet().some(x=>!x.up||(!x.rec&&!x.old)))at2QT=setTimeout(()=>at2QFlush(),60000)}
+if(!window.__at2qOn){window.__at2qOn=1;window.addEventListener('online',()=>at2QFlush(true));document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(()=>at2QFlush(),1500)});setTimeout(()=>at2QFlush(),8000)}
+function at2QBanner(){const L=at2QGet();const wait=L.filter(x=>!x.old&&(!x.up||!x.rec)),old=L.filter(x=>x.old);if(!L.length)return'';
+  return `${wait.length?`<div class="a2q"><div>${wait.length} ảnh chưa gửi xong – app tự gửi lại khi có mạng.${wait.some(x=>x.rec)?' Lượt chấm công đã được ghi.':''}${wait.some(x=>x.err)?'<br><span style="font-size:13px">Lỗi gần nhất: '+esc(wait.find(x=>x.err).err)+'</span>':''}</div><button class="btn sm" id="a2QGo">Gửi lại ngay</button></div>`:''}${old.map(x=>`<div class="a2q r"><div>${esc(x.err||'')} · ${esc(x.a.cn||'')} ${at2Hm(x.a.tc)}</div><button class="btn sm" data-a2qx="${esc(x.pid)}">Đã báo – ẩn</button></div>`).join('')}`}
+const AT2P_CSS='<style id="at2pCss">#at2p{position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;z-index:95;padding:14px}#at2p>div{background:var(--card,#fff);color:var(--fg,#13202e);width:360px;max-width:100%;border-radius:18px;padding:18px 18px 16px}#at2p h3{font-size:18px;margin:0 0 2px}#at2p h3.r{color:var(--bad,#c62828)}#at2p .sb{font-size:14px;color:var(--muted,#5d6b7a);margin-bottom:12px}#at2p .st{display:flex;align-items:center;gap:10px;font-size:15px;margin:10px 0}#at2p .st i{flex:0 0 26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-style:normal;font-weight:800;font-size:14px;color:#fff;background:var(--line,#cfdae6)}#at2p .st i.g{background:var(--good,#1f8a52)}#at2p .st i.o{background:var(--orange,#b45d00)}#at2p .st i.r{background:var(--bad,#c62828)}#at2p .ms{font-size:14px;color:var(--muted,#5d6b7a);margin:10px 0 12px;line-height:1.45}#at2p .bt{display:flex;gap:8px}#at2p .bt button{flex:1;min-height:46px;border-radius:12px;font:inherit;font-size:15px;font-weight:700;cursor:pointer;border:1.5px solid var(--line,#cfdae6);background:var(--card,#fff);color:var(--accent,#1b6aa5)}#at2p .bt button.p{border:0;background:var(--accent,#1b6aa5);color:#fff}</style>';
+function at2P(o){let el=document.getElementById('at2p');if(!document.getElementById('at2pCss'))document.head.insertAdjacentHTML('beforeend',AT2P_CSS);if(!el){el=document.createElement('div');el.id='at2p';document.body.appendChild(el)}
+  const ic=s=>s==='g'?'<i class="g">✓</i>':s==='o'?'<i class="o">…</i>':s==='r'?'<i class="r">!</i>':'<i></i>';
+  el.innerHTML=`<div><h3 class="${o.bad?'r':''}">${esc(o.h)}</h3><div class="sb">${esc(o.cn||'')}</div>${(o.st||[]).map(s=>`<div class="st">${ic(s[0])}<span>${esc(s[1])}</span></div>`).join('')}${o.ms?`<div class="ms">${o.ms}</div>`:''}<div class="bt">${(o.bt||[]).map((b,i)=>`<button class="${b.p?'p':''}" data-i="${i}">${esc(b.t)}</button>`).join('')}</div></div>`;
+  el.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{const f=o.bt[+b.dataset.i].f;f&&f()});return el}
+function at2PClose(){const el=document.getElementById('at2p');if(el)el.remove()}
+async function at2Run(it,d0){const cn=it.a.cn,acc=it.a.acc,hm=at2Hm(it.a.tc);let first=null,rt=null;
+  const s1=['g','Lấy vị trí · sai số '+acc+' m'];const done=()=>{at2PClose();R._at2=null;R.ui.at2Mode='tt';render();if(first)at2Greet(rt||it.a.tc,cn,it.a.dist,d0)};
+  at2P({h:'Đang ghi chấm công',cn,st:[s1,['o','Đang ghi chấm công…'],['','Gửi ảnh']]});it.busy=Date.now();at2QPut(it);
+  try{const r=await at2Rec(it);first=r.first;rt=r.t}
+  catch(e){it.err=e.message||String(e);delete it.busy;at2QPut(it);
+    at2P({h:'⚠ Chưa ghi được chấm công',bad:1,cn,st:[s1,['r','Chưa ghi được: '+it.err]],ms:'Ảnh và vị trí ('+hm+', sai số '+acc+' m) đã <b>lưu trong máy</b>. App sẽ tự gửi lại; giờ chấm công vẫn tính theo lúc chụp.',
+      bt:[{t:'Thử lại',p:1,f:()=>at2Run(it,d0)},{t:'Để app tự gửi',f:()=>{at2PClose();R._at2=null;render();at2QKick()}}]});return}
+  const s2=['g','Đã ghi chấm công lúc '+at2Hm(rt||it.a.tc)];const t0=Date.now();
+  const tick=()=>{if(!document.getElementById('at2p')||it.up)return;at2P({h:'Đang gửi ảnh',cn,st:[s1,s2,['o','Đang gửi ảnh ('+Math.round((Date.now()-t0)/1000)+' giây)']],ms:'Đã ghi chấm công. Có thể đóng – ảnh tự gửi tiếp.',bt:[{t:'Đóng',p:1,f:done}]});setTimeout(tick,1000)};tick();
+  try{await at2Up(it);at2QDel(it.pid);if(document.getElementById('at2p')){at2P({h:'✓ Đã ghi chấm công',cn,st:[s1,s2,['g','Đã gửi ảnh']]});setTimeout(()=>{if(document.getElementById('at2p'))done()},1200)}}
+  catch(e){it.err=e.message||String(e);delete it.busy;at2QPut(it);at2QKick();if(document.getElementById('at2p'))at2P({h:'✓ Đã ghi chấm công',cn,st:[s1,s2,['o','Ảnh chưa gửi được – app tự gửi lại']],ms:esc(it.err),bt:[{t:'Gửi lại ngay',f:()=>{at2PClose();at2QFlush(true)}},{t:'Đóng',p:1,f:done}]})}}
 async function at2Photo(){if(!navigator.geolocation){permSheet('geo',at2Photo,true);return}
   if(R._geoSt&&R._geoSt.state==='denied'){permSheet('geo',at2Photo);return}
   pickCustomer(async(c,loc)=>{const cn=(loc&&String(loc).replace(/^\s*(\([^)]*\)\s*)+/,'').split(',')[0].trim())||c.name||'';
-    const gp=geoNow();gp.catch(()=>{});toast('Chụp ảnh mặt tiền '+cn);const ph=await camPhoto();if(!ph)return;
-    let p;try{toast('Đang lấy vị trí…');p=await gp}catch(e){if(e&&e.code===1)permSheet('geo',at2Photo);else toast('Chưa lấy được vị trí – ra chỗ thoáng rồi chụp lại');return}
+    const gp=geoNow();gp.catch(()=>{});toast('Chụp ảnh mặt tiền '+cn);const ph=await camPhoto();if(!ph)return;const tc=Date.now();
+    at2P({h:'Đang ghi chấm công',cn,st:[['o','Đang lấy vị trí…'],['','Ghi chấm công'],['','Gửi ảnh']]});
+    let p;try{p=await gp}catch(e){at2PClose();if(e&&e.code===1)permSheet('geo',at2Photo);else toast('Chưa lấy được vị trí – ra chỗ thoáng rồi chụp lại');return}
     const g=geoOf({address:loc,custName:c.name});const dist=g?Math.round(kmD([p.latitude,p.longitude],g)*1000):null;
-    try{toast('Đang gửi ảnh…');const pid='fv-'+R.uid+'-'+today()+'-'+uidShort();await R.db.doc('photos/'+pid).set({data:ph,kind:'fv',by:R.uid,at:Date.now()});R.photoCache.set(pid,ph);
-      const d0=R._at2&&R._at2.d,res=await window.vibaSb.rpc('cc_app',{fn:'fv',a:{lat:p.latitude,lng:p.longitude,acc:Math.round(p.accuracy||0),dist,photo:pid,cust:c.code||'',cn}});
-      const fv1=res&&res.rec&&Array.isArray(res.rec.fv)&&res.rec.fv.length===1?res.rec.fv[0]:null;
-      R._at2=null;R.ui.at2Mode='tt';if(fv1){render();at2Greet(fv1.t||Date.now(),cn,dist,d0);return}toast(dist==null?'✓ Đã ghi '+cn+' (cửa hàng chưa có tọa độ)':dist>50?'⚠ Đã ghi '+cn+' – cách cửa hàng '+dist+' m (quá 50 m)':'✓ Đã ghi '+cn+' · '+dist+' m');render()}
-    catch(e){toast('Chưa gửi được: '+(e.message||'lỗi mạng')+' – thử lại')}})}
+    const pid='fv-'+R.uid+'-'+today()+'-'+uidShort();
+    const it={pid,uid:R.uid,day:today(),ph,rec:0,up:0,a:{lat:p.latitude,lng:p.longitude,acc:Math.round(p.accuracy||0),dist,photo:pid,cust:c.code||'',cn,tc}};
+    at2QPut(it);await at2Run(it,R._at2&&R._at2.d)})}
+
 function viewAttend(v){v.innerHTML=`<h1 class="big">Chấm công</h1><div class="stack">${attendBlock(R.uid)}${attCal(R.uid)}</div>`;bindAttend()}
 function viewShipReport(v,uid){const [f,t]=periodRange();const all=doneIn(f,t);
   if(!all){v.innerHTML='<h1 class="big">Báo cáo</h1>'+periodBar()+'<div class="empty">Đang tải…</div>';bindPeriod();return}
@@ -2934,7 +2980,7 @@ async function init(){render();let c=window.claude;for(let i=0;i<40&&!(c&&c.use)
   render()}
 const _sheetObs=new MutationObserver(()=>{if($('#sheet').hidden)soon()});_sheetObs.observe($('#sheet'),{attributes:true,attributeFilter:['hidden']});
 /* v49: TỰ BÁO CÓ BẢN MỚI – so APP_BUILD với version.json trên máy chủ (lúc mở lại app và mỗi 5 phút); khác thì hiện thanh bấm để tải lại */
-const APP_BUILD='169';
+const APP_BUILD='171';
 async function chkUpdate(){try{const r=await fetch('version.json?'+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();
   if(j&&j.v&&String(j.v)!==APP_BUILD&&!document.getElementById('updBar')){const b=document.createElement('div');b.id='updBar';b.textContent='🔄 Có bản app mới – bấm để cập nhật';
     b.style.cssText='position:fixed;left:12px;right:12px;top:calc(env(safe-area-inset-top,0px) + 8px);z-index:9999;background:#1b6aa5;color:#fff;font-weight:700;text-align:center;padding:12px;border-radius:12px;box-shadow:0 4px 14px rgba(0,0,0,.2);cursor:pointer';
