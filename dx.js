@@ -118,6 +118,80 @@ const legsH=o=>{const R=legs(o);return R.length&&stOf(o).some(x=>opsOf(x).length
 const nextSt=o=>stOf(o).findIndex(x=>!x.done);
 const extH=o=>o.ext?`🚛 Xe thuê ngoài · ${esc(o.nx||'')}${o.bsx?' · '+esc(o.bsx):''}${o.tien?' · thuê '+fm(o.tien)+' đ':''}`:'';
 
+/* v7 (29/12/2026) – Phiếu chuyển kho sinh từ lệnh: mỗi luồng kho đi → kho đến = 1 phiếu CK-yymmdd-nn (o.ck[{k,no,fix}]). Trạng thái suy từ điểm lái xe bấm: Nháp → Trên xe → Đã nhập / Lệch. Chưa ghi tồn MISA (bước 5). */
+const isKho=k=>!!k&&locs().some(x=>x.k===k);
+function ckFlows(stops){const M=new Map();const g=(f,t)=>{const k=f+'>'+t;if(!M.has(k))M.set(k,{k,f,t,L:[],sl:-1,sg:-1,dl:null,dg:null});return M.get(k)};
+ const row=(fl,l)=>{const key=l.c||noAcc(l.n);let r=fl.L.find(x=>x.key===key);if(!r){r={key,c:l.c||'',n:l.n,u:l.u||'',kg1:num(l.q)?num(l.kg)/num(l.q):0,qpl:0,qpg:0,ql:0,qg:0};fl.L.push(r)}return r};
+ (stops||[]).forEach((x,i)=>{if(!isKho(x.loc))return;opsOf(x).forEach((op,oi)=>{if(!isKho(op.ot)||op.ot===x.loc)return;const lay=op.act==='lay',fl=lay?g(x.loc,op.ot):g(op.ot,x.loc);
+  if(lay){fl.sl=i;fl.dl=x.done||null}else{fl.sg=i;fl.dg=x.done||null}
+  (op.L||[]).forEach((l,li)=>{const r=row(fl,l),q=lqOf(x,oi,li);if(lay){r.qpl+=num(l.q);r.ql+=q}else{r.qpg+=num(l.q);r.qg+=q}})})});
+ return [...M.values()].map(fl=>{const hL=fl.sl>=0,hG=fl.sg>=0;fl.L.forEach(r=>{r.qp=hL?r.qpl:r.qpg;if(!hL)r.ql=r.qg;if(!hG)r.qg=r.ql});
+  const out=hL?!!fl.dl:!!fl.dg;let st='nhap';if(out)st='xe';if(out&&hG&&fl.dg)st=fl.L.some(r=>Math.abs(r.ql-r.qg)>1e-6)?'lech':'ok';
+  fl.st=st;fl.kg=fl.L.reduce((t,r)=>t+(st==='nhap'?r.qp:r.ql)*r.kg1,0);return fl})}
+function ckNos(o,stops){const F=ckFlows(stops),d=o.date,old=o.ck||[];const res=F.map(fl=>{const e=old.find(c=>c.k===fl.k);return e?Object.assign({},e):{k:fl.k,no:''}});
+ const used=[...S.dx.values()].filter(x=>x.type==='ldx'&&x.date===d&&x.id!==o.id).flatMap(x=>x.ck||[]).concat(res).map(c=>c.no).filter(Boolean);
+ let n=used.reduce((m,s)=>Math.max(m,+String(s).slice(-2)||0),0);const p='CK-'+d.slice(2,4)+d.slice(5,7)+d.slice(8,10)+'-';
+ res.forEach(c=>{if(!c.no)c.no=p+String(++n).padStart(2,'0')});return res}
+const CKS={nhap:['Nháp','n'],xe:['Trên xe','x'],ok:['Đã nhập','g'],lech:['Lệch – chờ xử lý','w'],fix:['Lệch – đã xử lý','g']};
+const ckC=st=>{const s=CKS[st]||[st,'n'];return `<span class="dx-c ${s[1]}">${s[0]}</span>`};
+function ckList(o){return ckFlows(stOf(o)).map(fl=>{const m=(o.ck||[]).find(c=>c.k===fl.k)||{};return Object.assign(fl,{no:m.no||'',fix:m.fix||null,st:fl.st==='lech'&&m.fix?'fix':fl.st})})}
+const tAt=d=>d&&d.t?new Date(d.t+7*36e5).toISOString().slice(11,16):'';
+const ckDiff=x=>x.L.filter(l=>Math.abs(l.ql-l.qg)>1e-6).map(l=>(l.qg<l.ql?'thiếu ':'thừa ')+fm(Math.abs(l.ql-l.qg))+' '+l.u+' '+l.n).join(' · ');
+const FIXN={hh:'Hao hụt vận chuyển',lx:'Lái xe chịu',sx:'Sửa số xuất (lấy sai)'};
+const FIXD={hh:'Ghi giảm hàng đi đường → chi phí (641/627 theo loại hàng)',lx:'Trừ lương lái xe theo giá vốn',sx:'Kho đi thực xuất bằng số giao, phần chênh trả về tồn kho đi'};
+function ckH(o){const R=ckList(o);if(!R.length)return '';
+ return `<div class="dx-box"><b>📄 Phiếu chuyển kho (${R.length})</b><div class="tiny muted">Mỗi luồng kho đi → kho đến = 1 phiếu. Lái xe bấm Đã lấy = xuất kho đi (vào hàng trên xe); Đã giao = nhập kho đến.</div>${R.map((x,i)=>`<div class="dx-ck"${x.st==='lech'&&isMgr()?` data-fx="${i}" style="cursor:pointer"`:''}><div class="dx-ckh"><b>${esc(x.no||'(chưa đánh số)')}</b>${ckC(x.st)}</div><div style="font-size:14px">${esc(locN(x.f))} → ${esc(locN(x.t))}</div>
+  ${x.L.map(l=>{const df=(x.st==='lech'||x.st==='fix')&&Math.abs(l.ql-l.qg)>1e-6;return `<div class="dx-ln"><span>${l.c?'':'⚠ '}${esc(l.n)}</span><span>${df?`lấy ${fm(l.ql)} · giao ${fm(l.qg)}`:fm(x.dg?l.qg:x.st!=='nhap'?l.ql:l.qp)} ${esc(l.u)}</span></div>`}).join('')}
+  <div class="dx-ckt">${x.st==='nhap'?'Chưa lấy hàng':'Xuất '+(tAt(x.dl)||tAt(x.dg))}${x.dg?' · Nhập '+tAt(x.dg):x.st==='xe'?' · chờ giao '+esc(locN(x.t)):''}${x.st==='lech'?` · <b style="color:var(--warn)">${esc(ckDiff(x))}</b>${isMgr()?' · bấm để xử lý':''}`:''}${x.fix?` · ${esc(FIXN[x.fix.how]||'')}: ${esc(x.fix.note||'')} (${esc(x.fix.nm||'')})`:''}</div></div>`).join('')}</div>`}
+function fixForm(o,i){const x=ckList(o)[i];if(!x)return;let how='hh';
+ sheet(`<div class="dx-shh"><b>Xử lý lệch · ${esc(x.no)}</b><button class="btn sm" id="xC">✕</button></div>
+ <div class="dx-box">${x.L.filter(l=>Math.abs(l.ql-l.qg)>1e-6).map(l=>`${esc(l.n)}: lấy tại ${esc(locN(x.f))} <b>${fm(l.ql)}</b> · giao ${esc(locN(x.t))} <b>${fm(l.qg)}</b> → <b style="color:var(--bad)">${l.qg<l.ql?'thiếu':'thừa'} ${fm(Math.abs(l.ql-l.qg))} ${esc(l.u)}</b>`).join('<br>')}</div>
+ <div class="lab">Nguyên nhân / cách xử lý</div><div id="fxO">${Object.keys(FIXN).map(k=>`<div class="dx-opt${k===how?' on':''}" data-h="${k}"><b>${FIXN[k]}</b><div class="tiny muted">${FIXD[k]}</div></div>`).join('')}</div>
+ <label class="f" style="margin-top:8px"><span class="lab">Ghi chú (bắt buộc)</span><input id="fxN" maxlength="200" placeholder="vd thùng rách khi bốc tại GHL"></label>
+ <div class="tiny muted">Lưu người, giờ, lý do vào lịch sử lệnh (phục vụ kiểm toán). Hạch toán theo cách chọn làm khi gửi MISA.</div>
+ <div class="dx-btns"><button class="btn pri" id="fxOk">Xác nhận xử lý</button></div>`);
+ $('#xC').onclick=()=>openLx(S.dx.get(o.id)||o);
+ $$('#fxO [data-h]').forEach(b=>b.onclick=()=>{how=b.dataset.h;$$('#fxO [data-h]').forEach(y=>y.classList.toggle('on',y===b))});
+ $('#fxOk').onclick=async()=>{const note=$('#fxN').value.trim();if(note.length<3)return toast('Ghi lý do (ít nhất 3 ký tự)');const o2=S.dx.get(o.id)||o,nm=(S.st&&S.st.name)||'Quản lý';
+  const ck=(o2.ck&&o2.ck.length?o2.ck:ckNos(o2,stOf(o2))).map(c=>c.k===x.k?Object.assign({},c,{fix:{how,note,by:S.me.uid,nm,t:Date.now()}}):c);
+  await put(o2,{ck},'Xử lý lệch '+(x.no||x.k)+': '+FIXN[how]+' – '+note+' ('+nm+')');close()}}
+function viewTx(v){const from=addD(today(),-13),td=today();const O=[...S.dx.values()].filter(o=>o.type==='ldx'&&o.date>=from&&o.st!=='cancel');
+ const R=[],LE=[];O.forEach(o=>{ckList(o).forEach(x=>{if(x.st==='lech')LE.push({o,x});if(x.st==='xe')x.L.forEach(l=>R.push({o,no:x.no,t:locN(x.t),n:l.n,u:l.u,q:l.ql,kg:l.ql*l.kg1}))});
+  if(!stOf(o).some(s=>opsOf(s).length)&&CKK.includes(o.k)&&o.st==='run')gOf(o).forEach(g=>R.push({o,no:'',t:'Kho HN',n:g.n||g.c,u:g.u,q:num(g.q),kg:num(g.kg)||0}))});
+ const byO=new Map();R.forEach(r=>{if(!byO.has(r.o.id))byO.set(r.o.id,[]);byO.get(r.o.id).push(r)});
+ const xe=new Set([...byO.keys()].map(id=>{const o=S.dx.get(id);return o.xe||o.bsx||id})).size,kg=R.reduce((t,r)=>t+r.kg,0);
+ const D=new Map();R.forEach(r=>{const k=r.t+'|'+r.n+'|'+r.u;D.set(k,(D.get(k)||0)+r.q)});const DK=[...new Set(R.map(r=>r.t))];
+ v.innerHTML=`<div class="dx-kp"><div><b>${xe}</b><span>xe đang chở</span></div><div><b>${fm(kg)}</b><span>kg trên xe</span></div><div><b style="color:${LE.length?'var(--warn)':'inherit'}">${LE.length}</b><span>phiếu lệch</span></div></div>
+ ${[...byO.entries()].map(([id,rs])=>{const o=S.dx.get(id),old=o.date<td;return `<div class="dx-it ${old?'r':''}" data-o="${esc(id)}"><div class="t">${esc(o.ext?(o.bsx||o.nx||'Xe thuê ngoài'):(o.xe||'chưa có xe'))} · ${esc(o.no)}</div><div class="s">${esc(o.ext?'Xe thuê ngoài':(o.drvName||''))} · ${dm(o.date)}${old?' · <b style="color:var(--bad)">⚠ quá ngày chưa giao – kiểm tra / lái xe quên bấm</b>':''}</div>
+  <table class="dx-tb"><tr><th>Hàng</th><th>Phiếu</th><th>Đến</th><th>SL</th></tr>${rs.map(r=>`<tr><td>${esc(r.n)}</td><td>${esc(r.no?'CK-'+r.no.slice(-2):'theo lệnh')}</td><td>${esc(r.t)}</td><td>${fm(r.q)} ${esc(r.u)}</td></tr>`).join('')}</table></div>`}).join('')||'<div class="empty">Không có hàng trên xe.</div>'}
+ ${DK.length?`<div class="sec" style="margin-top:10px">Đang đến theo kho</div>${DK.map(k=>`<div class="dx-it" style="cursor:default"><table class="dx-tb"><tr><th>${esc(k)}</th><th>Đang đến</th></tr>${[...D.entries()].filter(([x])=>x.split('|')[0]===k).map(([x,q])=>{const p=x.split('|');return `<tr><td>${esc(p[1])}</td><td>${fm(q)} ${esc(p[2])}</td></tr>`}).join('')}</table></div>`).join('')}`:''}
+ ${LE.length?`<div class="sec" style="margin-top:10px">Phiếu lệch chờ xử lý (${LE.length})</div>${LE.map(({o,x})=>`<div class="dx-it w" data-o="${esc(o.id)}"><div class="t">${esc(x.no)} · ${esc(locN(x.f))} → ${esc(locN(x.t))}</div><div class="s">${esc(o.no)} · ${dm(o.date)} · ${esc(ckDiff(x))}</div></div>`).join('')}`:''}
+ <div class="alert" style="margin-top:10px">Cuối ngày hàng trên xe phải về 0. Còn hàng → chưa giao hoặc lái xe quên bấm. Tồn từng kho (GHL, Vân Hồ, Nhà máy) chưa có số dư đầu – cột tồn sẽ thêm sau khi kiểm kê đầu kỳ; tồn Kho HN xem ở trang Nhập – xuất – tồn.</div>`;
+ $$('[data-o]').forEach(el=>el.onclick=()=>{const o=S.dx.get(el.dataset.o);if(o)openLx(o)})}
+/* Luồng hàng khi lập lệnh: {fr,to,L} → tuyến tự sắp (routeOf); giữ phụ cấp, ghi chú, điểm không phải kho */
+function reroute(dr){const old=(dr.stops||[]).map(x=>Object.assign({},x));const st=routeOf(dr.F||[]);const used=new Set();
+ st.forEach(x=>{const j=old.findIndex((y,k)=>!used.has(k)&&y.loc===x.loc);if(j>=0){used.add(j);const y=old[j];if(y.pc!=null&&y.pc!=='')x.pc=y.pc;if(y.note)x.note=y.note}});
+ return st.concat(old.filter(y=>!isKho(y.loc)))}
+function flForm(d,dr,i){const ed=i!=null,f0=ed?JSON.parse(JSON.stringify(dr.F[i])):{fr:'',to:'',L:[]};let L=f0.L.length?f0.L.map(l=>({n:l.n,q:l.q,u:l.u})):[{n:'',q:'',u:''}];
+ const op=v=>`<option value="">– chọn –</option>${locs().map(x=>`<option value="${esc(x.k)}"${x.k===v?' selected':''}>${esc(x.n)}</option>`).join('')}`;
+ const dl=`<datalist id="dxItems">${[...(S.I||new Map()).values()].map(it=>`<option value="${esc(it.n)}">`).join('')}</datalist>`;
+ sheet(`<div class="dx-shh"><b>${ed?'Luồng hàng '+(i+1):'Thêm luồng hàng'}</b><button class="btn sm" id="xC">✕</button></div>
+ <div class="grid2"><label class="f"><span class="lab">Từ kho</span><select id="fFr">${op(f0.fr)}</select></label><label class="f"><span class="lab">Đến kho</span><select id="fTo">${op(f0.to)}</select></label></div>
+ <div class="lab" style="margin-top:6px">Hàng (gõ vài chữ → chọn mã chuẩn; ĐVT, kg tự điền)</div><div id="fL"></div>${dl}
+ <button class="btn sm" id="fLa" style="width:100%;margin-top:8px">＋ Dòng hàng</button>
+ <div class="dx-btns">${ed?'<button class="btn" id="fDel">Xoá luồng</button>':''}<button class="btn pri" id="fOk">Lưu luồng</button></div>`);
+ const read=()=>$$('#fL [data-li]').map(r=>({n:r.querySelector('[data-ln]').value.trim(),q:r.querySelector('[data-lq]').value,u:r.querySelector('[data-lu]').value.trim()}));
+ const hint=l=>{if(!l.n)return '';const it=itemOf(l.n),m=mkLine(l.n,l.q||0,l.u);return it&&it.n===m.n?'mã chuẩn ✓'+(m.kg&&!/^kg$/i.test(m.u)?' · ≈ '+fm(m.kg)+' kg':''):'⚠ chưa khớp mã chuẩn – lưu theo tên'};
+ const draw=()=>{$('#fL').innerHTML=L.map((l,li)=>`<div data-li="${li}"><div class="dx-lr"><input data-ln value="${esc(l.n)}" placeholder="Tên hàng" list="dxItems" style="flex:1;min-width:0"><input data-lq inputmode="decimal" value="${l.q!==''&&l.q!=null?fm(num(l.q)):''}" placeholder="SL" style="width:76px;text-align:right"><input data-lu value="${esc(l.u||'')}" placeholder="ĐVT" style="width:56px"><button class="btn sm" data-lx="${li}">✕</button></div><div class="tiny muted" data-h style="margin:0 0 6px 4px">${hint(l)}</div></div>`).join('');
+  $$('#fL [data-li]').forEach(r=>{const n=r.querySelector('[data-ln]'),q=r.querySelector('[data-lq]'),u=r.querySelector('[data-lu]'),h=r.querySelector('[data-h]');
+   const up=()=>{h.textContent=hint({n:n.value.trim(),q:q.value,u:u.value.trim()})};
+   n.onchange=()=>{const it=itemOf(n.value);if(it&&it.n===mkLine(n.value,1,'').n&&!u.value)u.value=it.su||'';up()};q.oninput=up;u.oninput=up});
+  $$('#fL [data-lx]').forEach(b=>b.onclick=()=>{L=read();L.splice(+b.dataset.lx,1);if(!L.length)L=[{n:'',q:'',u:''}];draw()})};
+ draw();$('#xC').onclick=()=>openNew(d,dr);$('#fLa').onclick=()=>{L=read();L.push({n:'',q:'',u:''});draw()};
+ const del=$('#fDel');if(del)del.onclick=()=>{dr.F.splice(i,1);dr.stops=reroute(dr);dr.tu=-1;dr.k='';openNew(d,dr)};
+ $('#fOk').onclick=()=>{const fr=$('#fFr').value,to=$('#fTo').value;if(!fr||!to)return toast('Chọn từ kho, đến kho');if(fr===to)return toast('Từ kho và đến kho phải khác nhau');
+  const R=read().filter(l=>l.n||l.q);if(!R.length)return toast('Thêm ít nhất 1 dòng hàng');if(R.some(l=>!l.n||!(num(l.q)>0)))return toast('Dòng hàng thiếu tên hoặc số lượng');
+  const f={fr,to,L:R.map(l=>mkLine(l.n,l.q,l.u))};if(ed)dr.F[i]=f;else dr.F.push(f);dr.stops=reroute(dr);dr.tu=-1;dr.k='';openNew(d,dr)}}
 /* v3 (28/12/2026) – Bước 3 chuyển kho: hàng trên xe theo mã chuẩn kho (itemstd), đối chiếu phiếu nhập kho nội bộ MISA (ck_api). Chưa tự nhập kho HN (chờ bước 5). */
 const CKK=['x_hn','ghl_hn','hn_diem'];
 function ckMaps(){const xc=new Map(),nm=new Map();for(const[c,it]of S.I){for(const p of it.xc||[])xc.set(p,c);for(const[i,g]of it.nm||[])if(!nm.has(i+'|'+num(g)))nm.set(i+'|'+num(g),c)}
@@ -149,6 +223,7 @@ async function autoSync(d){if(TEST||syncing||!S.logsOk||!isMgr()||d<cfg().from||
 }catch(e){console.error(e);toast('Chưa ghi được lệnh tự lập: '+(e.message||e))}finally{syncing=false}}
 const strip=o=>{const x=Object.assign({},o);delete x.id;return x};
 async function put(o,patch,act){if(TEST){toast('Chạy thử – không ghi');return}if(locked(o.date)){toast('Tháng '+o.date.slice(5,7)+' đã chốt lương');return}
+ if(patch.stops&&o.type==='ldx'){const ck=ckNos(o,patch.stops);if(ck.length||(o.ck||[]).length)patch=Object.assign({},patch,{ck})}
  const x=Object.assign({},strip(o),patch,{hist:(o.hist||[]).concat([{t:Date.now(),by:S.me.uid,a:act}])});try{await S.db.doc('dx/'+o.id).set(x);toast('✓ '+act)}catch(e){toast('Lỗi: '+(e.message||e))}}
 /* ---------- Giao diện Quản lý ---------- */
 const chip=(st)=>{const s=ST[st]||[st,'b'];const c={b:'var(--accent-soft);color:var(--accent)',w:'var(--warn-soft);color:var(--warn)',r:'var(--bad-soft);color:var(--bad)',g:'var(--good-soft);color:var(--good)',x:'var(--sunk);color:var(--muted)'}[s[1]];return `<span class="dx-chip" style="background:${c}">${s[0]}</span>`};
@@ -185,7 +260,7 @@ function openLx(o){if(o.ext)return openExt(o);const r=rateOf(o.k),dn=o.done||{},
  <label class="f"><span class="lab">Lái xe</span><select id="xDr" ${ed?'':'disabled'}>${drvOpts(dr0)}</select></label>${lp?`<div class="tiny muted" style="margin:-4px 0 6px">Điền sẵn theo chuyến ${esc(lp.no||'')} (${dm(lp.date)}) – đổi nếu cần</div>`:''}
  <label class="f"><span class="lab">Giờ đi dự kiến · ghi chú cho lái xe</span><input id="xNt" value="${esc(o.msg||'')}" ${ed?'':'disabled'} placeholder="vd 04:30, lấy sọt ở Vin"></label>
  <div class="s2" style="margin:6px 0">Nguồn: ${(o.src||[]).map(s=>esc(s.t||s.kind)).join(' · ')||esc(o.why||'—')}</div>${gOf(o).length?`<div class="dx-box"><b>📦 Hàng trên xe</b>${gTbl(gOf(o))}</div>`:''}
- <div class="dx-box"><b>📍 Điểm đi / giao (${stOf(o).length})</b>${stOf(o).map((x,i)=>stRow(x,i,o,1)).join('')||'<div class="tiny muted" style="margin-top:4px">Chưa có điểm.</div>'}${stEdit(o)?`<button class="dx-add" id="xSt">＋ Thêm điểm</button>`:''}${stOf(o).length>1&&stEdit(o)?`<div class="tiny muted" style="margin-top:6px">Bấm vào điểm để sửa hàng, phụ cấp điểm, đổi thứ tự.</div>`:''}${o.st==='ok'?`<div class="dx-lk">🔒 Lệnh đã xác nhận, tiền đã chốt – không thêm điểm. Cần thêm: bấm <b>Trả lại lái xe</b>, thêm điểm, rồi xác nhận lại.</div>`:''}</div>${legsH(o)}
+ <div class="dx-box"><b>📍 Điểm đi / giao (${stOf(o).length})</b>${stOf(o).map((x,i)=>stRow(x,i,o,1)).join('')||'<div class="tiny muted" style="margin-top:4px">Chưa có điểm.</div>'}${stEdit(o)?`<button class="dx-add" id="xSt">＋ Thêm điểm</button>`:''}${stOf(o).length>1&&stEdit(o)?`<div class="tiny muted" style="margin-top:6px">Bấm vào điểm để sửa hàng, phụ cấp điểm, đổi thứ tự.</div>`:''}${o.st==='ok'?`<div class="dx-lk">🔒 Lệnh đã xác nhận, tiền đã chốt – không thêm điểm. Cần thêm: bấm <b>Trả lại lái xe</b>, thêm điểm, rồi xác nhận lại.</div>`:''}</div>${legsH(o)}${ckH(o)}
  ${o.done?`<div class="dx-box"><b>Lái xe báo hoàn thành</b><div>Đi ${esc(dn.t1)} – về ${esc(dn.t2)}${dn.km1!=null?' · km '+fm(dn.km1)+' → '+fm(dn.km2):''}</div><div>Bốc ${dn.ton||0} tấn · tiền ăn ${dn.an||0} lần${dn.sot?' · lấy sọt':''}${dn.aeon?' · '+dn.aeon+' điểm Aeon':''}</div>${dn.note?'<div>'+esc(dn.note)+'</div>':''}
   <table class="dx-t"><tr><td>Đơn giá chuyến + phụ cấp</td><td>${fm(a.base)}</td></tr><tr><td>Bốc</td><td>${fm(a.boc)}</td></tr><tr><td>Tiền ăn</td><td>${fm(a.an)}</td></tr>${a.sot?`<tr><td>Lấy sọt</td><td>${fm(a.sot)}</td></tr>`:''}${a.aeon?`<tr><td>Điểm Aeon</td><td>${fm(a.aeon)}</td></tr>`:''}${stOf(o).some(x=>x.add||(x.pc!=null&&x.pc!==''))?`<tr><td>Phụ cấp điểm (${stOf(o).filter(x=>x.pc!=null&&x.pc!=='').length} điểm${pcMiss(o)?', '+pcMiss(o)+' chưa điền':''})</td><td>${fm(pcSum(o))}</td></tr>`:''}<tr><td><b>Tổng</b></td><td><b>${fm(amtOf(o))}</b></td></tr></table></div>`:`<div class="s">Tiền dự kiến: <b>${fm(amtOf(o))}</b> (chưa gồm bốc, tiền ăn${pcSum(o)?'; có '+fm(pcSum(o))+' phụ cấp điểm':''})</div>`}${o.st==='wait'&&pcMiss(o)?`<div class="alert" style="margin-top:8px">Còn ${pcMiss(o)} điểm thêm chưa điền phụ cấp → chưa xác nhận được. Điền 0 nếu không tính tiền.</div>`:''}
  <div class="dx-btns">${ed?`<button class="btn pri" id="xSv">${o.drv?'Lưu xe / lái xe':'Giao lệnh'}</button>`:''}${o.st==='wait'&&!locked(o.date)?`<button class="btn pri" id="xOk" ${pcMiss(o)?'disabled':''}>✓ Xác nhận</button><button class="btn" id="xBk">Trả lại lái xe</button>`:''}${['new','run','back'].includes(o.st)&&!locked(o.date)?`<button class="btn" id="xCx">Không cần chuyến</button>`:''}${o.st==='cancel'&&!o.gone&&!locked(o.date)?`<button class="btn" id="xRo">Mở lại lệnh</button>`:''}<button class="btn" id="xPr">🖨 In lệnh A5</button></div>
@@ -198,40 +273,43 @@ function openLx(o){if(o.ext)return openExt(o);const r=rateOf(o.k),dn=o.done||{},
  const bk=$('#xBk');if(bk)bk.onclick=async()=>{const w=prompt('Lý do trả lại (lái xe sẽ thấy):');if(!w||w.trim().length<3)return toast('Ghi lý do (ít nhất 3 ký tự)');await put(o,{st:'back',backWhy:w.trim()},'Trả lại: '+w.trim());close()};
  const cx=$('#xCx');if(cx)cx.onclick=async()=>{if(o.st!=='new'&&!confirm('Lái xe đã nhận lệnh. Vẫn huỷ?'))return;const w=prompt('Lý do không cần chuyến (vd khách tự chở, gộp xe khác):');if(!w||w.trim().length<3)return toast('Ghi lý do (ít nhất 3 ký tự)');await put(o,{st:'cancel',why:w.trim(),gone:0},'Không cần chuyến: '+w.trim());close()};
  const ro=$('#xRo');if(ro)ro.onclick=async()=>{await put(o,{st:'new',why:''},'Mở lại lệnh');close()};
- $('#xPr').onclick=()=>printLx(o)}
+ $('#xPr').onclick=()=>printLx(o);$$('[data-fx]').forEach(el=>el.onclick=()=>fixForm(o,+el.dataset.fx));if(isMgr()&&!TEST&&!locked(o.date)&&ckList(o).some(x=>!x.no))put(o,{ck:ckNos(o,stOf(o))},'Đánh số phiếu chuyển kho')}
 function busy(o,ph){return [...S.dx.values()].some(x=>x.type==='ldx'&&x.id!==o.id&&x.date===o.date&&digits(x.drv)===digits(ph)&&['new','run'].includes(x.st))}
 const MRG=['x_hn','x_ghl','ghl_hn','ghl_x'];
 const mrgCand=d=>[...S.dx.values()].filter(x=>x.type==='ldx'&&x.date===d&&!x.man&&!x.ext&&x.st==='new'&&!x.done&&MRG.includes(x.k));
 function kOfStops(st){const F=[];st.forEach(x=>opsOf(x).forEach(op=>{if(op.act==='lay')F.push([x.loc,op.ot])}));
  if(F.some(([a,b])=>a==='NM'&&b==='HN'))return 'x_hn';if(F.some(([a,b])=>b==='HN'))return 'ghl_hn';if(F.some(([a,b])=>a==='NM'&&(b==='GHL'||b==='VH')))return 'x_ghl';if(F.length)return 'ghl_x';return ''}
-function openNew(d,dr){dr=dr||{k:'',xe:'',drv:'',w:'',stops:[],tu:-1,ext:0,nx:'',bsx:'',tien:'',mg:null};
+function openNew(d,dr){dr=dr||{k:'',xe:'',drv:'',w:'',stops:[],F:[],tu:-1,ext:0,nx:'',bsx:'',tien:'',mg:null};if(!dr.F)dr.F=[];const nck=ckFlows(dr.stops).length;
  const C=mrgCand(d);if(dr.mg==null)dr.mg=C.map(x=>x.id);
  const tmp={stops:dr.stops};const kSug=kOfStops(dr.stops);const k0=dr.k||kSug||(cfg().rates[0]&&cfg().rates[0].k);
  sheet(`<div class="dx-shh"><b>Lập lệnh · ${dm(d)}</b><button class="btn sm" id="xC">✕</button></div>
  <div class="dx-seg" id="nE"><button data-e="0" class="${dr.ext?'':'on'}">🚚 Xe công ty</button><button data-e="1" class="${dr.ext?'on':''}">Xe thuê ngoài</button></div>
  ${dr.ext?`<label class="f"><span class="lab">Nhà xe</span><input id="nNx" value="${esc(dr.nx)}" placeholder="vd Nhà xe Hùng"></label><div class="grid2"><label class="f"><span class="lab">Biển số</span><input id="nBs" value="${esc(dr.bsx)}"></label><label class="f"><span class="lab">Tiền thuê (đ)</span><input id="nTi" inputmode="numeric" value="${dr.tien?fm(dr.tien):''}"></label></div>`
  :`<label class="f"><span class="lab">Xe</span><select id="nXe">${xeOpts(dr.xe)}</select></label><label class="f"><span class="lab">Lái xe</span><select id="nDr">${drvOpts(dr.drv)}</select></label>`}
- <button class="btn" id="nPs" style="width:100%;margin-top:6px">📋 Dán tin nhắn Zalo – app tự tách điểm, hàng</button>
+ <div class="sec" style="margin-top:10px">Luồng hàng (${dr.F.length}) – mỗi luồng sinh 1 phiếu chuyển kho</div>${dr.F.map((f,i)=>`<div class="dx-fl" data-fi="${i}"><div class="dx-flh"><span>Luồng ${i+1} · ${esc(locN(f.fr))} → ${esc(locN(f.to))}</span><span class="tiny muted">sửa ›</span></div>${f.L.map(l=>`<div class="dx-ln"><span>${l.c?'':'⚠ '}${esc(l.n)}</span><span>${fm(l.q)} ${esc(l.u)}${l.kg&&!/^kg$/i.test(l.u)?` <span class="tiny muted">· ${fm(l.kg)} kg</span>`:''}</span></div>`).join('')}</div>`).join('')}
+ <button class="dx-add" id="nFl">＋ Thêm luồng hàng</button>
+ <button class="btn" id="nPs" style="width:100%;margin-top:6px">📋 Dán tin nhắn Zalo – app tự tách luồng (lối phụ)</button>
  <div class="lab" style="margin-top:8px">Hoặc tuyến mẫu</div><div>${TUYEN.map((t,i)=>`<span class="dx-cp${dr.tu===i?' on':''}" data-tu="${i}">${esc(t[0])}</span>`).join('')}</div>
- <div style="margin-top:6px">${dr.stops.map((x,i)=>stRow(x,i,null,1).replace('data-si=','data-ni=')).join('')}</div>
+ ${dr.stops.length?`<div class="sec" style="margin-top:10px">📍 Tuyến ${dr.F.length?'app tự sắp ':''}– bấm điểm để sửa, điền phụ cấp</div>`:''}<div style="margin-top:6px">${dr.stops.map((x,i)=>stRow(x,i,null,1).replace('data-si=','data-ni=')).join('')}</div>
  <button class="dx-add" id="nSt">＋ Thêm điểm</button>${legsH(tmp)}
  ${dr.ext?'':`<label class="f"><span class="lab">Loại chuyến (lương 1 chuyến + phụ cấp điểm)</span><select id="nK">${cfg().rates.map(r=>`<option value="${esc(r.k)}"${r.k===k0?' selected':''}>${esc(r.n)} · ${fm(amtPlan(r))}</option>`).join('')}</select></label>`}
  ${C.length?`<div class="dx-box"><b>Gộp lệnh tự lập cùng ngày vào chuyến này</b><div class="tiny muted">Lệnh được gộp sẽ chuyển "Không cần chuyến – gộp vào lệnh này", không tính lương 2 lần.</div>${C.map(x=>`<label style="display:flex;gap:8px;align-items:center;margin-top:6px;font-size:14px"><input type="checkbox" data-mg="${esc(x.id)}" ${dr.mg.includes(x.id)?'checked':''} style="width:22px;height:22px"> ${esc(x.no)} · ${esc(x.kn||rateOf(x.k).n)}</label>`).join('')}</div>`:''}
  <label class="f"><span class="lab">Ghi chú / hàng chở</span><input id="nW" value="${esc(dr.w)}" placeholder="để trống = tự ghi theo tuyến"></label>
- <div class="dx-btns"><button class="btn pri" id="nOk">${dr.ext?'Lưu chuyến xe ngoài':'Lập lệnh'}</button></div>`);
+ <div class="dx-btns"><button class="btn pri" id="nOk">${dr.ext?'Lưu chuyến xe ngoài':'Lập lệnh'}${nck?' + '+nck+' phiếu nháp':''}</button></div>`);
  const keep=()=>{dr.w=$('#nW').value;if(dr.ext){dr.nx=$('#nNx').value;dr.bsx=$('#nBs').value;dr.tien=num($('#nTi').value)}else{dr.xe=$('#nXe').value;dr.drv=$('#nDr').value;dr.k=$('#nK').value}dr.mg=$$('[data-mg]').filter(e=>e.checked).map(e=>e.dataset.mg)};
  $('#xC').onclick=close;
  $$('#nE [data-e]').forEach(b=>b.onclick=()=>{keep();dr.ext=+b.dataset.e;openNew(d,dr)});
  $('#nPs').onclick=()=>{keep();pasteForm(d,dr)};
- $$('[data-tu]').forEach(el=>el.onclick=()=>{keep();const t=TUYEN[+el.dataset.tu];dr.tu=+el.dataset.tu;dr.stops=t[1].map(([n,act])=>({n,loc:locOf(n),act,ops:[{act,ot:'',L:[]}],note:''}));openNew(d,dr)});
- $('#nSt').onclick=()=>{keep();stForm({dr,d,mg:1})};
+ $$('[data-tu]').forEach(el=>el.onclick=()=>{keep();const t=TUYEN[+el.dataset.tu];dr.tu=+el.dataset.tu;dr.F=[];dr.stops=t[1].map(([n,act])=>({n,loc:locOf(n),act,ops:[{act,ot:'',L:[]}],note:''}));openNew(d,dr)});
+ $('#nSt').onclick=()=>{keep();stForm({dr,d,mg:1})};$('#nFl').onclick=()=>{keep();flForm(d,dr)};$$('[data-fi]').forEach(el=>el.onclick=()=>{keep();flForm(d,dr,+el.dataset.fi)});
  $$('[data-ni]').forEach(el=>el.onclick=()=>{keep();stForm({dr,d,mg:1,i:+el.dataset.ni})});
- $('#nOk').onclick=async()=>{keep();if(!dr.stops.length)return toast('Thêm ít nhất 1 điểm (hoặc dán tin nhắn)');if(dr.ext&&!dr.nx.trim())return toast('Ghi nhà xe');if(TEST)return toast('Chạy thử – không ghi');
+ $('#nOk').onclick=async()=>{keep();if(!dr.stops.length)return toast('Thêm ít nhất 1 luồng hàng hoặc 1 điểm');if(dr.ext&&!dr.nx.trim())return toast('Ghi nhà xe');if(TEST)return toast('Chạy thử – không ghi');
   const k=dr.ext?'':dr.k,r=dr.ext?{n:'Xe thuê ngoài',acc:''}:rateOf(k),ph=dr.ext?'':dr.drv,dv=drvOf(ph);
   const n=[...S.dx.values()].filter(x=>x.type==='ldx'&&x.date===d).length+1,id='M'+d.replace(/-/g,'')+'-'+Date.now().toString(36),no='LDX-'+d.slice(2,4)+d.slice(5,7)+d.slice(8,10)+'-'+String(n).padStart(2,'0');
   const M=dr.mg.map(i=>S.dx.get(i)).filter(Boolean);const src=[];M.forEach(x=>(x.src||[]).forEach(s=>{if(!src.some(y=>y.id===s.id))src.push(s)}));
   const stops=dr.stops.map(x=>Object.assign({},x,{by:S.me.uid,at:Date.now()}));const rt=stops.map(x=>x.n).join(' → ');
   const doc={type:'ldx',man:1,no,date:d,k,kn:dr.ext?'Xe thuê ngoài':r.n,acc:r.acc||'',xe:dr.ext?'':dr.xe,drv:ph,drvName:dv?dv.name:'',src,why:dr.w.trim()||rt,note:'',stops,st:'new',plan:dr.ext?0:amtPlan(r),at:Date.now(),by:S.me.uid,hist:[{t:Date.now(),by:S.me.uid,a:'Lập lệnh'+(dr.ext?' xe thuê ngoài':'')+': '+rt+(M.length?' · gộp '+M.map(x=>x.no).join(', '):'')}]};
+  const ck=ckNos({date:d,ck:[]},stops);if(ck.length){doc.ck=ck;doc.hist[0].a+=' · '+ck.length+' phiếu chuyển kho '+ck.map(c=>c.no).join(', ')}
   if(dr.ext)Object.assign(doc,{ext:1,nx:dr.nx.trim(),bsx:dr.bsx.trim(),tien:num(dr.tien)});
   await S.db.doc('dx/'+id).set(doc);for(const x of M)await put(x,{st:'cancel',why:'Gộp vào '+no,gone:0,merged:id},'Gộp vào lệnh '+no);toast('✓ Đã lập '+no);close()}}
 function pasteForm(d,dr){sheet(`<div class="dx-shh"><b>Dán tin nhắn lệnh hàng</b><button class="btn sm" id="xC">✕</button></div>
@@ -240,7 +318,7 @@ function pasteForm(d,dr){sheet(`<div class="dx-shh"><b>Dán tin nhắn lệnh h�
  <div id="pR"></div><div class="dx-btns"><button class="btn" id="pV">Xem trước</button><button class="btn pri" id="pOk">Dùng tuyến này</button></div>`);
  $('#xC').onclick=()=>openNew(d,dr);let P=null;
  const pv=()=>{P=parseMsg($('#pT').value);const st=routeOf(P.F);$('#pR').innerHTML=(P.F.length?`<div class="dx-box"><b>${P.F.length} luồng hàng → ${st.length} điểm</b><div class="tiny muted">${esc(st.map(x=>x.n).join(' → '))}</div>${P.F.map(f=>`<div class="dx-op"><b>${esc(locN(f.fr))} → ${esc(locN(f.to))}</b>${f.L.map(l=>`<div class="dx-ln"><span>${l.c?'':'⚠ '}${esc(l.n)}</span><span>${fm(l.q)} ${esc(l.u)}</span></div>`).join('')}</div>`).join('')}</div>`:'<div class="alert r" style="margin-top:8px">Chưa đọc được luồng hàng nào.</div>')+(P.bad.length?`<div class="alert" style="margin-top:8px">Bỏ qua: ${esc(P.bad.join(' · '))}</div>`:'')+(P.F.some(f=>f.L.some(l=>!l.c))?'<div class="tiny muted" style="margin-top:4px">⚠ = chưa khớp mã chuẩn kho, vẫn lưu theo tên.</div>':'');return st};
- $('#pV').onclick=pv;$('#pOk').onclick=()=>{const st=pv();if(!st.length)return toast('Chưa đọc được luồng hàng');dr.stops=st;dr.tu=-1;dr.k='';openNew(d,dr)}}
+ $('#pV').onclick=pv;$('#pOk').onclick=()=>{const st=pv();if(!st.length)return toast('Chưa đọc được luồng hàng');dr.F=P.F;dr.stops=reroute(Object.assign({},dr,{stops:[]}));dr.tu=-1;dr.k='';openNew(d,dr)}}
 /* Form điểm: {o,mg,i} sửa lệnh (quản lý) · {dr,d,mg,i} nháp lập lệnh · {drv:o} lái xe */
 function stForm(F){const L=F.dr?F.dr.stops:stOf(F.o||F.drv),ed=F.i!=null,x0=ed?L[F.i]:{n:'',act:'giao',note:''},pcOn=!!F.mg;let act=x0.act||'giao';
  let ops=F.drv?null:JSON.parse(JSON.stringify(opsOf(x0).length?opsOf(x0):[{act:x0.act||'giao',ot:'',L:[]}]));
@@ -287,14 +365,14 @@ function stForm(F){const L=F.dr?F.dr.stops:stOf(F.o||F.drv),ed=F.i!=null,x0=ed?L
 function openExt(o){const ed=['new','run','back'].includes(o.st)&&!locked(o.date);
  sheet(`<div class="dx-shh"><b>${esc(o.no)} · Xe thuê ngoài</b><button class="btn sm" id="xC">✕</button></div>
  <div class="s" style="margin-bottom:8px">${dm(o.date)} · ${chip(o.st)} · ${extH(o)}</div>
- <div class="dx-box"><b>📍 Điểm đi / giao (${stOf(o).length})</b>${stOf(o).map((x,i)=>stRow(x,i,o,ed?1:0)).join('')}${ed?`<button class="dx-add" id="xSt">＋ Thêm điểm</button>`:''}</div>${legsH(o)}
+ <div class="dx-box"><b>📍 Điểm đi / giao (${stOf(o).length})</b>${stOf(o).map((x,i)=>stRow(x,i,o,ed?1:0)).join('')}${ed?`<button class="dx-add" id="xSt">＋ Thêm điểm</button>`:''}</div>${legsH(o)}${ckH(o)}
  <div class="tiny muted">Không tính lương lái xe. Tiền thuê ${fm(o.tien||0)} đ sẽ chia vào giá thành hàng trên chuyến (bước sau).</div>
  <div class="dx-btns">${ed?`<button class="btn pri" id="xFin">✓ Chuyến đã xong (ghi xuất / nhập kho)</button><button class="btn" id="xCx">Không cần chuyến</button>`:''}${o.st==='cancel'&&!locked(o.date)?`<button class="btn" id="xRo">Mở lại</button>`:''}<button class="btn" id="xPr">🖨 In lệnh A5</button></div>
  <details style="margin-top:8px"><summary class="tiny muted">Lịch sử</summary>${(o.hist||[]).map(h=>`<div class="tiny muted">${new Date(h.t+7*36e5).toISOString().slice(5,16).replace('T',' ')} · ${esc(h.a)}</div>`).join('')}</details>`);
  $('#xC').onclick=close;const xs=$('#xSt');if(xs)xs.onclick=()=>stForm({o,mg:1});if(ed)$$('[data-si]').forEach(el=>el.onclick=()=>stForm({o,mg:1,i:+el.dataset.si}));
  const fin=$('#xFin');if(fin)fin.onclick=async()=>{const t=Date.now();await put(o,{st:'ok',okBy:S.me.uid,okAt:t,stops:stOf(o).map(x=>x.done?x:Object.assign({},x,{done:{t,by:S.me.uid,mg:1}}))},'Chuyến xe thuê ngoài đã xong ('+((S.st&&S.st.name)||'Quản lý')+')');close()};
  const cx=$('#xCx');if(cx)cx.onclick=async()=>{const w=prompt('Lý do không cần chuyến:');if(!w||w.trim().length<3)return toast('Ghi lý do (ít nhất 3 ký tự)');await put(o,{st:'cancel',why:w.trim(),gone:0},'Không cần chuyến: '+w.trim());close()};
- const ro=$('#xRo');if(ro)ro.onclick=async()=>{await put(o,{st:'new',why:''},'Mở lại');close()};$('#xPr').onclick=()=>printLx(o)}
+ const ro=$('#xRo');if(ro)ro.onclick=async()=>{await put(o,{st:'new',why:''},'Mở lại');close()};$('#xPr').onclick=()=>printLx(o);$$('[data-fx]').forEach(el=>el.onclick=()=>fixForm(o,+el.dataset.fx));if(isMgr()&&!TEST&&!locked(o.date)&&ckList(o).some(x=>!x.no))put(o,{ck:ckNos(o,stOf(o))},'Đánh số phiếu chuyển kho')}
 function printLx(o){const dv=drvOf(o.drv)||{};const w=window.open('','_blank');if(!w)return toast('Trình duyệt chặn cửa sổ in');
  w.document.write(`<html><head><meta charset="utf-8"><title>${esc(o.no)}</title><style>@page{size:A5;margin:10mm}body{font-family:Arial,sans-serif;font-size:13px}h2{text-align:center;margin:4px 0 10px}table{width:100%;border-collapse:collapse}td{border:1px solid #333;padding:6px;vertical-align:top}.sg td{border:0;text-align:center;height:70px}</style></head><body>
  <div style="font-weight:700">CÔNG TY TNHH NÔNG NGHIỆP VIBA</div><h2>LỆNH ĐIỀU XE</h2><div style="text-align:center;margin-bottom:8px">Số: ${esc(o.no)} · Ngày ${dm(o.date)}/${o.date.slice(0,4)}</div>
@@ -421,10 +499,10 @@ function openCk(id){const x=ckRows().R.find(x=>x.o.id===id);if(!x)return;const o
 function render(){const v=$('#view');if(!S.ready)return;
  if(isDrv()){$('#tabs').innerHTML='';return viewDrv(v)}
  if(!isMgr())return v.innerHTML='<div class="alert r">Trang Lệnh điều xe dành cho Quản lý, kế toán và lái xe.</div>';
- const T=[['day','Lệnh theo ngày'],['ck','🚚 Chuyển kho'],['month','Lương tháng'],['cfg','Đơn giá · NCC']];
+ const T=[['day','Lệnh theo ngày'],['ck','🚚 Chuyển kho'],['tx','📦 Hàng trên xe'],['month','Lương tháng'],['cfg','Đơn giá · NCC']];
  $('#tabs').innerHTML=T.map(([k,l])=>`<button data-t="${k}" class="${S.tab===k?'on':''}">${l}</button>`).join('');$$('#tabs [data-t]').forEach(b=>b.onclick=()=>{S.tab=b.dataset.t;render()});
  if($('#sheet').hidden===false&&document.activeElement&&$('#sheet').contains(document.activeElement))return;
- ({day:viewDay,ck:viewCk,month:viewMonth,cfg:viewCfg})[S.tab](v)}
+ ({day:viewDay,ck:viewCk,tx:viewTx,month:viewMonth,cfg:viewCfg})[S.tab](v)}
 async function init(){let c=window.claude;for(let i=0;i<80&&!(c&&c.use);i++){await new Promise(r=>setTimeout(r,100));c=window.claude}
  if(!(c&&c.use))return $('#view').innerHTML='<div class="alert r">Không kết nối được máy chủ.</div>';
  const db=S.db=await c.use('db');S.me=window.vibaErp&&vibaErp.me();if(!S.me)return $('#view').innerHTML='<div class="alert r">Chưa đăng nhập.</div>';
