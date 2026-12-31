@@ -23,11 +23,12 @@ const RATES0=[
  {k:'lc',n:'Lấy chuối',p:300000,acc:'NL'},
  {k:'hn_diem',n:'Chuối kho HN + giao các điểm',p:300000,ht:30000,acc:'641'},
  {k:'vin',n:'Giao Vin Bắc Ninh',p:300000,sa:true,sot:100000,aeon:50000,acc:'641'},
- {k:'x_ghl',n:'Xưởng → GHL (kho thuê)',p:300000,acc:'627/641'},
- {k:'x_hn',n:'Xưởng → kho HN',p:300000,acc:'641'},
+ {k:'x_ghl',n:'Nhà máy → GHL (kho thuê)',p:300000,acc:'627/641'},
+ {k:'x_hn',n:'Nhà máy → kho HN',p:300000,acc:'641'},
+ {k:'hb_hn',n:'Nhà máy + Xưởng chuối → Kho HN (+ giao các điểm)',p:300000,ht:30000,acc:'641'},
  {k:'ghl_hn',n:'GHL → kho HN',p:300000,acc:'641'},
- {k:'ghl_x',n:'GHL → Xưởng (lấy hàng về đóng gói)',p:300000,acc:'627',gd:1},
- {k:'mia',n:'Xưởng lấy mía / dứa',p:300000,acc:'NL'},
+ {k:'ghl_x',n:'GHL → Nhà máy (lấy hàng về đóng gói)',p:300000,acc:'627',gd:1},
+ {k:'mia',n:'Nhà máy lấy mía / dứa',p:300000,acc:'NL'},
  {k:'xuong',n:'Xuống hàng chuối kho HN (theo ngày)',p:200000,acc:'641'}];
 const XE0=[{bs:'28A-30735',n:'Hyundai'},{bs:'28H-00259',n:'Isuzu'},{bs:'30B-80630',n:'Innova'}];
 const DRV0=[];/* danh sách lái xe (tên, SĐT) lưu trong dx/cfg – không để trong mã nguồn công khai */
@@ -65,11 +66,15 @@ function sugOf(d){const L=S.logs.filter(l=>!l.deleted&&l.date===d),M=new Map();
   if(l.kind==='cxuat'&&!l.huy&&!l.adj){const G=new Set((l.lines||[]).filter(r=>num(r.q)>0).map(r=>r.g));const K=[...new Set((l.lines||[]).filter(r=>r.k).map(r=>r.k))];
    if(G.has('win'))add('vin','','cx',Object.assign({},sid,{t:'Xưởng chuối ④ – Winmart'}),{note:'Sọt / điểm Aeon: lái xe báo khi hoàn thành'});
    if([...G].some(g=>g!=='win'&&g!=='huy'))add('hn_diem','','cx',Object.assign({},sid,{t:'Xưởng chuối ④ – '+(K.filter(k=>!/winmart/i.test(k)).slice(0,6).join(', ')||'Kho HN')}))}}
+ /* v10 (31/12/2026, duyệt 10:52): cùng ngày có ④ Nhà máy → Kho HN và ④ Xưởng chuối → Kho HN → gộp 1 lệnh (lương 1 chuyến, 2 phiếu chuyển kho) */
+ const xh=[...M.values()].filter(s=>s.k==='x_hn'),hd=[...M.values()].filter(s=>s.k==='hn_diem');
+ if(xh.length&&hd.length){const id='A'+d.replace(/-/g,'')+'-hb_hn-x',g={id,k:'hb_hn',xe:(xh.find(s=>s.xe)||{}).xe||'',src:[],acc:'641',note:['Gộp Nhà máy + Xưởng chuối cùng ra Kho HN']};
+  xh.concat(hd).forEach(s=>{M.delete(s.id);s.src.forEach(x=>{if(!g.src.some(y=>y.id===x.id))g.src.push(x)});s.note.forEach(t=>{if(!g.note.includes(t))g.note.push(t)})});M.set(id,g)}
  return {S:[...M.values()],skip}}
 const amtPlan=r=>num(r.p)+num(r.ht);
 /* ---------- Điểm đi / giao (v4) ---------- */
 const STQ=['Nhà máy','Xưởng chuối','Kho thuê GHL','Kho Vân Hồ','Kho HN','Giao Aeon','Lấy thùng giấy','Lấy xốp','Lấy vật tư','Giao đơn xuất khẩu'];
-const TUYEN=[['Nhà máy → Kho Vân Hồ',[['Nhà máy','lay'],['Kho Vân Hồ','giao']]],['GHL → Vân Hồ',[['Kho thuê GHL','lay'],['Kho Vân Hồ','giao']]],['Nhà máy → Vân Hồ → Kho HN',[['Nhà máy','lay'],['Kho Vân Hồ','giao'],['Kho HN','giao']]],['Nhà máy → GHL → Vân Hồ',[['Nhà máy','lay'],['Kho thuê GHL','giao'],['Kho Vân Hồ','giao']]]];
+const TUYEN=[['Nhà máy + Xưởng → Kho HN',[['Nhà máy','lay'],['Xưởng chuối','lay'],['Kho HN','giao']]],['Nhà máy → Kho Vân Hồ',[['Nhà máy','lay'],['Kho Vân Hồ','giao']]],['GHL → Vân Hồ',[['Kho thuê GHL','lay'],['Kho Vân Hồ','giao']]],['Nhà máy → Vân Hồ → Kho HN',[['Nhà máy','lay'],['Kho Vân Hồ','giao'],['Kho HN','giao']]],['Nhà máy → GHL → Vân Hồ',[['Nhà máy','lay'],['Kho thuê GHL','giao'],['Kho Vân Hồ','giao']]]];
 const stOf=o=>Array.isArray(o&&o.stops)?o.stops:[];
 const pcSum=o=>stOf(o).reduce((t,x)=>t+(x.pc!=null&&x.pc!==''?num(x.pc):0),0);
 const pcMiss=o=>stOf(o).filter(x=>x.add&&(x.pc==null||x.pc==='')).length;
@@ -307,7 +312,7 @@ function flForm(d,dr,i){const ed=i!=null,f0=ed?JSON.parse(JSON.stringify(dr.F[i]
   const f={fr,to,L:R.map(l=>{const m=mkLine(l.n,l.q,l.u),p=num(l.pt)||ptOpts(m)[0]||0;if(p)m.pt=p;return m})};const ck=thueK().some(x=>x.k===fr)?tonChk(fr,f.L):null;const ov=ck?ck.filter(x=>x.over):[];if(ov.length){if(!confirm('Lấy vượt tồn '+locN(fr)+':\n'+ov.map(x=>x.n+' lấy '+fq(x.q)+' / còn '+fq(x.ton)).join('\n')+'\n\nVẫn lưu? (app ghi "lập vượt tồn", kế toán kiểm lại)'))return;f.vuot=ov.map(x=>({k:fr,n:x.n,q:x.q,ton:x.ton}))}
   if(ed)dr.F[i]=f;else dr.F.push(f);dr.stops=reroute(dr);dr.tu=-1;dr.k='';openNew(d,dr)}}
 /* v3 (28/12/2026) – Bước 3 chuyển kho: hàng trên xe theo mã chuẩn kho (itemstd), đối chiếu phiếu nhập kho nội bộ MISA (ck_api). Chưa tự nhập kho HN (chờ bước 5). */
-const CKK=['x_hn','ghl_hn','hn_diem'];
+const CKK=['x_hn','ghl_hn','hn_diem','hb_hn'];
 function ckMaps(){const xc=new Map(),nm=new Map();for(const[c,it]of S.I){for(const p of it.xc||[])xc.set(p,c);for(const[i,g]of it.nm||[])if(!nm.has(i+'|'+num(g)))nm.set(i+'|'+num(g),c)}
  const pk={};const pr=((S.mcfg||{}).ch||{}).prods;(Array.isArray(pr)?pr:Object.entries(pr||{}).map(([id,x])=>Object.assign({id},x))).forEach(x=>{if(x&&x.id)pk[x.id]=num(x.kg)||1});return{xc,nm,pk}}
 function goodsOf(src){if(!S.I.size)return null;const{xc,nm,pk}=ckMaps(),M=new Map();
@@ -389,10 +394,10 @@ function openLx(o){if(o.ext)return openExt(o);const r=rateOf(o.k),dn=o.done||{},
  const ro=$('#xRo');if(ro)ro.onclick=async()=>{await put(o,{st:'new',why:''},'Mở lại lệnh');close()};
  $('#xPr').onclick=()=>printLx(o);$$('[data-fx]').forEach(el=>el.onclick=()=>fixForm(o,+el.dataset.fx));$$('[data-bk]').forEach(el=>el.onclick=()=>bkSend(o,el.dataset.bk));if(isMgr()&&!TEST&&!locked(o.date)&&ckList(o).some(x=>!x.no))put(o,{ck:ckNos(o,stOf(o))},'Đánh số phiếu chuyển kho')}
 function busy(o,ph){return [...S.dx.values()].some(x=>x.type==='ldx'&&x.id!==o.id&&x.date===o.date&&digits(x.drv)===digits(ph)&&['new','run'].includes(x.st))}
-const MRG=['x_hn','x_ghl','ghl_hn','ghl_x'];
+const MRG=['x_hn','x_ghl','ghl_hn','ghl_x','hn_diem','hb_hn'];
 const mrgCand=d=>[...S.dx.values()].filter(x=>x.type==='ldx'&&x.date===d&&!x.man&&!x.ext&&x.st==='new'&&!x.done&&MRG.includes(x.k));
 function kOfStops(st){const F=[];st.forEach(x=>opsOf(x).forEach(op=>{if(op.act==='lay')F.push([x.loc,op.ot])}));
- if(F.some(([a,b])=>a==='NM'&&b==='HN'))return 'x_hn';if(F.some(([a,b])=>b==='HN'))return 'ghl_hn';if(F.some(([a,b])=>a==='NM'&&(b==='GHL'||b==='VH')))return 'x_ghl';if(F.length)return 'ghl_x';return ''}
+ if(F.some(([a,b])=>a==='NM'&&b==='HN')&&F.some(([a,b])=>a==='XC'&&b==='HN'))return 'hb_hn';if(F.some(([a,b])=>a==='NM'&&b==='HN'))return 'x_hn';if(F.some(([a,b])=>b==='HN'))return 'ghl_hn';if(F.some(([a,b])=>a==='NM'&&(b==='GHL'||b==='VH')))return 'x_ghl';if(F.length)return 'ghl_x';return ''}
 function openNew(d,dr){dr=dr||{k:'',xe:'',drv:'',w:'',stops:[],F:[],tu:-1,ext:0,nx:'',bsx:'',tien:'',mg:null};if(!dr.F)dr.F=[];const nck=ckFlows(dr.stops).length;
  const C=mrgCand(d);if(dr.mg==null)dr.mg=C.map(x=>x.id);
  const tmp={stops:dr.stops};const kSug=kOfStops(dr.stops);const k0=dr.k||kSug||(cfg().rates[0]&&cfg().rates[0].k);
