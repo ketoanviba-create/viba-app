@@ -380,7 +380,7 @@ function viewDay(v){const d=S.date,G=sugOf(d),O0=[...S.dx.values()].filter(o=>o.
  $$('[data-o]').forEach(el=>el.onclick=()=>{const o=S.dx.get(el.dataset.o);if(S._selOn){if(!o||o.del)return;S._sel.has(o.id)?S._sel.delete(o.id):S._sel.add(o.id);return render()}if(o)openLx(o);else toast('Lệnh xem trước – chưa ghi')});
  const sl=$('#dSel');if(sl)sl.onclick=()=>{S._selOn=!S._selOn;S._sel=new Set();render()};const sd=$('#dSd');if(sd)sd.onclick=()=>{S._showDel=!S._showDel;render()};
  const dn=$('#dDelN');if(dn)dn.onclick=()=>delMany([...S._sel].map(id=>S.dx.get(id)).filter(Boolean));
- const a=$('#dAdd');if(a)a.onclick=()=>openNew(d);
+ const a=$('#dAdd');if(a)a.onclick=()=>openLd(d);
  if(live)autoSync(d)}
 function lab(l){const K={nvl:'① Nhập NL',cnx:'Nhập chuối xanh',xuat:'④ Xuất',dg:'③ Đóng gói',cxuat:'Xưởng chuối ④'};const N={mia:'mía',dua:'dứa',san:'sắn',kmo:'khoai môn',ksq:'khoai sọ'};return (K[l.kind]||l.kind)+' '+(N[l.nvl]||l.nvl||'')+' '+(l.ncc||'')+(l.kg?' '+fm(l.kg)+' kg':'')}
 const xeOpts=cur=>`<option value="">– chọn xe –</option>${cfg().xe.map(x=>`<option value="${esc(x.bs)}"${x.bs===cur?' selected':''}>${esc(x.bs+' '+x.n)}</option>`).join('')}`;
@@ -413,6 +413,50 @@ const MRG=['x_hn','x_ghl','ghl_hn','ghl_x','hn_diem','hb_hn'];
 const mrgCand=d=>[...S.dx.values()].filter(x=>x.type==='ldx'&&x.date===d&&!x.man&&!x.ext&&x.st==='new'&&!x.done&&MRG.includes(x.k));
 function kOfStops(st){const F=[];st.forEach(x=>opsOf(x).forEach(op=>{if(op.act==='lay')F.push([x.loc,op.ot])}));
  if(F.some(([a,b])=>a==='NM'&&b==='HN')&&F.some(([a,b])=>a==='XC'&&b==='HN'))return 'hb_hn';if(F.some(([a,b])=>(a==='NM'||a==='XC')&&(b==='GHL'||b==='VH'))&&F.some(([a,b])=>(a==='GHL'||a==='VH')&&b==='HN'))return 'kt_hn';if(F.some(([a,b])=>a==='NM'&&b==='HN'))return 'x_hn';if(F.some(([a,b])=>b==='HN'))return 'ghl_hn';if(F.some(([a,b])=>a==='NM'&&(b==='GHL'||b==='VH')))return 'x_ghl';if(F.length)return 'ghl_x';return ''}
+/* v13 (02/01/2027, người dùng 18:00–18:03): Lập lệnh gọn để chấm công lái xe – chọn Xe, Lái xe, Điểm bắt đầu → Điểm tiếp theo → ＋ Thêm điểm; tiền = cộng giá từng chặng theo bảng giá chặng (LEG0 / dx/cfg.legp). Tạm bỏ luồng hàng, dán Zalo, tuyến mẫu, gộp lệnh, chọn loại chuyến tay (hàm cũ openNew vẫn giữ). Nhà máy + Xưởng chuối = 1 điểm. */
+const PTS0=[{k:'HB',n:'Nhà máy + Xưởng chuối',loc:'NM'},{k:'GHL',n:'Kho thuê GHL',loc:'GHL'},{k:'VH',n:'Kho Vân Hồ',loc:'VH'},{k:'HN',n:'Kho HN',loc:'HN'},{k:'DG',n:'Điểm giao (Aeon, siêu thị…)'},{k:'TG',n:'Lấy thùng giấy'},{k:'XOP',n:'Lấy xốp'},{k:'VT',n:'Lấy vật tư'},{k:'VIN',n:'Giao Vin Bắc Ninh'},{k:'LC',n:'Lấy chuối Lào Cai'},{k:'LCH',n:'Lấy chuối (vùng gần)'},{k:'MIA',n:'Lấy mía / dứa'}];
+const LEG0={kho:300000,diem:30000,vin:300000,lcTo:1200000,lcInn:800000,lch:300000,mia:300000};
+const legCfg=()=>Object.assign({},LEG0,(S.cfg&&S.cfg.legp)||{});
+const pt13=k=>PTS0.find(p=>p.k===k)||{k,n:k};
+const isInn=xe=>{const x=cfg().xe.find(v=>v.bs===xe);return !!x&&/innova/i.test(x.n||'')};
+function legP(a,b,xe){const L=legCfg(),W=['HB','GHL','VH','HN'],D=['DG','TG','XOP','VT'],F=['VIN','LC','LCH','MIA'];
+ if(!a||!b)return null;if(W.includes(a)&&W.includes(b))return a===b?0:L.kho;
+ if(D.includes(b))return L.diem;if(b==='VIN')return L.vin;if(b==='LC')return isInn(xe)?L.lcInn:L.lcTo;if(b==='LCH')return L.lch;if(b==='MIA')return L.mia;
+ if(W.includes(b)&&(D.includes(a)||F.includes(a)))return 0;return null}
+function legsOf(dr){const R=[];for(let i=1;i<dr.pts.length;i++){const a=dr.pts[i-1],b=dr.pts[i],p0=legP(a,b,dr.xe),man=dr.man&&dr.man[i]!=null&&dr.man[i]!=='';R.push({a,b,p:man?num(dr.man[i]):p0,auto:p0,man})}return R}
+function kOfPts(P){const h=k=>P.includes(k);if(h('LC'))return 'lc_to';if(h('LCH'))return 'lc';if(h('MIA'))return 'mia';if(h('VIN'))return 'vin';
+ const iHB=P.indexOf('HB'),iHN=P.indexOf('HN'),mid=P.some(k=>k==='GHL'||k==='VH');if(iHB>=0&&iHN>iHB)return mid?'kt_hn':'hb_hn';if(iHB>=0&&mid)return 'x_ghl';if(iHN>=0&&mid)return 'ghl_hn';if(mid&&iHB>0)return 'ghl_x';if(h('HN'))return 'hn_diem';return 'hb_hn'}
+function openLd(d,dr){dr=dr||{xe:'',drv:'',pts:['HB',''],man:{},ext:0,nx:'',bsx:'',tien:'',w:''};
+ const L=legsOf(dr),tot=L.reduce((s,x)=>s+(x.p==null?0:num(x.p)),0),miss=L.filter(x=>x.p==null).length;
+ const sel=(i)=>`<select data-pi="${i}" style="flex:1;min-height:44px;font-size:16px"><option value="">– chọn điểm –</option>${PTS0.map(p=>`<option value="${p.k}"${dr.pts[i]===p.k?' selected':''}>${esc(p.n)}</option>`).join('')}</select>`;
+ const row=(i)=>`${i>0?(()=>{const x=L[i-1];return `<div style="margin:2px 0 2px 13px;border-left:2px dashed var(--line,#90a4ae);padding:6px 0 6px 18px;font-size:14px;${x.p==null?'color:var(--bad,#c62828)':'color:var(--ok,#2e7d32)'};font-weight:700">${esc(pt13(x.a).n)} → ${esc(pt13(x.b).n||'…')} · ${x.b?(x.p==null?'chưa có giá':fm(x.p)+' đ'+(x.man?' (sửa tay)':'')):'…'} ${x.b?`<input data-mi="${i}" inputmode="numeric" placeholder="${x.auto==null?'nhập tiền':'sửa'}" value="${x.man?fm(x.p):''}" style="width:96px;min-height:32px;font-size:14px;margin-left:6px">`:''}</div>`})():''}
+  <div class="lab" style="margin-top:6px">${i===0?'Điểm bắt đầu':'Điểm tiếp theo'}</div><div style="display:flex;gap:8px;align-items:center"><span style="width:28px;height:28px;border-radius:14px;background:var(--pri,#1565c0);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;flex:none">${i+1}</span>${sel(i)}${i>0?`<button class="btn sm" data-px="${i}" style="min-width:40px;min-height:40px">✕</button>`:''}</div>`;
+ sheet(`<div class="dx-shh"><b>Lập lệnh · ${dm(d)}</b><button class="btn sm" id="xC">✕</button></div>
+ <div class="dx-seg" id="nE"><button data-e="0" class="${dr.ext?'':'on'}">🚚 Xe công ty</button><button data-e="1" class="${dr.ext?'on':''}">Xe thuê ngoài</button></div>
+ ${dr.ext?`<label class="f"><span class="lab">Nhà xe</span><input id="nNx" value="${esc(dr.nx)}" placeholder="vd Nhà xe Hùng"></label><div class="grid2"><label class="f"><span class="lab">Biển số</span><input id="nBs" value="${esc(dr.bsx)}"></label><label class="f"><span class="lab">Tiền thuê (đ)</span><input id="nTi" inputmode="numeric" value="${dr.tien?fm(dr.tien):''}"></label></div>`
+ :`<div class="grid2"><label class="f"><span class="lab">Xe</span><select id="nXe">${xeOpts(dr.xe)}</select></label><label class="f"><span class="lab">Lái xe</span><select id="nDr">${drvOpts(dr.drv)}</select></label></div>`}
+ <div class="sec" style="margin-top:10px">📍 Tuyến đi</div>${dr.pts.map((_,i)=>row(i)).join('')}
+ <button class="dx-add" id="nAdd" style="margin-top:8px">＋ Thêm điểm</button>
+ <div class="tiny muted" style="margin-top:4px">Nhà máy + Xưởng chuối là 1 điểm. Chặng chưa có giá → nhập tiền tay.</div>
+ ${dr.ext?'':`<div class="dx-box" style="margin-top:10px"><b>Tiền chuyến (tự tính)</b>${L.filter(x=>x.b).map((x,i)=>`<div style="display:flex;justify-content:space-between;font-size:14px;margin-top:4px"><span>Chặng ${i+1} · ${esc(pt13(x.a).n)} → ${esc(pt13(x.b).n)}</span><b>${x.p==null?'chưa có giá':fm(x.p)}</b></div>`).join('')}<div style="display:flex;justify-content:space-between;font-size:17px;font-weight:700;border-top:1px solid var(--line,#e3e6ea);margin-top:6px;padding-top:6px"><span>Tổng dự kiến</span><span>${fm(tot)} đ</span></div><div class="tiny muted">Chưa gồm tiền ăn, tiền bốc (tính như hiện nay).</div></div>`}
+ <label class="f"><span class="lab">Ghi chú</span><input id="nW" value="${esc(dr.w)}" placeholder="để trống = tự ghi theo tuyến"></label>
+ <div class="dx-btns"><button class="btn pri" id="nOk">${dr.ext?'Lưu chuyến xe ngoài':'Lập lệnh'}</button></div>`);
+ const keep=()=>{dr.w=$('#nW').value;if(dr.ext){dr.nx=$('#nNx').value;dr.bsx=$('#nBs').value;dr.tien=num($('#nTi').value)}else{dr.xe=$('#nXe').value;dr.drv=$('#nDr').value}};
+ $('#xC').onclick=close;$$('#nE [data-e]').forEach(b=>b.onclick=()=>{keep();dr.ext=+b.dataset.e;openLd(d,dr)});
+ if($('#nXe'))$('#nXe').onchange=()=>{keep();openLd(d,dr)};
+ $$('[data-pi]').forEach(el=>el.onchange=()=>{keep();dr.pts[+el.dataset.pi]=el.value;openLd(d,dr)});
+ $$('[data-px]').forEach(el=>el.onclick=()=>{keep();const i=+el.dataset.px;dr.pts.splice(i,1);const m={};Object.keys(dr.man||{}).forEach(k=>{const j=+k;if(j<i)m[j]=dr.man[k];else if(j>i)m[j-1]=dr.man[k]});dr.man=m;openLd(d,dr)});
+ $$('[data-mi]').forEach(el=>el.onchange=()=>{keep();dr.man=dr.man||{};dr.man[+el.dataset.mi]=el.value.trim()===''?'':num(el.value);openLd(d,dr)});
+ $('#nAdd').onclick=()=>{keep();if(dr.pts.some(p=>!p))return toast('Chọn điểm còn trống trước');dr.pts.push('');openLd(d,dr)};
+ $('#nOk').onclick=async()=>{keep();const P=dr.pts.filter(Boolean);if(P.length<2)return toast('Chọn ít nhất điểm bắt đầu và 1 điểm tiếp theo');if(dr.pts.some(p=>!p))return toast('Còn điểm chưa chọn – chọn hoặc bấm ✕');
+  if(dr.ext&&!dr.nx.trim())return toast('Ghi nhà xe');if(!dr.ext&&(!dr.xe||!dr.drv))return toast('Chọn xe và lái xe');const LG=legsOf(dr);if(!dr.ext&&LG.some(x=>x.p==null))return toast('Còn chặng chưa có giá – nhập tiền tay');if(TEST)return toast('Chạy thử – không ghi');
+  const k=dr.ext?'':kOfPts(P),r=dr.ext?{n:'Xe thuê ngoài',acc:''}:rateOf(k),ph=dr.ext?'':dr.drv,dv=drvOf(ph);
+  const n=[...S.dx.values()].filter(x=>x.type==='ldx'&&x.date===d).length+1,id='M'+d.replace(/-/g,'')+'-'+Date.now().toString(36),no='LDX-'+d.slice(2,4)+d.slice(5,7)+d.slice(8,10)+'-'+String(n).padStart(2,'0');
+  const rt=P.map(p=>pt13(p).n).join(' → '),plan=dr.ext?0:LG.reduce((s,x)=>s+num(x.p),0);
+  const stops=P.map((p,i)=>({n:pt13(p).n,pt:p,loc:pt13(p).loc||'',act:i===0?'lay':'giao',ops:[],note:'',by:S.me.uid,at:Date.now()}));
+  const doc={type:'ldx',man:1,v13:1,no,date:d,k,kn:dr.ext?'Xe thuê ngoài':rt,acc:r.acc||'',xe:dr.ext?'':dr.xe,drv:ph,drvName:dv?dv.name:'',src:[],why:dr.w.trim()||rt,note:'',stops,legs:LG.map(x=>({a:x.a,b:x.b,p:num(x.p),man:x.man?1:0})),st:'new',plan,at:Date.now(),by:S.me.uid,hist:[{t:Date.now(),by:S.me.uid,a:'Lập lệnh'+(dr.ext?' xe thuê ngoài':'')+': '+rt+(dr.ext?'':' · '+LG.map(x=>fm(x.p)).join(' + ')+' = '+fm(plan))}]};
+  if(dr.ext)Object.assign(doc,{ext:1,nx:dr.nx.trim(),bsx:dr.bsx.trim(),tien:num(dr.tien)});
+  await S.db.doc('dx/'+id).set(doc);toast('✓ Đã lập '+no);close()}}
 function openNew(d,dr){dr=dr||{k:'',xe:'',drv:'',w:'',stops:[],F:[],tu:-1,ext:0,nx:'',bsx:'',tien:'',mg:null};if(!dr.F)dr.F=[];const nck=ckFlows(dr.stops).length;
  const C=mrgCand(d);if(dr.mg==null)dr.mg=C.map(x=>x.id);
  const tmp={stops:dr.stops};const kSug=kOfStops(dr.stops);const k0=dr.k||kSug||(cfg().rates[0]&&cfg().rates[0].k);
