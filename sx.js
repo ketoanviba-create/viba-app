@@ -623,17 +623,19 @@ async function autoXuatNM(date,d){if(!d||!isMD(d.item))return;const P=(d.packs||
   const x={kind:'xuat',auto:1,st:'cho',date,dest:'hn',src:'nm',lines:P.map(p=>({t:'tp',item:d.item,g:num(p.g),q:num(p.q)})),xe:'',people:0,hours:0,hv:2,note:'Tự xuất Kho HN từ ③ đóng gói',by:S.uid,at:Date.now()+1};
   if(window.__AXTEST){window.__AXNM=x;return}
   try{await S.db.doc('mlog/'+newId(date)).set(x);toast('✓ Đã tự xuất Kho HN: '+itemOf(d.item).name+' '+P.map(p=>fm(num(p.q))+' gói '+packLabel(num(p.g))).join(', '))}catch(e){if(!(e&&e.code==='queued'))toast('Chưa tự xuất được Kho HN: '+(e.message||'lỗi mạng'))}}
-const axLock=l=>l.st==='chot';
+/* sx v205 (02/01/2027, người dùng chốt 16:34): phiếu xuất tự động tự chốt 10:00 sáng hôm sau ngày xuất – hết sửa (Kho HN nhận, gửi MISA ở bước sau) */
+const axLockAt=d=>Date.parse(addDays(d,1)+'T10:00:00+07:00');
+const axLock=l=>l.st==='chot'||Date.now()>=axLockAt(l.date);
 function axSum(l){if(l.kind==='cxuat'){const m=new Map();for(const x of l.lines||[]){const k=XGN[x.g]||x.g;m.set(k,(m.get(k)||0)+1)}return gs0(l)}
   return (l.lines||[]).map(x=>esc(itemOf(x.item).name)+' '+packLabel(x.g)+' '+fm(x.q)+' gói').join(' · ')}
 function autoCard(ch){const T=today(),L=liveLogs().filter(l=>l.auto&&(ch?l.kind==='cxuat':l.kind==='xuat')&&l.date>=addDays(T,-1)&&l.date<=addDays(T,1)).sort((a,b)=>(a.date+a.at).localeCompare(b.date+b.at));
   if(!L.length)return '';
-  return `<div class="sec">Phiếu xuất tự động (${L.length})</div><div class="group">${L.map(l=>`<div class="row"><div class="grow"><div class="t">${l.kind==='cxuat'?'🍌':'🏭 → Kho HN'} · xuất ${dmy(l.date)} ${axLock(l)?'<span class="chip g">Đã chốt</span>':'<span class="chip o">Chờ xe</span>'}</div><div class="s">${axSum(l)}</div></div>${axLock(l)?'':`<button class="addb" data-axe="${esc(l.id)}" style="min-width:64px;min-height:40px">✎ Sửa</button>`}</div>`).join('')}</div>`}
+  return `<div class="sec">Phiếu xuất tự động (${L.length})</div><div class="group">${L.map(l=>`<div class="row"><div class="grow"><div class="t">${l.kind==='cxuat'?'🍌':'🏭 → Kho HN'} · xuất ${dmy(l.date)} ${axLock(l)?'<span class="chip g">Đã chốt</span>':'<span class="chip o">Chờ chốt · 10:00 '+dmy(addDays(l.date,1))+'</span>'}</div><div class="s">${axSum(l)}</div></div>${axLock(l)?'':`<button class="addb" data-axe="${esc(l.id)}" style="min-width:64px;min-height:40px">✎ Sửa</button>`}</div>`).join('')}</div>`}
 function bindAuto(){$$('[data-axe]').forEach(b=>b.onclick=()=>{const l=S.logs.find(x=>x.id===b.dataset.axe);if(!l||axLock(l))return;S.axe={id:l.id,kind:l.kind,v:(l.lines||[]).map(x=>String(x.q).replace('.',','))};render();scrollTo(0,0)})}
 function axName(l,x){return l.kind==='cxuat'?esc(prodOf(x.p).name)+(x.k?' → '+esc(x.k):'')+' <span class="tiny muted">('+esc(XGN[x.g]||x.g)+')</span>':esc(itemOf(x.item).name)+' '+packLabel(x.g)}
 function axUnit(l,x){return l.kind==='cxuat'?(prodOf(x.p).u||'kg'):'gói'}
 function viewAxe(v){const E=S.axe,l=S.logs.find(x=>x.id===E.id);if(!l||axLock(l)){S.axe=null;return render()}
-  v.innerHTML=`<h1 class="big">✎ Sửa phiếu xuất tự động</h1><div class="auto">Xuất ${dmy(l.date)} · ${esc(l.note||'')}<br>Sửa được đến khi xe chạy (phiếu chốt). Gõ 0 để bỏ dòng.</div>
+  v.innerHTML=`<h1 class="big">✎ Sửa phiếu xuất tự động</h1><div class="auto">Xuất ${dmy(l.date)} · ${esc(l.note||'')}<br>Sửa được đến 10:00 ngày ${dmy(addDays(l.date,1))} (phiếu tự chốt). Gõ 0 để bỏ dòng.</div>
    <div class="group">${(l.lines||[]).map((x,i)=>`<div class="row"><div class="grow"><div class="t">${axName(l,x)}</div><div class="s">tự lập ${fm(x.q)} ${esc(axUnit(l,x))}</div></div><input class="xq" data-axv="${i}" value="${esc(E.v[i]??'')}" inputmode="decimal" style="width:96px"></div>`).join('')}</div>
    <div id="axMsg"></div><div class="grid2" style="margin-top:12px"><button class="addb" id="axNo" style="min-height:44px">Huỷ</button><button class="addb" id="axOk" style="min-height:44px;background:var(--accent);color:#fff">Lưu</button></div>`;
   $$('[data-axv]').forEach(e=>e.oninput=()=>E.v[+e.dataset.axv]=e.value);$('#axNo').onclick=()=>{S.axe=null;render()};
